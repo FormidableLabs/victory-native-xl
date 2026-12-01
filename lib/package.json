@@ -38,7 +38,6 @@
   "dependencies": {
     "d3-scale": "^4.0.2",
     "d3-zoom": "^3.0.0",
-    "its-fine": "^1.2.5",
     "react-fast-compare": "^3.2.2"
   },
   "peerDependencies": {
