@@ -83,9 +83,8 @@ export const useAnimatedPath = (
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentPathProp, animConfig]);
 
-  const animatedPath = useDerivedValue<SkPath>(
-    () => getPathAtProgress(transitionSV.value, progressSV.value),
-    [],
+  const animatedPath = useDerivedValue<SkPath>(() =>
+    getPathAtProgress(transitionSV.value, progressSV.value),
   );
 
   return animatedPath;

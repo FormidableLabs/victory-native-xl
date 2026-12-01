@@ -10,10 +10,12 @@ vi.mock("react-native-reanimated", async (importOriginal) => {
     await importOriginal<typeof import("react-native-reanimated")>();
   return {
     ...original,
+    useDerivedValue: vi.fn(original.useDerivedValue),
     withTiming: vi.fn(original.withTiming),
   };
 });
 
+const useDerivedValue = vi.mocked(Reanimated.useDerivedValue);
 const withTiming = vi.mocked(Reanimated.withTiming);
 
 const makeLine = (y: number) =>
@@ -24,6 +26,7 @@ const flushEffects = () =>
   new Promise<void>((resolve) => setTimeout(resolve, 0));
 
 afterEach(() => {
+  useDerivedValue.mockClear();
   withTiming.mockClear();
 });
 
@@ -56,6 +59,23 @@ describe("useAnimatedPath", () => {
 
     await render(second, 3);
     expect(withTiming).toHaveBeenCalledTimes(1);
+
+    await root.unmount();
+  });
+
+  it("does not pass a dependency array to useDerivedValue", async () => {
+    const path = makeLine(0);
+    const root = new SkiaSGRoot(Skia);
+
+    await root.render(
+      createElement(AnimatedPathProbe, { path, onPath: vi.fn(), tick: 0 }),
+    );
+    await flushEffects();
+
+    expect(useDerivedValue).toHaveBeenCalled();
+    for (const call of useDerivedValue.mock.calls) {
+      expect(call).toHaveLength(1);
+    }
 
     await root.unmount();
   });
