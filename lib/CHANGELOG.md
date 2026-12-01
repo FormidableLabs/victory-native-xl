@@ -1,5 +1,27 @@
 # victory-native
 
+## 44.0.0
+
+### Major Changes
+
+- Charts no longer forward every React context of your app into the Skia canvas. `CartesianChart` and `PolarChart` used `its-fine` to do so, which subscribed each chart to every context above it: any change to any of them rendered the chart's canvas again, whether or not the chart read that context. ([#701](https://github.com/FormidableLabs/victory-native-xl/pull/701))
+
+  The chart's own contexts (`useCartesianChartContext`, `useCartesianTransformContext`, the polar and pie contexts) work as before. To read one of your own contexts in a component rendered inside a chart, list it in the new `contexts` prop:
+
+  ```tsx
+  <CartesianChart contexts={[ThemeContext]} {...props}>
+    {({ points }) => <ThemedLine points={points.y} />}
+  </CartesianChart>
+  ```
+
+  Without it, `useContext(ThemeContext)` inside the chart now returns the default value of the context. Headless charts are not affected. The `its-fine` dependency, and the global `console.error` wrapper it installed, are gone.
+
+### Patch Changes
+
+- Remove the `d3-zoom` and `react-fast-compare` dependencies. Only one class of `d3-zoom` was used, to rescale the axes of a panned or zoomed chart, yet it brought in `d3-selection`, `d3-transition`, `d3-drag` and the rest of d3's DOM stack, none of which can run in React Native: a few lines now do the same rescaling. The three comparisons done with `react-fast-compare` use a small helper. `d3-scale` is now the only runtime dependency of the library. ([#707](https://github.com/FormidableLabs/victory-native-xl/pull/707))
+
+- Charts that do not use pan and zoom no longer pay for it. `CartesianChart` only sets up the animated reaction that tracks the transform when a `transformState` is passed, which removes a second render of the whole chart on every mount, and charts without any gesture (`chartPressState`, `transformState` or `customGestures`) no longer mount a gesture detector over the canvas. `useChartTransformState` now returns the same `state`, with the same `panActive` and `zoomActive` shared values, on every render instead of creating new ones each time. ([#706](https://github.com/FormidableLabs/victory-native-xl/pull/706))
+
 ## 43.2.0
 
 ### Minor Changes
