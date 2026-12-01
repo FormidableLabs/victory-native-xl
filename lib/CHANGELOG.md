@@ -1,5 +1,17 @@
 # victory-native
 
+## 43.2.0
+
+### Minor Changes
+
+- Add `buildLinePath` and `buildAreaPath`, the functions that `useLinePath` and `useAreaPath` build their paths with. They are worklets, so a path can now also be built on the UI thread, for instance in `useDerivedValue`, without going through the JS thread. ([#703](https://github.com/FormidableLabs/victory-native-xl/pull/703))
+
+  The line and area generators and the curves that came from `d3-shape` are now part of the library, written as worklets that draw straight into a Skia `PathBuilder`. Every `curveType` draws exactly what it drew before, and `d3-shape` is no longer a dependency.
+
+### Patch Changes
+
+- Animated paths no longer serialize and parse SVG on every frame. When the path being animated to cannot be interpolated directly with the previous one, `useAnimatedPath` (and the `animate` prop built on it) printed both paths as SVG, rounded them and parsed them back on every frame of the animation; this is now done once, when the path changes. An animation also only (re)starts when the path changes: rendering again with the same path, for instance with an inline `animate` config, used to restart it and jump to its end. Paths are no longer copied on every render. ([#702](https://github.com/FormidableLabs/victory-native-xl/pull/702))
+
 ## 43.1.1
 
 ### Patch Changes
