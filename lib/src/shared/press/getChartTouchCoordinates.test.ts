@@ -1,20 +1,21 @@
 import { describe, expect, it } from "vitest";
+import fc from "fast-check";
 import { findClosestPoint } from "../../utils/findClosestPoint";
 import { identity4, setScale, setTranslate } from "../../utils/transform";
-import { getCartesianTouchCoordinates } from "./getCartesianTouchCoordinates";
+import { getChartTouchCoordinates } from "./getChartTouchCoordinates";
 
-describe("getCartesianTouchCoordinates", () => {
+describe("getChartTouchCoordinates", () => {
   it("uses handler-relative coordinates when the chart is not transformed", () => {
     expect(
-      getCartesianTouchCoordinates({
+      getChartTouchCoordinates({
         touch: { x: 30, y: 40, absoluteX: 128, absoluteY: 240 },
       }),
     ).toEqual({ x: 30, y: 40 });
   });
 
-  it("keeps chart padding in the coordinate space passed to handleTouch", () => {
+  it("keeps chart padding in the coordinate space passed to selectAt", () => {
     expect(
-      getCartesianTouchCoordinates({
+      getChartTouchCoordinates({
         touch: { x: 20, y: 24, absoluteX: 148, absoluteY: 224 },
       }),
     ).toEqual({ x: 20, y: 24 });
@@ -22,7 +23,7 @@ describe("getCartesianTouchCoordinates", () => {
 
   it("uses visible chart coordinates when the viewport pushes data offscreen", () => {
     expect(
-      getCartesianTouchCoordinates({
+      getChartTouchCoordinates({
         touch: { x: 20, y: 40 },
       }),
     ).toEqual({ x: 20, y: 40 });
@@ -30,7 +31,7 @@ describe("getCartesianTouchCoordinates", () => {
 
   it("uses handler-relative coordinates for transformed charts", () => {
     expect(
-      getCartesianTouchCoordinates({
+      getChartTouchCoordinates({
         touch: { x: 72, y: 48, absoluteX: 280, absoluteY: 240 },
       }),
     ).toEqual({ x: 72, y: 48 });
@@ -38,7 +39,7 @@ describe("getCartesianTouchCoordinates", () => {
 
   it("does not double-apply zoom transforms to local coordinates", () => {
     expect(
-      getCartesianTouchCoordinates({
+      getChartTouchCoordinates({
         touch: { x: 96, y: 40, absoluteX: 220, absoluteY: 160 },
       }),
     ).toEqual({ x: 96, y: 40 });
@@ -48,7 +49,7 @@ describe("getCartesianTouchCoordinates", () => {
     const transform = setTranslate(setScale(identity4, 2, 4), -60, 20);
 
     expect(
-      getCartesianTouchCoordinates({
+      getChartTouchCoordinates({
         touch: { x: 100, y: 220 },
         transform,
       }),
@@ -59,7 +60,7 @@ describe("getCartesianTouchCoordinates", () => {
     const transform = setScale(identity4, 0, 0);
 
     expect(
-      getCartesianTouchCoordinates({
+      getChartTouchCoordinates({
         touch: { x: 100, y: 220 },
         transform,
       }),
@@ -68,7 +69,7 @@ describe("getCartesianTouchCoordinates", () => {
 
   it("finds the intended data point when the chart is nested in an offset container", () => {
     const points = [20, 60, 100, 140];
-    const touchPoint = getCartesianTouchCoordinates({
+    const touchPoint = getChartTouchCoordinates({
       touch: { x: 60, y: 40, absoluteX: 260, absoluteY: 320 },
     });
 
@@ -78,7 +79,7 @@ describe("getCartesianTouchCoordinates", () => {
 
   it("finds the intended data point when the transformed handler is zoomed", () => {
     const points = [20, 60, 100, 140];
-    const touchPoint = getCartesianTouchCoordinates({
+    const touchPoint = getChartTouchCoordinates({
       touch: { x: 60, y: 40, absoluteX: 120, absoluteY: 160 },
     });
 
@@ -88,9 +89,35 @@ describe("getCartesianTouchCoordinates", () => {
 
   it("does not return NaN for invalid touch coordinates", () => {
     expect(
-      getCartesianTouchCoordinates({
+      getChartTouchCoordinates({
         touch: { x: Number.NaN, y: Number.NaN },
       }),
     ).toEqual({ x: 0, y: 0 });
+  });
+
+  it("inverts any pan and zoom back to the canvas point", () => {
+    const coordinate = fc.double({ min: -2000, max: 2000, noNaN: true });
+    const scale = fc.double({ min: 0.05, max: 20, noNaN: true });
+
+    fc.assert(
+      fc.property(
+        coordinate,
+        coordinate,
+        scale,
+        scale,
+        coordinate,
+        coordinate,
+        (x, y, kx, ky, tx, ty) => {
+          const transform = setTranslate(setScale(identity4, kx, ky), tx, ty);
+          const touchPoint = getChartTouchCoordinates({
+            touch: { x: x * kx + tx, y: y * ky + ty },
+            transform,
+          });
+
+          expect(touchPoint.x).toBeCloseTo(x, 6);
+          expect(touchPoint.y).toBeCloseTo(y, 6);
+        },
+      ),
+    );
   });
 });

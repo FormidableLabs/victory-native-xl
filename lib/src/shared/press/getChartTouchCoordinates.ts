@@ -26,7 +26,7 @@ const finiteOrFallback = (
   return 0;
 };
 
-export const getCartesianTouchCoordinates = ({
+export const getChartTouchCoordinates = ({
   touch,
   transform,
 }: {
@@ -40,8 +40,8 @@ export const getCartesianTouchCoordinates = ({
   const safeScaleX = scaleX === 0 || !Number.isFinite(scaleX) ? 1 : scaleX;
   const safeScaleY = scaleY === 0 || !Number.isFinite(scaleY) ? 1 : scaleY;
 
-  // `handleTouch` compares against pre-transform canvas-space positions from
-  // `tData`, while the gesture handler fills the visible chart container.
+  // Hit tests compare against pre-transform canvas positions, while the
+  // gesture handler fills the visible chart container.
   // Invert the active chart transform so a press on transformed content still
   // maps back to the matching data point.
   return {

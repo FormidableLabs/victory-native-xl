@@ -1,5 +1,5 @@
-import type { CartesianChartOrientation } from "../../types";
-import { findClosestPoint } from "../../utils/findClosestPoint";
+import type { CartesianChartOrientation } from "../../../types";
+import { findClosestPoint } from "../../../utils/findClosestPoint";
 
 export const getClosestDatumIndex = ({
   orientation,
@@ -8,7 +8,7 @@ export const getClosestDatumIndex = ({
   touchY,
 }: {
   orientation: CartesianChartOrientation;
-  categoryPositions: number[];
+  categoryPositions: readonly number[];
   touchX: number;
   touchY: number;
 }) => {

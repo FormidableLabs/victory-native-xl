@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { getCartesianChartBounds } from "./getCartesianChartBounds";
+import { getCartesianChartBounds } from "../scales/getCartesianChartBounds";
 import { getStackedBarTouchSegmentIndex } from "./getStackedBarTouchSegmentIndex";
-import { makeScale } from "./makeScale";
+import { makeScale } from "../scales/makeScale";
 
 describe("getStackedBarTouchSegmentIndex", () => {
   it("finds the touched positive segment from cumulative values", () => {
@@ -69,16 +69,9 @@ describe("getStackedBarTouchSegmentIndex", () => {
       padStart: 10,
       padEnd: 10,
     });
-    const yScale = makeScale({
-      inputBounds: [0, 1],
-      outputBounds: [0, 100],
-    });
     const chartBounds = getCartesianChartBounds({
-      xScale,
-      yScale,
-      viewport: { x: [20, 60] },
-      domainPadding: { left: 10, right: 10 },
-      orientation: "horizontal",
+      xRange: [0, 200],
+      yRange: [0, 100],
     });
     const touchX = 150;
     const visibleDomainLeft = xScale.invert(chartBounds.left);
