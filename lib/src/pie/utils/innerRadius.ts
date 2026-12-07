@@ -1,17 +1,26 @@
-// Inner radius can be supplied as a number (px) or a percentage string
+let warnedNotFinite = false;
+
+/**
+ * The inner radius in pixels, from pixels or a percentage string of the
+ * radius. A value that does not parse as a finite number, or is at or past
+ * the radius, gives 0.
+ */
 export const handleTranslateInnerRadius = (
   innerRadius: string | number,
   radius: number,
 ) => {
-  if (typeof innerRadius === "string") {
-    try {
-      innerRadius = parseFloat(innerRadius.replace("%", ""));
-      innerRadius = (innerRadius / 100) * radius;
-    } catch (error) {
-      console.warn(`Error parsing innerRadius as a number: ${innerRadius}`);
-      innerRadius = 0;
+  const px =
+    typeof innerRadius === "string"
+      ? (parseFloat(innerRadius.replace("%", "")) / 100) * radius
+      : innerRadius;
+  if (!Number.isFinite(px)) {
+    if (process.env.NODE_ENV !== "production" && !warnedNotFinite) {
+      warnedNotFinite = true;
+      console.warn(
+        `PieChart: innerRadius ${String(innerRadius)} is not a number of pixels or a percentage; it is 0.`,
+      );
     }
+    return 0;
   }
-  // prevent inversion, don't let the inner radius be greater than the actual radius
-  return innerRadius >= radius ? 0 : innerRadius;
+  return px >= radius ? 0 : px;
 };
