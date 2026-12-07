@@ -2,7 +2,7 @@ import { Stack } from "expo-router";
 import * as React from "react";
 import { Platform, StyleSheet, Text, View } from "react-native";
 import { useAssets } from "expo-asset";
-import { Image, type ImageSource } from "expo-image";
+import { Image } from "expo-image";
 import { useDarkMode } from "react-native-dark";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { appColors } from "../consts/colors";
@@ -15,9 +15,8 @@ const titleCaseName = (name: string) =>
 
 export default function Layout() {
   const isDark = useDarkMode();
-  const [assets] = useAssets([
-    require("../assets/victory.png"),
-  ]) as ImageSource[][];
+  const [assets] = useAssets([require("../assets/victory.png")]);
+  const logo = assets?.[0];
 
   return (
     <GestureHandlerRootView style={styles.layout}>
@@ -45,11 +44,11 @@ export default function Layout() {
             },
             headerTitle: ({ children }) => {
               return (
-                assets?.at(0) && (
+                logo && (
                   <>
                     <Image
                       style={{ width: 24, height: 24 }}
-                      source={assets.at(0)}
+                      source={{ uri: logo.uri }}
                     />
                     {
                       <Text
@@ -71,7 +70,13 @@ export default function Layout() {
             },
             headerTintColor: appColors.tint,
           }}
-        />
+        >
+          <Stack.Screen
+            name="gallery"
+            // The Gallery stack sets why in its own layout.
+            options={{ headerShown: false, fullScreenGestureEnabled: false }}
+          />
+        </Stack>
       </View>
     </GestureHandlerRootView>
   );

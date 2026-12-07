@@ -88,7 +88,7 @@ export default function HorizontalBarPage(props: { segment: string }) {
   const [barWidth, setBarWidth] = useState(26);
   const [roundedCorner, setRoundedCorner] = useState(8);
   const [showLabels, setShowLabels] = useState(true);
-  const [labelColor, setLabelColor] = useState<Color>("#262626");
+  const [labelColor, setLabelColor] = useState("#262626");
   const [labelPosition, setLabelPosition] = useState<
     "top" | "bottom" | "left" | "right"
   >("right");
@@ -168,7 +168,7 @@ export default function HorizontalBarPage(props: { segment: string }) {
               />
               <InputColor
                 label="Label color"
-                color={labelColor as string}
+                color={labelColor}
                 onChange={setLabelColor}
               />
             </>

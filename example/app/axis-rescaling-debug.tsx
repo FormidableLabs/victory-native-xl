@@ -2,11 +2,18 @@ import * as React from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFont } from "react-native-skia";
-import { CartesianChart, Line, useChartTransformState } from "victory-native";
+import {
+  CartesianChart,
+  Line,
+  useChartTransformState,
+  type ViewportInput,
+} from "victory-native";
+import { Button } from "example/components/Button";
 import { InfoCard } from "example/components/InfoCard";
 import { Text } from "example/components/Text";
 import { appColors } from "../consts/colors";
 import inter from "../assets/inter-medium.ttf";
+import { CommitCounter } from "../components/CommitCounter";
 
 const DATA = Array.from({ length: 12 }, (_, index) => ({
   label: String(index + 1),
@@ -14,7 +21,7 @@ const DATA = Array.from({ length: 12 }, (_, index) => ({
   y: 11 + Math.sin(index * 0.8) * 1.5 + index * 0.08,
 }));
 
-const VIEWPORT = { x: [5, 11] as [number, number] };
+const VIEWPORT: ViewportInput = { x: [5, 11] };
 
 export default function AxisRescalingDebugScreen() {
   const font = useFont(inter, 10);
@@ -62,34 +69,90 @@ function AxisCase({
   return (
     <View style={styles.caseBlock}>
       <Text style={styles.title}>{title}</Text>
-      <View style={styles.chartFrame}>
-        <CartesianChart
-          data={DATA}
-          xKey="x"
-          yKeys={["y"]}
-          viewport={VIEWPORT}
-          padding={{ left: 8, right: 8, top: 16, bottom: 32 }}
-          transformState={transformState}
-          transformConfig={{
-            pan: { enabled: true, dimensions: "x" },
-            pinch: { enabled: false },
-          }}
-          xAxis={{
-            font,
-            tickCount: 6,
-            enableRescaling,
-            formatXLabel: (value) => {
-              const datum = DATA.find((item) => item.x === value);
-              return datum?.label ?? String(value);
-            },
-          }}
-          yAxis={[{ font, tickCount: 3, labelPosition: "inset" }]}
+      <View
+        style={styles.chartFrame}
+        testID={`axis-${enableRescaling ? "rescaled" : "fixed"}-chart`}
+      >
+        <CommitCounter
+          id={`axis-rescaling-${enableRescaling ? "rescaled" : "fixed"}`}
         >
-          {({ points }) => (
-            <Line points={points.y} color="#2563eb" strokeWidth={3} />
-          )}
-        </CartesianChart>
+          <CartesianChart
+            data={DATA}
+            xKey="x"
+            yKeys={["y"]}
+            viewport={VIEWPORT}
+            padding={{ left: 8, right: 8, top: 16, bottom: 32 }}
+            transformState={transformState}
+            transformConfig={{
+              pan: { enabled: true, dimensions: "x" },
+              pinch: { enabled: false },
+            }}
+            xAxis={{
+              font,
+              tickCount: 6,
+              enableRescaling,
+              formatXLabel: (value) => {
+                const datum = DATA.find((item) => item.x === value);
+                return datum?.label ?? String(value);
+              },
+            }}
+            yAxis={[{ font, tickCount: 3, labelPosition: "inset" }]}
+          >
+            {({ points }) => (
+              <Line points={points.y} color="#2563eb" strokeWidth={3} />
+            )}
+          </CartesianChart>
+        </CommitCounter>
       </View>
+      <AxisReadout
+        id={enableRescaling ? "rescaled" : "fixed"}
+        transformState={transformState}
+      />
+    </View>
+  );
+}
+
+/**
+ * Read on demand, so the readout itself does no per-frame work: the visible
+ * window, and how many times the chart committed since "Mark".
+ */
+function AxisReadout({
+  id,
+  transformState,
+}: {
+  id: "rescaled" | "fixed";
+  transformState: ReturnType<typeof useChartTransformState>["state"];
+}) {
+  const [mark, setMark] = React.useState(0);
+  const [reading, setReading] = React.useState("not read");
+  const commits = () =>
+    globalThis.__vnxlCommits?.[`axis-rescaling-${id}`]?.length ?? 0;
+
+  return (
+    <View style={styles.readoutRow}>
+      <Button
+        testID={`axis-${id}-mark`}
+        style={styles.readoutButton}
+        title="Mark"
+        onPress={() => {
+          setMark(commits());
+          setReading("marked");
+        }}
+      />
+      <Button
+        testID={`axis-${id}-read`}
+        style={styles.readoutButton}
+        title="Read"
+        onPress={() => {
+          const [x0, x1] = transformState.window.get().x;
+          setReading(
+            `window x ${x0.toFixed(3)}..${x1.toFixed(3)}, commits since mark ${commits() - mark}`,
+          );
+        }}
+      />
+      <Text testID={`axis-${id}-reading`} style={styles.reading}>
+        {reading}
+      </Text>
     </View>
   );
 }
@@ -112,6 +175,15 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 18,
     fontWeight: "700",
+  },
+  readoutRow: {
+    gap: 6,
+  },
+  readoutButton: {
+    alignSelf: "stretch",
+  },
+  reading: {
+    fontSize: 13,
   },
   chartFrame: {
     height: 240,

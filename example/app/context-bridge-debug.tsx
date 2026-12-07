@@ -14,6 +14,7 @@ import { InfoCard } from "example/components/InfoCard";
 import { Text } from "example/components/Text";
 import { appColors } from "../consts/colors";
 import inter from "../assets/inter-medium.ttf";
+import { lastItem } from "../utils/arrays";
 
 const DebugThemeContext = React.createContext({
   lineColor: "#0f766e",
@@ -91,11 +92,12 @@ function ContextAwareSeries({
 function ContextMarker() {
   const theme = React.useContext(DebugThemeContext);
   const { xScale, yScale } = useCartesianChartContext();
+  const last = lastItem(DATA);
 
   return (
     <Circle
-      cx={xScale(DATA.at(-1)!.x)}
-      cy={yScale(DATA.at(-1)!.y)}
+      cx={xScale(last.x)}
+      cy={yScale(last.y)}
       r={7}
       color={theme.markerColor}
     />

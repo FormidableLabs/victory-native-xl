@@ -1,5 +1,17 @@
 import type { AxisLabelPosition, AxisScales } from "lib/src/types";
 import type { CurveType, XAxisSide, YAxisSide } from "victory-native";
+import { appColors } from "../consts/colors";
+
+type ChartColors = {
+  stroke: string;
+  xLine: string;
+  yLine: string;
+  frameLine: string;
+  xLabel: string;
+  yLabel: string;
+  scatter: string;
+  line?: string;
+};
 
 type State = {
   strokeWidth: number;
@@ -15,7 +27,7 @@ type State = {
   scatterRadius: number;
   xAxisLabelPosition: AxisLabelPosition;
   yAxisLabelPosition: AxisLabelPosition;
-  colors: Record<string, string>;
+  colors: ChartColors;
   domainPadding: number;
   curveType: CurveType;
   customXLabel: string | undefined;
@@ -38,7 +50,7 @@ type Action =
   | { type: "SET_SCATTER_RADIUS"; payload: number }
   | { type: "SET_X_AXIS_LABEL_POSITION"; payload: AxisLabelPosition }
   | { type: "SET_Y_AXIS_LABEL_POSITION"; payload: AxisLabelPosition }
-  | { type: "SET_COLORS"; payload: Record<string, string> }
+  | { type: "SET_COLORS"; payload: Partial<ChartColors> }
   | { type: "SET_DOMAIN_PADDING"; payload: number }
   | { type: "SET_CURVE_TYPE"; payload: CurveType }
   | { type: "SET_X_LABEL"; payload: string }
@@ -110,7 +122,15 @@ export const optionsInitialState: State = {
   },
   xAxisLabelPosition: "outset",
   yAxisLabelPosition: "outset",
-  colors: {},
+  colors: {
+    stroke: "#71717a",
+    xLine: "#ffffff",
+    yLine: "#ddfa55",
+    frameLine: "#aaa",
+    xLabel: appColors.text.light,
+    yLabel: appColors.text.light,
+    scatter: "#a78bfa",
+  },
   domainPadding: 0,
   curveType: "linear",
   customXLabel: undefined,

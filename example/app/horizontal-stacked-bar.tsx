@@ -21,6 +21,9 @@ import { InfoCard } from "../components/InfoCard";
 import { InputSlider } from "../components/InputSlider";
 import { Text } from "../components/Text";
 import { descriptionForRoute } from "../consts/routes";
+import { createRandom } from "../data/seeded";
+
+const random = createRandom(118);
 
 type ChannelDatum = {
   category: string;
@@ -36,7 +39,11 @@ type OptionalChannelDatum = {
   support?: number;
 };
 
-const SERIES_COLORS = ["#14b8a6", "#6366f1", "#f97316"];
+const SERIES_COLORS: [string, string, string] = [
+  "#14b8a6",
+  "#6366f1",
+  "#f97316",
+];
 const SERIES_LABELS = ["Product", "Services", "Support"];
 
 const BASE_DATA: ChannelDatum[] = [
@@ -276,8 +283,10 @@ function TouchableSegmentsChart({
     x: "Alpha",
     y: { product: 0, services: 0, support: 0 },
   });
-  const selectedDatumIndex = state.matchedIndex.value;
-  const selectedSeriesIndex = state.yIndex.value;
+  const [selected, setSelected] = React.useState({
+    datumIndex: -1,
+    seriesIndex: -1,
+  });
   const [tooltipText, setTooltipText] = React.useState(
     "Press a segment to inspect the stack.",
   );
@@ -285,6 +294,7 @@ function TouchableSegmentsChart({
   useAnimatedReaction(
     () => ({
       active: state.isActive.value,
+      datumIndex: state.matchedIndex.value,
       category: state.x.value.value,
       seriesIndex: state.yIndex.value,
       product: state.y.product.value.value,
@@ -295,6 +305,11 @@ function TouchableSegmentsChart({
       if (!next.active) {
         return;
       }
+
+      runOnJS(setSelected)({
+        datumIndex: next.datumIndex,
+        seriesIndex: next.seriesIndex,
+      });
 
       if (next.seriesIndex < 0) {
         runOnJS(setTooltipText)("No segment at this position.");
@@ -315,7 +330,7 @@ function TouchableSegmentsChart({
         <CartesianChart
           orientation="horizontal"
           chartPressState={state}
-          chartPressConfig={{ pan: { activateAfterLongPress: 0 } }}
+          chartPressConfig={{ pan: { activateAfterLongPress: 100 } }}
           data={TOUCHABLE_DATA}
           xKey="category"
           yKeys={["product", "services", "support"]}
@@ -349,8 +364,8 @@ function TouchableSegmentsChart({
               barOptions={({ datumIndex, isEnd, seriesIndex }) => {
                 const isSelected =
                   isActive &&
-                  selectedDatumIndex === datumIndex &&
-                  selectedSeriesIndex === seriesIndex;
+                  selected.datumIndex === datumIndex &&
+                  selected.seriesIndex === seriesIndex;
 
                 return {
                   color: isSelected ? "#ec4899" : undefined,
@@ -499,9 +514,9 @@ function NonUniformChart({
 function Legend() {
   return (
     <View style={styles.legend}>
-      <LegendItem color={SERIES_COLORS[0]!} label="Product" />
-      <LegendItem color={SERIES_COLORS[1]!} label="Services" />
-      <LegendItem color={SERIES_COLORS[2]!} label="Support" />
+      <LegendItem color={SERIES_COLORS[0]} label="Product" />
+      <LegendItem color={SERIES_COLORS[1]} label="Services" />
+      <LegendItem color={SERIES_COLORS[2]} label="Support" />
     </View>
   );
 }
@@ -528,7 +543,7 @@ function jitter(value: number) {
   const direction = value < 0 ? -1 : 1;
   return (
     direction *
-    Math.max(8, Math.round(Math.abs(value) * (0.7 + Math.random() * 0.6)))
+    Math.max(8, Math.round(Math.abs(value) * (0.7 + random() * 0.6)))
   );
 }
 

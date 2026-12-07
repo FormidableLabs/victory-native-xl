@@ -1,4 +1,4 @@
-import { LinearGradient, Shader, Skia, useFont } from "react-native-skia";
+import { LinearGradient, Shader, useFont } from "react-native-skia";
 import * as React from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -15,11 +15,15 @@ import { appColors } from "../consts/colors";
 import { InfoCard } from "../components/InfoCard";
 import { descriptionForRoute } from "../consts/routes";
 import { Button } from "../components/Button";
+import { createRandom } from "../data/seeded";
+import { makeRuntimeEffect } from "../utils/makeRuntimeEffect";
+
+const random = createRandom(111);
 
 const generateData = () =>
   Array.from({ length: 12 }, (_, index) => {
-    const low = Math.round(20 + 20 * Math.random());
-    const high = Math.round(low + 3 + 20 * Math.random());
+    const low = Math.round(20 + 20 * random());
+    const high = Math.round(low + 3 + 20 * random());
 
     return {
       month: new Date(2020, index).toLocaleString("default", {
@@ -119,7 +123,7 @@ export default function CustomShadersPage(props: { segment: string }) {
 }
 
 // Modified from here: https://shaders.skia.org/?id=de2a4d7d893a7251eb33129ddf9d76ea517901cec960db116a1bbd7832757c1f
-const mindbend = Skia.RuntimeEffect.Make(`
+const mindbend = makeRuntimeEffect(`
 uniform float time;
 uniform float resW;
 uniform float resH;
@@ -139,7 +143,7 @@ vec4 main(vec2 FC) {
     }
     return ((sin(p) + vec3(2, 5, 12)) / length(p)).xyz1;
 }
-`)!;
+`);
 
 const styles = StyleSheet.create({
   safeView: {

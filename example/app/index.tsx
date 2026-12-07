@@ -19,6 +19,13 @@ import { Button } from "../components/Button";
 import { VICTORY_OSS_URL } from "../consts/urls";
 import { Text } from "../components/Text";
 
+const GALLERY_ENTRY: ChartRoute = {
+  title: "Gallery",
+  description:
+    "Themed, copyable examples: health, weather, live data, finance, city and transport, and animation. Switch between Default, Apple-inspired and Material-inspired themes.",
+  path: "/gallery",
+};
+
 type ChartRouteRowSection = {
   title: ChartRouteSectionTitle;
   count: number;
@@ -40,16 +47,29 @@ export default function LandingPage() {
       <Stack.Screen options={{ title: "Victory" }} />
       <SectionList
         ListHeaderComponent={() => (
-          <InfoCard style={{ margin: 5, width: "auto" }}>
-            <View style={{ flex: 1, gap: 10 }}>
-              <Text>
-                Explore the Victory Native app, designed to highlight the core
-                features of Victory Native’s API, customization options, and
-                capabilities.
-              </Text>
-              <Button onPress={handleDocsButtonPress} title="Read the Docs" />
+          <>
+            <InfoCard style={{ margin: 5, width: "auto" }}>
+              <View style={{ flex: 1, gap: 10 }}>
+                <Text>
+                  Explore the Victory Native app, designed to highlight the core
+                  features of Victory Native’s API, customization options, and
+                  capabilities.
+                </Text>
+                <Button onPress={handleDocsButtonPress} title="Read the Docs" />
+              </View>
+            </InfoCard>
+            <View style={styles.cardRow}>
+              <View style={styles.cardCell}>
+                <ChartCard item={GALLERY_ENTRY} testID="home-open-gallery" />
+              </View>
             </View>
-          </InfoCard>
+            <View style={styles.sectionHeader}>
+              <Text selectable style={styles.areaTitle}>
+                Lab
+              </Text>
+              <Text style={styles.sectionCount}>QA and debug routes</Text>
+            </View>
+          </>
         )}
         contentContainerStyle={styles.content}
         contentInsetAdjustmentBehavior="automatic"
@@ -120,6 +140,10 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: 20,
+    fontWeight: "bold",
+  },
+  areaTitle: {
+    fontSize: 26,
     fontWeight: "bold",
   },
   sectionCount: {

@@ -8,6 +8,9 @@ import { Button } from "example/components/Button";
 import { appColors } from "../../consts/colors";
 import inter from "../../assets/inter-medium.ttf";
 import { urlForRoute } from "../../consts/routes";
+import { createRandom } from "../../data/seeded";
+
+const random = createRandom(114);
 
 export default function GettingStartedScreen(props: { segment: string }) {
   const font = useFont(inter, 12);
@@ -53,7 +56,7 @@ function ToolTip({ x, y }: { x: SharedValue<number>; y: SharedValue<number> }) {
 
 const DATA = Array.from({ length: 31 }, (_, i) => ({
   day: i,
-  highTmp: 40 + 30 * Math.random(),
+  highTmp: 40 + 30 * random(),
 }));
 
 const styles = StyleSheet.create({

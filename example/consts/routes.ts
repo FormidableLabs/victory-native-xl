@@ -207,6 +207,18 @@ export const ChartRoutes: ChartRoute[] = [
     description: "This example demonstrates chart interactions using refs.",
     path: "/chart-refs",
   },
+  {
+    title: "Selection",
+    description:
+      "Tap to select, programmatic select and clear, an initial selection, and selections kept through data changes.",
+    path: "/selection",
+  },
+  {
+    title: "Performance Lab (Debug)",
+    description:
+      "Seeded performance cases with UI frame, JS frame and commit time readouts. Listed in Release builds too, where measurements count.",
+    path: "/perf-lab",
+  },
 ];
 
 if (__DEV__) {
@@ -253,10 +265,76 @@ if (__DEV__) {
       path: "/axis-rescaling-debug",
     },
     {
+      title: "Axis Ticks Debug",
+      description:
+        "Debug fixture for same-side y axes, tick marks and label columns.",
+      path: "/axis-ticks-debug",
+    },
+    {
+      title: "Pie Gauge Debug",
+      description:
+        "Debug fixture for single-value partial pies and all-zero pie data.",
+      path: "/pie-gauge-debug",
+    },
+    {
+      title: "Polar Press Debug",
+      description:
+        "Debug fixture for pie, donut, gauge and ring presses, with readouts, a data toggle and a transform toggle.",
+      path: "/polar-press-debug",
+    },
+    {
+      title: "Stacked Area Gaps Debug",
+      description:
+        "Debug fixture for stacked areas whose layers are missing values.",
+      path: "/stacked-area-gaps-debug",
+    },
+    {
+      title: "Slice Label and Area Gaps Debug",
+      description:
+        "Debug fixture for the Pie.Slice label prop, StackedArea connectMissingData, and bars and a stacked bar press on a second y axis.",
+      path: "/slice-label-area-gaps-debug",
+    },
+    {
+      title: "Line Animation Debug",
+      description:
+        "Debug fixture for animated monotoneX lines when data repeats a point.",
+      path: "/line-animation-debug",
+    },
+    {
+      title: "Date Axis",
+      description:
+        "Date x values: press state, time and utc scales, Date domains and ticks.",
+      path: "/date-axis",
+    },
+    {
+      title: "Custom Scales",
+      description:
+        "Scale factories: sqrt, symlog, pow and log base 2 axes, stacked presses, two y axes and pan/zoom.",
+      path: "/custom-scales",
+    },
+    {
+      title: "Y Viewport Debug",
+      description:
+        "Debug fixture for a y viewport over data with a non-round extent.",
+      path: "/y-viewport-debug",
+    },
+    {
       title: "Bar Edge Debug",
       description:
-        "Debug fixture for dynamic bar counts and centered edge bar overflow.",
+        "Debug fixture for edge bars: point and band layouts, dynamic counts and widths.",
       path: "/bar-edge-debug",
+    },
+    {
+      title: "Bar Features",
+      description:
+        "Bar baselines, range bars, group labels, histograms with binData and minBarLength.",
+      path: "/bar-features",
+    },
+    {
+      title: "Pie Features",
+      description:
+        "Pie padAngle and cornerRadius on pies, donuts and gauges, a narrow slice, and animated slices that grow, shrink and retarget.",
+      path: "/pie-features",
     },
     {
       title: "Pan Config Debug",
@@ -275,6 +353,30 @@ if (__DEV__) {
       description:
         "Debug fixture for resetting chart press state when chart data changes.",
       path: "/press-state-reset-debug",
+    },
+    {
+      title: "Hit Modes Debug",
+      description:
+        "Debug fixture for chartPressConfig.hitMode (category, nearest) and tap.target (lane, mark) on scatter, bar, grouped bar and horizontal bar charts.",
+      path: "/hit-modes-debug",
+    },
+    {
+      title: "Press Lifecycle Debug",
+      description:
+        "Debug fixture for stacked bar yIndex, data changes mid-press, and two press states.",
+      path: "/press-lifecycle-debug",
+    },
+    {
+      title: "Pan Bounds Debug",
+      description:
+        "Debug fixture for pan bounds, zoom limits, and the pinch pivot, with viewport readouts.",
+      path: "/pan-bounds-debug",
+    },
+    {
+      title: "Synced Charts Debug",
+      description:
+        "Debug fixture for two charts sharing one transform state, with commit counts and gesture flag readouts.",
+      path: "/synced-charts-debug",
     },
     {
       title: "Press Race Debug",
@@ -307,11 +409,16 @@ if (__DEV__) {
   );
 }
 
-export const descriptionForRoute = (path: string) =>
-  ChartRoutes.find((r) => r.path.includes(path))?.description || "";
+// Prefer an exact match: a substring match would let "/stacked-area-gaps-debug"
+// answer for "stacked-area", because debug routes are listed first.
+const findRoute = (path: string) =>
+  ChartRoutes.find((r) => r.path === `/${path.replace(/^\//, "")}`) ??
+  ChartRoutes.find((r) => r.path.includes(path));
 
-export const urlForRoute = (path: string) =>
-  ChartRoutes.find((r) => r.path.includes(path))?.url;
+export const descriptionForRoute = (path: string) =>
+  findRoute(path)?.description || "";
+
+export const urlForRoute = (path: string) => findRoute(path)?.url;
 
 const ChartRouteSectionOrder = [
   "Bar Charts",
@@ -365,6 +472,7 @@ const getChartRouteSection = ({
 
   if (
     path.includes("axis") ||
+    path === "/custom-scales" ||
     path === "/dashed-axes" ||
     path === "/multiple-y-axes"
   ) {

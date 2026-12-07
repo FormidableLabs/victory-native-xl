@@ -24,6 +24,9 @@ import inter from "../assets/inter-medium.ttf";
 import { appColors } from "../consts/colors";
 import { InfoCard } from "../components/InfoCard";
 import { descriptionForRoute } from "../consts/routes";
+import { createRandom } from "../data/seeded";
+
+const random = createRandom(102);
 
 const parseTickValues = (tickString?: string) =>
   tickString
@@ -41,7 +44,7 @@ const DATA = (ticksX: number[], ticksY: number[]) => {
 
   return Array.from({ length: 10 }, (_, index) => ({
     day: minX + (dX * index) / 10,
-    sales: Math.random() * dY + minY,
+    sales: random() * dY + minY,
   }));
 };
 
@@ -112,12 +115,12 @@ export default function AxisConfiguration(props: { segment: string }) {
             lineWidth: { grid: { x: 0, y: 2 }, frame: 0 },
             lineColor: {
               grid: {
-                x: colors.xLine!,
-                y: colors.yLine!,
+                x: colors.xLine,
+                y: colors.yLine,
               },
-              frame: colors.frameLine!,
+              frame: colors.frameLine,
             },
-            labelColor: { x: colors.xLabel!, y: colors.yLabel! },
+            labelColor: { x: colors.xLabel, y: colors.yLabel },
             labelOffset: { x: xLabelOffset, y: yLabelOffset },
             tickValues: {
               x: ticksX,
@@ -144,7 +147,7 @@ export default function AxisConfiguration(props: { segment: string }) {
               <Line
                 points={points.sales}
                 curveType={curveType}
-                color={colors.stroke!}
+                color={colors.stroke}
                 strokeWidth={strokeWidth}
                 animate={{ type: "spring" }}
               />
@@ -152,7 +155,7 @@ export default function AxisConfiguration(props: { segment: string }) {
                 radius={scatterRadius}
                 points={points.sales}
                 animate={{ type: "spring" }}
-                color={colors.scatter!}
+                color={colors.scatter}
               />
             </>
           )}
