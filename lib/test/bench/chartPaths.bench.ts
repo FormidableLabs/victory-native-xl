@@ -16,8 +16,8 @@ import {
   addAreaToPathBuilder,
   addLineToPathBuilder,
   type DefinedPoint,
-} from "../../src/cartesian/utils/chartPaths";
-import { type CurveType } from "../../src/cartesian/utils/curves";
+} from "../../src/cartesian/utils/marks/chartPaths";
+import { type CurveType } from "../../src/cartesian/utils/marks/curves";
 import { D3_CURVES as CURVES } from "../utils/d3Curves";
 
 const SIZES = [12, 100, 1000, 5000];
