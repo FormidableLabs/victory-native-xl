@@ -1,3 +1,7 @@
+/* eslint-disable @typescript-eslint/no-non-null-assertion -- Per-frame worklet
+ * math keeps unchecked reads. Each index stays inside the binary search:
+ * `mid` is in [0, n), and `mid - 1` and `mid + 1` are read only after a
+ * bounds check. */
 /**
  * Which of the two points are closer to the target?
  * Returns index of the closer point
@@ -17,7 +21,7 @@ function getClosest(
  * Takes in array of numbers and a targetX and returns the _index_ of closest number
  */
 export function findClosestPoint(
-  xValues: number[],
+  xValues: readonly number[],
   targetX: number,
 ): number | null {
   "worklet";
