@@ -1,47 +1,13 @@
+import areaRangeBasic from "@site/examples/area/AreaRangeBasic.tsx?live";
+import areaRangeErrorBand from "@site/examples/area/AreaRangeErrorBand.tsx?live";
+
 # `AreaRange` (Component)
 
-The `AreaRange` component takes a `PointsArray` prop with upper and lower bounds (`y` and `y0`), as well as options for styling/animating, and returns a Skia `Path` element to draw a shaded area between two bounds. This is commonly used for visualizing error bars, confidence intervals, or data ranges around a central line.
+The `AreaRange` component takes either two `PointsArray` props for the upper and lower bounds (`upperPoints` and `lowerPoints`), or one `points` array with both bounds (`y` and `y0`), as well as options for styling/animating, and returns a Skia `Path` element to draw a shaded area between two bounds. This is commonly used for visualizing error bars, confidence intervals, or data ranges around a central line.
 
 ## Example
 
-```tsx
-import { CartesianChart, AreaRange, Line } from "victory-native";
-import DATA from "./my-data";
-
-export function MyChart() {
-  return (
-    <CartesianChart data={DATA} xKey="day" yKeys={["middle", "lower", "upper"]}>
-      {({ points }) => (
-        <>
-          {/* Draw shaded area for error bounds */}
-          <AreaRange
-            points={points.middle.map((p) => ({
-              ...p,
-              y: p.middle + errorMargin, // Upper bound
-              y0: p.middle - errorMargin, // Lower bound
-            }))}
-            color="rgba(100, 100, 255, 0.2)"
-            animate={{ type: "timing" }}
-          />
-          <AreaRange
-            upperPoints={points.upper}
-            lowerPoints={points.lower}
-            color="rgba(100, 100, 255, 0.2)"
-            animate={{ type: "timing" }}
-          />
-          {/* Draw the main line */}
-          <Line
-            points={points.middle}
-            color="blue"
-            strokeWidth={2}
-            animate={{ type: "timing" }}
-          />
-        </>
-      )}
-    </CartesianChart>
-  );
-}
-```
+<LiveExample example={areaRangeBasic} gallery="weather/temperature-year" />
 
 ## Props
 
@@ -52,17 +18,21 @@ An `AreaRangePointsArray` array that extends the standard `PointsArray` type but
 - `y` to represent the upper bound
 - `y0` to represent the lower bound
 
+Both are in _canvas coordinates_: build them from a `PointsArray` with the `yScale` render argument, for example to draw a band of plus or minus a margin around one series. The chart computes its y domain from `yKeys` only, so set `domain.y` if the band reaches past the data.
+
 > Used as an alternative to `upperPoints` and `lowerPoints`
+
+<LiveExample example={areaRangeErrorBand} />
 
 ### `upperPoints`
 
-A `PointsArray` array that comes from a field of the `points` object exposed the `children` render function of `CartesianChart`.
+A `PointsArray` array that comes from a field of the `points` object exposed by the `children` render function of `CartesianChart`, for the upper bound.
 
 > It is used with `lowerPoints` as an alternative to `points`
 
 ### `lowerPoints`
 
-A `PointsArray` array that comes from a field of the `points` object exposed the `children` render function of `CartesianChart`.
+A `PointsArray` array that comes from a field of the `points` object exposed by the `children` render function of `CartesianChart`, for the lower bound.
 
 > It is used with `upperPoints` as an alternative to `points`
 
@@ -72,7 +42,7 @@ The `animate` prop takes [a `PathAnimationConfig` object](../../animated-paths.m
 
 ### `curveType`
 
-[A `CurveType` value](./use-area-path.md#options) that indicates the type of curve should be drawn (e.g. `linear` or `natural`).
+[A `CurveType` value](./use-area-path.md#options) that indicates the type of curve to draw (e.g. `linear` or `natural`). Defaults to `linear`.
 
 ### `connectMissingData`
 
@@ -90,3 +60,5 @@ The `AreaRange` component will also pass the following [painting props](https://
 - `blendMode`
 - `opacity`
 - `antiAlias`
+
+**Gallery examples:** [Heart rate today](https://github.com/FormidableLabs/victory-native-xl/blob/main/example/app/gallery/health/heart-rate-day.tsx), [Temperature this year](https://github.com/FormidableLabs/victory-native-xl/blob/main/example/app/gallery/weather/temperature-year.tsx). See the [Gallery](../../gallery.md) for more.

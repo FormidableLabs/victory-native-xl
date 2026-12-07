@@ -1,3 +1,5 @@
+import candlestickPathsOhlc from "@site/examples/candlestick/CandlestickPathsOhlc.tsx?live";
+
 # `useCandlestickPaths`
 
 `useCandlestickPaths` builds Skia paths for candlestick bodies and wicks from
@@ -6,72 +8,12 @@ internally, but the hook is exported for custom mark composition.
 
 ## Example
 
-```tsx
-import * as React from "react";
-import {
-  CartesianChart,
-  useCandlestickPaths,
-  type PointsArray,
-} from "victory-native";
-import { Path } from "react-native-skia";
+The hook gives you each candle's geometry and the candle width, so you can draw
+marks that `Candlestick` does not. Here they become OHLC bars: a high-low line
+with the open as a tick to the left and the close as a tick to the right, built
+into one Skia path per direction.
 
-function CustomCandles({
-  openPoints,
-  highPoints,
-  lowPoints,
-  closePoints,
-  chartBounds,
-}) {
-  const paths = useCandlestickPaths({
-    openPoints,
-    highPoints,
-    lowPoints,
-    closePoints,
-    chartBounds,
-    candleRatio: 0.5,
-    wickStrokeWidth: 2,
-  });
-
-  if (paths.mode === "custom") {
-    return null;
-  }
-
-  return (
-    <>
-      {paths.groups.map((group) => (
-        <React.Fragment key={group.key}>
-          <Path
-            path={group.wickPath}
-            style="stroke"
-            {...group.wickOptions}
-          />
-          <Path path={group.bodyPath} style="fill" {...group.bodyOptions} />
-        </React.Fragment>
-      ))}
-    </>
-  );
-}
-
-export function MyChart() {
-  return (
-    <CartesianChart
-      data={DATA}
-      xKey="date"
-      yKeys={["open", "high", "low", "close"]}
-    >
-      {({ points, chartBounds }) => (
-        <CustomCandles
-          openPoints={points.open}
-          highPoints={points.high}
-          lowPoints={points.low}
-          closePoints={points.close}
-          chartBounds={chartBounds}
-        />
-      )}
-    </CartesianChart>
-  );
-}
-```
+<LiveExample example={candlestickPathsOhlc} />
 
 ## Arguments
 
@@ -108,22 +50,25 @@ compute automatic candle width.
 ### `candleWidth`, `candleRatio`, `candleCount`
 
 Width controls. `candleWidth` wins when supplied. Otherwise the hook uses the
-same width contract as bar marks, with `candleRatio` controlling how much of the
-available x spacing is used and `candleCount` optionally stabilizing widths for
-dynamic windows.
+same width contract as bar marks, with `candleRatio` (default `0.6`, clamped to
+`0` to `1`) controlling how much of the available x spacing is used and
+`candleCount` optionally stabilizing widths for dynamic windows. In
+[band layout](../cartesian-chart.md#band-layout), a candle without
+`candleWidth` or `candleCount` is `candleRatio` of the band.
 
 ### `minBodyHeight`
 
-Minimum candle body height in canvas pixels. This keeps neutral and very small
-body candles visible.
+Minimum candle body height in canvas pixels. Defaults to `1`. This keeps neutral
+and very small body candles visible.
 
 ### `candleColors`
 
-Status colors for positive, negative, and neutral candles.
+Status colors for positive, negative, and neutral candles. The defaults are
+`#26a69a`, `#ef5350` and `#737375`.
 
 ### `wickStrokeWidth`
 
-Default stroke width for wick paths.
+Default stroke width for wick paths. Defaults to `1`.
 
 ### `candleOptions`
 
@@ -147,7 +92,17 @@ The hook returns a discriminated union.
 ```
 
 Grouped mode is the default. It batches all positive, negative, and neutral
-candles into status-based body and wick paths.
+candles into status-based body and wick paths. Draw the wick path as a stroke
+and the body path as a fill:
+
+```tsx
+paths.groups.map((group) => (
+  <React.Fragment key={group.key}>
+    <Path path={group.wickPath} style="stroke" {...group.wickOptions} />
+    <Path path={group.bodyPath} style="fill" {...group.bodyOptions} />
+  </React.Fragment>
+));
+```
 
 ### Custom mode
 
@@ -167,5 +122,6 @@ paths.
 
 Each `CandlestickGeometry` entry contains the raw OHLC values, transformed y
 positions, body rectangle, wick line, status, x position, raw x value, and datum
-index. This is useful for overlays, labels, custom hit testing, and fully custom
+index (`datumIndex`: the candle's index in `data`, also when the chart sorts by
+x; for points you build, its index in the points arrays). This is useful for overlays, labels, custom hit testing, and fully custom
 rendering.

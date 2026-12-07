@@ -1,26 +1,25 @@
-import ReactPlayer from "react-player/lazy";
-import stocksMp4 from "../assets/stocks-gesture.mp4";
+import gesturesPressTooltip from "@site/examples/gestures/GesturesPressTooltip.tsx?live";
+import gesturesHover from "@site/examples/gestures/GesturesHover.tsx?live";
+import gesturesSelection from "@site/examples/gestures/GesturesSelection.tsx?live";
+import gesturesSelectByValue from "@site/examples/gestures/GesturesSelectByValue.tsx?live";
+import gesturesTapTarget from "@site/examples/gestures/GesturesTapTarget.tsx?live";
+import gesturesMultiPress from "@site/examples/gestures/GesturesMultiPress.tsx?live";
 
 # Chart Gestures
 
 Victory supports Gesture Handler 2 and 3 through the `Gesture` builder API, which is retained as the legacy API in v3. Use builder gestures for `customGestures` and external gesture relations; Gesture Handler 3's hook-based gestures cannot be composed with them.
 
-The `CartesianChart` component has opt-in support for "press" gestures, including multi-press support. At this point in time, the "press" gesture support is limited to tracking the user's fingers' x-coordinate on the chart and exposing the _closest_ (in terms of x-coordinate) point to the user's gesture.
+The `CartesianChart` component has opt-in support for "press" gestures, including multi-press support. By default a press tracks the user's finger along the category axis (x, or y on a horizontal chart) and exposes the datum _closest_ to it on that axis; the [hit modes](#hit-modes) choose other rules, such as the nearest point on screen.
 
 The goal for this press support is to allow the user to press/pan across the chart and track what x-value they're pressing/panning over.
 
-<div className="flex justify-center mb-10">
-  <div className="rounded-md overflow-hidden border shadow">
-    <ReactPlayer
-      width={350}
-      height={(1096 / 764) * 350}
-      playing={true}
-      loop={true}
-      controls={true}
-      url={stocksMp4}
-    />
-  </div>
-</div>
+<LiveExample
+  example={gesturesPressTooltip}
+  hint="Press and hold, then drag, to read a day. With a mouse or trackpad, move the pointer over the chart."
+  gallery="finance/portfolio"
+/>
+
+The tooltip reads the press state's shared values. The rule and the dot pass `state.x.position` and `state.y.highTmp.position` to Skia props directly, and the label text comes from `useDerivedValue`.
 
 For an introductory example, see [the Adding a tooltip section](../getting-started.mdx#adding-a-tooltip) of the Getting Started guide.
 
@@ -28,25 +27,56 @@ This "press gesture" support is outlined below.
 
 ## `useChartPressState`
 
-At a high level, `useChartPressState` takes an initial state object and returns a `ChartPressState` value, which is effectively a wrapper around a group of Reanimated `SharedValue`s used to track the user's press gesture (and the corresponding x/y values and positions).
+At a high level, `useChartPressState` takes an initial state object and returns a `ChartPressState` value, which is effectively a wrapper around a group of Reanimated `SharedValue`s used to track the user's press gesture (and the corresponding x/y values and positions). A change in the `y` keys (or their order) creates a new state, which drops the selection back to `initialSelectedIndex`.
 
 The signature for this function is:
 
 ```ts
-useChartPressState<Init extends ChartPressStateInit>(init: Init): { isActive: boolean; state: ChartPressState<Init> }
+useChartPressState<Init extends ChartPressStateInit>(
+  init: Init,
+  options?: ChartPressStateOptions,
+): {
+  state: ChartPressState<{ x: ChartPressX<Init["x"]>; y: Init["y"] }>;
+  isActive: boolean;
+  isSelected: boolean;
+};
 
 type ChartPressStateInit = { x: InputFieldType; y: Record<string, number> };
+type ChartPressStateOptions = {
+  initialSelectedIndex?: number;
+  onSelectionChange?: (index: number | null) => void;
+};
 export type ChartPressState<Init extends ChartPressStateInit> = {
   isActive: SharedValue<boolean>;
+  isSelected: SharedValue<boolean>;
+  matchedIndex: SharedValue<number>;
   x: { value: SharedValue<Init["x"]>; position: SharedValue<number> };
   y: Record<
     keyof Init["y"],
     { value: SharedValue<number>; position: SharedValue<number> }
   >;
+  yIndex: SharedValue<number>;
 };
 ```
 
-You'll pass the `useChartPressState().state` value into the `chartPressState` prop of the `CartesianChart` component, and can use that `state` field to track e.g. active x-value or x-position of the users touch state. You can use the `useChartPressState().isActive` field to dynamically show elements with the user is actively pressing the chart.
+The hook types its state's x with `ChartPressX`: a single literal x from an init written `as const` widens to `number` or `string`, so the chart accepts the state. A union of literals, a branded type and a template literal are kept. Name the state's type with `typeof state`. A `ChartPressState<I>` you write yourself is not widened: in a function generic over the x type `X`, write `ChartPressState<{ x: ChartPressX<X>; y: … }>`.
+
+| Field                             | Meaning                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `isActive`                        | `true` while a finger (or, with [`hover`](#hover), the pointer) drives the state.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `isSelected`                      | `true` while the state holds a [selection](#selection).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `matchedIndex`                    | The index into `data` (in your order, also when the chart sorts by x) of the datum the state shows, or `-1` when it shows none (before the first press, or after a reset).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `x.value`, `x.position`           | That datum's x value, and its position on the canvas.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `y[key].value`, `y[key].position` | That datum's value for each y key, and its position.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `yIndex`                          | For stacked bars, the index in `yKeys` of the series whose segment is under the finger, or `-1` when the finger is above or below every segment. The chart stacks the y values in `yKeys` order and applies this rule on every chart, so on other charts it reads the y values as if they were stacked. In `"nearest"` [hit mode](#hit-modes) it is the index in `yKeys` of the series that was hit. It counts every y key, whichever keys the press state tracks, so on a chart that draws a stack next to other series, list the stacked keys first in `yKeys`. On a vertical chart with several `yAxis` entries, the chart reads the stack on the axis that places the first key in `yKeys`, in that axis's units, and stacks only the keys that axis places; `yIndex` is still the index in `yKeys`. A selection keeps a `yIndex` only when it was made at a point (a tap, `selectAt`, or a press that ends with `selectOnRelease`), until the data changes. |
+
+The shared values say "none" with `-1` (`matchedIndex`, `yIndex`); the JS callback `onSelectionChange` says it with `null`.
+
+You'll pass the `useChartPressState().state` value into the `chartPressState` prop of the `CartesianChart` component, and can use that `state` field to track e.g. active x-value or x-position of the users touch state. You can use the `useChartPressState().isActive` field to dynamically show elements while the user is actively pressing the chart, and `isSelected` to show elements while the state holds a selection.
+
+The options are covered under [Selection](#selection).
+
+Each field is a Reanimated shared value. Read it in a worklet (`useDerivedValue`, `useAnimatedReaction`) for values that follow the finger. In a JS event handler, such as a button's `onPress`, read it with `.get()` (for example `state.x.value.get()`), not `.value`. Reanimated recommends `.get()` and `.set()` with React Compiler, which forbids changes to hook results and does not see that a `.value` assignment calls a setter.
 
 ## The `chartPressState` prop of `CartesianChart`
 
@@ -91,6 +121,233 @@ function ScrollableChart() {
 }
 ```
 
+### Pressing and pinching
+
+With a `transformState` and pinch enabled, a pinch must have both fingers down before the press activates (100 ms by default). A finger held still for longer starts a press, and a second finger then joins the press instead of pinching. So on a pinch chart, two press states are pressed one finger after the other; two fingers that land together are a pinch.
+
+While the chart's own pan or pinch is active, a finger that lands never starts a press. So with pinch enabled, a second finger that lands during a one-finger pan zooms. A press on another chart that shares the `transformState` is not affected.
+
+**Android:** on a chart with a `transformState` pan, a second finger that lands after a press has activated also pans the chart while the press goes on. On iOS the chart does not pan then.
+
+## Selection
+
+A press shows the datum under the finger while the finger is down. A **selection** keeps a datum shown after the finger lifts, until something clears it: a persistent tooltip, a default highlight, or a datum picked from outside the chart.
+
+Each press state holds its own selection. While no finger drives a selected state, it shows its selected datum: `matchedIndex`, the x and y values and their positions, with `isSelected` `true` and `isActive` `false`. A press on a selected state previews other data and returns to the selection when it ends; a press never clears a selection.
+
+- `isActive`: a finger (or the hover pointer) is on the chart for this state.
+- `isSelected`: the state holds a selection, whether or not a finger is down.
+
+A state is selected in one of these ways:
+
+- **At mount**, with `initialSelectedIndex` (a data index). It is shown once the chart has data and layout. It is read once, like `useState`'s initial value; changing it later does nothing.
+- **From code**, with the chart's `select(state, index)` and `clearSelection(state)` actions (on `ref.actions`, or `actionsRef`). Called with a press state that is not one of the chart's `chartPressState`, or an index outside the data, they do nothing and warn once in development.
+- **With a tap**, when `chartPressConfig.tap` is set (see [Tap to select](#tap-to-select)).
+- **When a press ends**, when `chartPressConfig.selectOnRelease` is set: the press selects the last datum it showed, instead of returning to the previous selection. With `tap` also set, a tap toggles and a press-and-release selects.
+- **With `selectAt(state, x, y)`**, which selects the datum at a canvas point. It replaces `handleTouch`, which does the same and warns once in development (see [`actionsRef`](./cartesian-chart.md#actionsref-deprecated)).
+
+`onSelectionChange` is called on the JS thread with the selected index, or `null` when the selection is cleared. It is called once per change, not for a press that only previews other data:
+
+```tsx
+const { state, isSelected } = useChartPressState(
+  { x: 0, y: { highTmp: 0 } },
+  {
+    initialSelectedIndex: 0,
+    onSelectionChange: (index) => console.log("selected", index),
+  },
+);
+```
+
+**When the data changes**, a selection stays on the same x value: its index follows that value to its new place in `data` (the same occurrence, when x values repeat). If the value is gone, the selection is cleared and the state returns to its initial values, as an unselected state does. A new `data` array with the same content is not a change.
+
+**Pan and zoom** never change a selection.
+
+Some cases to know:
+
+- **Before data**, a selection waits: with `initialSelectedIndex`, or `select` on a chart with no data yet, `isSelected` is `true` and `matchedIndex` is that index, while the values and positions stay at their initial values. When data arrives the datum is shown, or the selection is cleared if the index is outside the data.
+- **At mount, call `select` from `useEffect`**, not `useLayoutEffect`: the chart registers its press states in an effect, so an earlier call is dropped with the "not one of this chart's" warning. `initialSelectedIndex` avoids the question.
+- **`data` set to `[]` clears a selection**, because its x value is gone. While refetching, keep the previous data until the new data arrives.
+- **With `selectOnRelease`**, a press that the system cancels (for example when a parent `ScrollView` takes over) also selects the last datum it showed.
+- **With a custom `chartPressConfig.pan`** that has no `activateAfterLongPress`, a one-finger touch that does not move is a tap however long it lasts.
+
+### Tap to select
+
+By default a quick tap on a chart does nothing: the press activates only after a 100 ms long press. Set `chartPressConfig.tap` to make a tap select:
+
+- A tap is one finger that lifts before the press activates, having moved at most 10 px.
+- A tap inside the plot area selects the datum that the [hit mode](#hit-modes) or `tap.target` finds on the **first** press state. A tap on the selected datum, or outside the plot area, clears it. With `tap.target: "mark"` and the default `hitMode`, a tap on another series' segment of a selected stacked bar selects that segment (a new `yIndex`) instead, and a tap on the selected segment clears it. Other press states are never changed by taps.
+- `tap: { maxDistance }` turns taps farther than `maxDistance` px from the target into misses, which clear the selection. With the default [hit mode](#hit-modes) the distance is along the x axis (the y axis on a horizontal chart), so on a bar chart half the bar width makes a tap select only on or near a bar.
+
+```tsx
+<CartesianChart
+  data={DATA}
+  xKey="day"
+  yKeys={["highTmp"]}
+  chartPressState={state}
+  chartPressConfig={{ tap: { maxDistance: 24 } }}
+>
+  {/* ... */}
+</CartesianChart>
+```
+
+### Hit modes
+
+Two settings choose how the chart finds a datum. `chartPressConfig.hitMode` (type `ChartHitMode`) sets the rule for a press, hover and tap. `chartPressConfig.tap.target` (type `ChartTapTarget`) sets what a tap must hit. Both are optional; the defaults keep the 43.x behavior.
+
+| `hitMode`              | A press, hover and tap find               | `maxDistance` measures, default |
+| ---------------------- | ----------------------------------------- | ------------------------------- |
+| `"category"` (default) | the nearest category along the x axis     | along the x axis; no limit      |
+| `"nearest"`            | the nearest point of any y key, on screen | to the point; no limit          |
+
+| `tap.target`    | A tap selects                                                                     | `maxDistance` measures, default |
+| --------------- | --------------------------------------------------------------------------------- | ------------------------------- |
+| unset (default) | what `hitMode` finds                                                              | as for `hitMode`                |
+| `"lane"`        | the bar, candlestick or scatter point whose extent along the x axis holds the tap | to the nearest lane edge; 0     |
+| `"mark"`        | only a tap inside a bar, candlestick or scatter point                             | to the mark's outline; 0        |
+
+On a horizontal chart, read "x axis" as the y axis. Distances are in screen px. A press and hover never miss, so `tap.target` changes only taps. With `"lane"`, a tap above a short bar selects it:
+
+```tsx
+<CartesianChart
+  data={DATA}
+  xKey="day"
+  yKeys={["highTmp"]}
+  chartPressState={state}
+  chartPressConfig={{ tap: { target: "lane" } }}
+>
+  {({ points, chartBounds }) => (
+    <Bar points={points.highTmp} chartBounds={chartBounds} />
+  )}
+</CartesianChart>
+```
+
+Compare the three tap settings on bars of different heights. The label shows the selection that `onSelectionChange` reports:
+
+<LiveExample
+  example={gesturesTapTarget}
+  hint="Pick a setting. Then tap or click a bar, the space above a short bar, and the gap between two bars."
+  gallery="city/transit-modes"
+/>
+
+The two settings combine. For example, `{ hitMode: "nearest", tap: { target: "mark" } }` scrubs to the nearest point, and a tap selects only on a drawn bar or point.
+
+`yIndex` follows `hitMode`. In `"nearest"` mode it is the series that was hit. In `"category"` mode it is the stacked rule: the stacked bar segment under the finger or tap. With a `tap.target`, the target picks the datum and `yIndex` still follows `hitMode`, so in `"nearest"` mode a tap on a bar can report another series than the bar's. After a tap, `yIndex` keeps what the tap hit, also after a layout or `hitMode` change.
+
+Some limits:
+
+- Only `Bar`, `StackedBar`, `BarGroup`, `HorizontalBar`, `HorizontalStackedBar`, `HorizontalBarGroup`, `Candlestick` and `Scatter` are tap targets. Lines, areas, labels and custom children are not, and neither are custom bars drawn with `useBarPath` or the other path hooks.
+- A scatter point is hit as a circle for every point shape. Under `transformConfig.geometry: "fixed"` its radius stays in screen px.
+- A `BarGroup` member or a `Scatter` point reports the `yIndex` that `hitMode` gives, which is not always its own series. Use `hitMode: "nearest"` to read the series nearest the tap.
+- In development the chart warns once for a tap with a `target` on a chart that draws no tap target, for a negative or `NaN` `maxDistance` (the default is used), for an unknown `hitMode` (`"category"` is used), and for an unknown `tap.target` (taps use `hitMode`).
+
+### Hover
+
+With `chartPressConfig.hover`, a mouse or trackpad pointer drives the first press state as a press would: `isActive` is `true` while the pointer is over the chart, and the state shows the datum under it. Leaving the chart returns the state to its selection, if any. Hover never selects; with `tap` set, a click is a tap.
+
+Hover is on by default on the web when the primary pointer can hover (a mouse or trackpad). It is off when the primary pointer is a finger, as in phone and tablet browsers, where Gesture Handler reports a touch as hover too, and on native. Set `hover: false` to turn it off on the web, or `hover: true` for an iPad with a pointer or Android with a mouse.
+
+A finger, or a mouse button that is down, wins over the pointer while it drives a press. When the press ends, the pointer drives the state again, so after a click the state shows the datum under the pointer, selected or not. When a pan, zoom or pinch takes the gesture from the press, the state follows the pointer from its next move.
+
+<LiveExample
+  example={gesturesHover}
+  hint="With a mouse or trackpad, move the pointer over the chart. Then pick hover: false, and hold and drag instead. On a touch screen, hover is off by default."
+  gallery="finance/trading-chart"
+/>
+
+### Selecting by value
+
+Selection is by data index. To select by value, find the index first:
+
+```tsx
+import { useRef } from "react";
+import {
+  CartesianChart,
+  type CartesianChartRef,
+  useChartPressState,
+} from "victory-native";
+
+function MyChart() {
+  const { state } = useChartPressState({ x: 0, y: { highTmp: 0 } });
+  const chartRef = useRef<CartesianChartRef<typeof state>>(null);
+
+  const selectDay = (day: number) => {
+    const index = DATA.findIndex((datum) => datum.day === day);
+    if (index === -1) chartRef.current?.actions.clearSelection(state);
+    else chartRef.current?.actions.select(state, index);
+  };
+
+  return (
+    <CartesianChart
+      ref={chartRef}
+      data={DATA}
+      xKey="day"
+      yKeys={["highTmp"]}
+      chartPressState={state}
+    >
+      {/* ... */}
+    </CartesianChart>
+  );
+}
+```
+
+The buttons below find the index of the day with the most or the fewest steps, and select it through the chart's `ref`:
+
+<LiveExample
+  example={gesturesSelectByValue}
+  hint="Press a button to select a day from code. Press Clear to clear the selection."
+  gallery="health/sleep-stages"
+/>
+
+### A persistent tooltip
+
+To keep a tooltip after the finger lifts, show it while the state is active **or** selected, and set `selectOnRelease` so that a press leaves its datum selected. With `tap`, a tap on the selected datum hides it again:
+
+```tsx
+import { Circle } from "react-native-skia";
+import { CartesianChart, Line, useChartPressState } from "victory-native";
+
+function MyChart() {
+  const { state, isActive, isSelected } = useChartPressState({
+    x: 0,
+    y: { highTmp: 0 },
+  });
+
+  return (
+    <CartesianChart
+      data={DATA}
+      xKey="day"
+      yKeys={["highTmp"]}
+      chartPressState={state}
+      chartPressConfig={{ tap: true, selectOnRelease: true }}
+    >
+      {({ points }) => (
+        <>
+          <Line points={points.highTmp} color="red" strokeWidth={3} />
+          {(isActive || isSelected) && (
+            <Circle
+              cx={state.x.position}
+              cy={state.y.highTmp.position}
+              r={8}
+              color="black"
+            />
+          )}
+        </>
+      )}
+    </CartesianChart>
+  );
+}
+```
+
+In this example the chart opens with the last day selected (`initialSelectedIndex`), and `onSelectionChange` keeps the label above the chart in sync:
+
+<LiveExample
+  example={gesturesSelection}
+  hint="Tap or click a day to select it, and tap it again to clear it. Hold, drag and release to keep the last day you reached."
+  gallery="city/energy-mix"
+/>
+
+The `/selection` screen of the example app shows selections on line and bar charts and a donut.
+
 ## Multi-press support
 
 The `CartesianChart` component can track as many fingers as you want, but two will likely be the max you'd reasonably want to use. See [the multi-press guide](./guides/multi-press.md) to see an example of multi-press in action.
@@ -124,3 +381,12 @@ function MyChart() {
   )
 }
 ```
+
+Taps and hover drive only the first press state. `select`, `selectAt`, `clearSelection`, `initialSelectedIndex` and `selectOnRelease` work on every press state.
+
+<LiveExample
+  example={gesturesMultiPress}
+  hint="On a touch screen, hold two fingers on the chart and drag them. A mouse drives only the first press state."
+/>
+
+**Gallery examples:** [Energy mix](https://github.com/FormidableLabs/victory-native-xl/blob/main/example/app/gallery/city/energy-mix.tsx), [Commute share](https://github.com/FormidableLabs/victory-native-xl/blob/main/example/app/gallery/city/commute-share.tsx), [Traffic heatmap](https://github.com/FormidableLabs/victory-native-xl/blob/main/example/app/gallery/city/traffic-heatmap.tsx). See the [Gallery](../gallery.md) for more.

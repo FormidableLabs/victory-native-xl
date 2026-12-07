@@ -1,17 +1,26 @@
+import stackedAreaPathsOutline from "@site/examples/area/StackedAreaPathsOutline.tsx?live";
+
 # `useStackedAreaPaths`
 
-The `useStackedAreaPaths` takes an **array of `Points[]`** as `points`, a `y0` point, a `colors` array, a `curveType`, and an `areaOptions` render prop to customize each layer and returns an array of `StackedAreaPath`.
+The `useStackedAreaPaths` hook takes an **array of `Points[]`** as `pointsArray`, a `y0` point, a `colors` array, a `curveType`, a `connectMissingData` flag, and an `areaOptions` render prop to customize each layer, and returns an array of `StackedAreaPath`, one per layer. `StackedArea` draws these paths; use the hook to draw them yourself.
+
+## Example
+
+The hook gives you each layer's path, so you can draw it any way Skia allows. Here each layer's path is drawn twice: a light fill and an outline in the layer's color.
+
+<LiveExample example={stackedAreaPathsOutline} />
 
 ## Arguments
 
 `useStackedAreaPaths` has a function signature as follows:
 
 ```ts
-type UseStackedAreaPathArgs = {
+type UseStackedAreaPathsArgs = {
   pointsArray: PointsArray[];
   colors: Color[];
   y0: number;
   curveType?: CurveType;
+  connectMissingData?: boolean;
   areaOptions?: ({
     rowIndex,
     lowestY,
@@ -28,21 +37,27 @@ type UseStackedAreaPathArgs = {
 
 ### `points`
 
-An array of `PointsArrays` that comes from the fields of the `points` object, as illustrated in the example above. You need to specify each key; you can't just do `points={[...points]}`.
+The `pointsArray` argument: an array of `PointsArrays` that comes from the fields of the `points` object, as illustrated in the example above. You need to specify each key; you can't just do `pointsArray: [...points]`. The first array is the bottom layer, and each layer sits on the layers below it, as for [`StackedArea`](./stacked-area.md#points).
 
 ### `y0`
 
-A `number` that indicates where the "bottom" of the area path should run. This number should be in _canvas coordinates_.
+A `number` that indicates where the "bottom" of the area path should run. This number should be in _canvas coordinates_. Each layer's height is measured from `y0`, so pass the canvas y of the value `0`.
 
 ### `curveType`
 
-[A `CurveType` value](./use-area-path.md#options) that indicates the type of curve should be drawn (e.g. `linear` or `natural`).
+[A `CurveType` value](./use-area-path.md#options) that indicates the type of curve to draw (e.g. `linear` or `natural`). Defaults to `linear`.
+
+### `connectMissingData`
+
+A `boolean` that bridges a missing value between two present values of its layer, on the straight line between them. The layers above sit on the bridged height. Defaults to `false`. See [`StackedArea`](./stacked-area.md#connectmissingdata).
 
 ### `colors`
 
-The `colors` prop takes an array of `Color` values to use for the layers. The order of the colors should match the order of the `points` prop.
+The `colors` argument is a required array of `Color` values to use for the layers. The order of the colors should match the order of `pointsArray`.
 
-The `areaOptions` prop is a render function with a signature like this:
+### `areaOptions`
+
+The `areaOptions` argument is a render function with a signature like this:
 
 ```tsx
 type CustomizablePathProps = Partial<
@@ -53,19 +68,19 @@ areaOptions?: ({
     lowestY,
     highestY,
   }: {
-    rowIndex: number; // the index of the layer
-    lowestY: number; // the lowest Y value for this layer
-    highestY: number; // the highest Y value for this layer
+    rowIndex: number; // the index of the layer, 0 for the bottom layer
+    lowestY: number; // the largest canvas y of the layer's bottom edge
+    highestY: number; // the largest canvas y of the layer's top edge
   }) => CustomizablePathProps & {
     children?: React.ReactNode;
   };
 ```
 
-This prop allows you to customize each individual layer in the stacked area chart. You can use this to customize the `children` of each areas as well, allowing for things like `LinearGradients`, etc. See the example repo for more information.
+This function allows you to customize each individual layer in the stacked area chart. You can use this to customize the `children` of each area as well, allowing for things like `LinearGradients`, etc. The options it returns are spread into the layer's `StackedAreaPath`, so a `color` it returns replaces the layer's color from `colors`. See [`StackedArea`](./stacked-area.md#areaoptions) for what `lowestY` and `highestY` mean.
 
 ## Returns
 
-`useStackedAreaPaths` returns an array of the with the following structure:
+`useStackedAreaPaths` returns an array with one entry per layer, bottom layer first, with the following structure:
 
 ```ts
 type StackedAreaPath = {
@@ -77,4 +92,4 @@ type StackedAreaPath = {
   };
 ```
 
-This can then be used to draw the stacked area chart.
+`key` is `area-<layer index>`. Draw each `path` with a Skia `<Path />`, as in the example above.

@@ -1,3 +1,7 @@
+import candlestickBasic from "@site/examples/candlestick/CandlestickBasic.tsx?live";
+import candlestickRatio from "@site/examples/candlestick/CandlestickRatio.tsx?live";
+import candlestickOptions from "@site/examples/candlestick/CandlestickOptions.tsx?live";
+
 # `Candlestick` (Component)
 
 The `Candlestick` component draws open, high, low, and close values inside a
@@ -6,49 +10,13 @@ each x value represents a time period.
 
 ## Example
 
-```tsx
-import { Candlestick, CartesianChart, useChartPressState } from "victory-native";
+<LiveExample example={candlestickBasic} gallery="finance/trading-chart" />
 
-export function MyChart() {
-  const press = useChartPressState({
-    x: DATA[0].date,
-    y: { open: 0, high: 0, low: 0, close: 0 },
-  });
+The example sets `categoryLayout="band"` on the chart, so the first and last candles are whole; see [band layout](../cartesian-chart.md#band-layout).
 
-  return (
-    <CartesianChart
-      data={DATA}
-      xKey="date"
-      yKeys={["open", "high", "low", "close"]}
-      chartPressState={press.state}
-      xAxis={{
-        formatXLabel: (ms) => new Date(ms).toLocaleDateString(),
-      }}
-      yAxis={[
-        {
-          yKeys: ["open", "high", "low", "close"],
-          formatYLabel: (value) => `$${Number(value).toFixed(0)}`,
-        },
-      ]}
-    >
-      {({ points, chartBounds }) => (
-        <Candlestick
-          openPoints={points.open}
-          highPoints={points.high}
-          lowPoints={points.low}
-          closePoints={points.close}
-          chartBounds={chartBounds}
-          candleColors={{
-            positive: "#16a34a",
-            negative: "#dc2626",
-            neutral: "#71717a",
-          }}
-        />
-      )}
-    </CartesianChart>
-  );
-}
-```
+## Taps
+
+A `Candlestick` is a tap target for `tap.target` `"lane"` and `"mark"` ([hit modes](../chart-gestures.mdx#hit-modes)): with `"lane"`, a tap anywhere within a candle's width selects it; with `"mark"`, only a tap inside the box around the candle's body and wick does (body width by full wick height). Candles you draw yourself from `useCandlestickPaths` are not tap targets.
 
 ## Props
 
@@ -76,12 +44,16 @@ An object for status-based colors:
 ```
 
 `positive` candles close above open, `negative` candles close below open, and
-`neutral` candles have equal open and close values.
+`neutral` candles have equal open and close values. The defaults are `#26a69a`
+(positive), `#ef5350` (negative) and `#737375` (neutral); a color you leave out
+keeps its default. The body and the wick of a candle take the same color.
 
 ### `candleRatio`
 
 A number from `0` to `1` that controls how much of the available x spacing each
-candle body uses. Defaults to `0.6`.
+candle body uses. Defaults to `0.6`. Values outside `0` to `1` are clamped.
+
+<LiveExample example={candlestickRatio} hint="Pick a candle ratio." />
 
 ### `candleWidth`
 
@@ -92,6 +64,11 @@ An explicit candle body width in canvas pixels. This takes precedence over
 
 An optional count used to compute candle width as if there were `candleCount`
 x values. This is useful when rendering a moving window of a larger data set.
+
+The body width comes from `candleWidth` first, then `candleCount`, then the
+band when the chart has `categoryLayout="band"` (`candleRatio` of the band
+step, so the candles at the plot edges are whole; see
+[band layout](../cartesian-chart.md#band-layout)), then the point layout.
 
 ### `minBodyHeight`
 
@@ -123,6 +100,17 @@ A callback for per-candle styling:
   })}
 />
 ```
+
+The callback receives the candle's geometry (see
+[`useCandlestickPaths`](./use-candlestick-paths.md#geometry)) with
+`isPositive`, `isNegative` and `isNeutral`. It returns `body` options (`color`,
+`blendMode`, `opacity`, `antiAlias`, `children`) and `wick` options (the same,
+plus `strokeWidth` and `strokeCap`). A `color` replaces the `candleColors`
+color, and a wick `strokeWidth` replaces `wickStrokeWidth`.
+
+`datumIndex` is the candle's index in `data`, also when the chart sorts by x (for points you build, its index in the points arrays). Use it to read other fields of the datum, as this example does to fade the candles of quiet days:
+
+<LiveExample example={candlestickOptions} gallery="finance/chart-styles" />
 
 The default render path batches candles by status for performance. Supplying
 `candleOptions` opts into per-candle paths so each candle can be styled
@@ -162,5 +150,8 @@ land exactly on the candle body or wick.
 
 ## Current Scope
 
-Use numeric timestamps or string categories for `xKey`. True time-scale input
-with `Date` values is separate Cartesian scale work.
+Use numbers, string categories or `Date`s for `xKey`. To place `Date` or
+epoch-ms values by time, set `xAxis.scale` to `"utc"` or `"time"`; see
+[Time scales](../cartesian-chart.md#time-scales).
+
+**Gallery examples:** [Trading chart](https://github.com/FormidableLabs/victory-native-xl/blob/main/example/app/gallery/finance/trading-chart.tsx), [Chart styles](https://github.com/FormidableLabs/victory-native-xl/blob/main/example/app/gallery/finance/chart-styles.tsx). See the [Gallery](../../gallery.md) for more.

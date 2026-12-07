@@ -1,60 +1,33 @@
+import horizontalStackedBarBasic from "@site/examples/bar/HorizontalStackedBarBasic.tsx?live";
+
 # `HorizontalStackedBar` (Component)
 
 The `HorizontalStackedBar` component draws stacked horizontal bars inside a `CartesianChart` with `orientation="horizontal"`.
 
 Horizontal stacked bars use the same data shape as vertical stacked bars: `xKey` identifies the category field, and `yKeys` identify the numeric value fields to stack. In horizontal mode, categories render on the vertical axis and stacked values render on the horizontal axis.
 
+Stacks always start from 0: `HorizontalStackedBar` does not take the [`baseline`](./bar.md#baseline) prop of `HorizontalBar`.
+
 ## Example
 
-```tsx
-import { CartesianChart, HorizontalStackedBar } from "victory-native";
+<LiveExample example={horizontalStackedBarBasic} />
 
-const DATA = [
-  { category: "North", product: 72, services: 44, support: 28 },
-  { category: "West", product: 58, services: 62, support: 34 },
-  { category: "South", product: 41, services: 38, support: 46 },
-  { category: "East", product: 67, services: 52, support: 31 },
-];
+## Taps
 
-export function MyChart() {
-  return (
-    <CartesianChart
-      orientation="horizontal"
-      data={DATA}
-      xKey="category"
-      yKeys={["product", "services", "support"]}
-      domain={{ x: [0, 170] }}
-      domainPadding={{ top: 36, bottom: 36, right: 24 }}
-      xAxis={{ tickCount: 5 }}
-      yAxis={[{ yKeys: ["product", "services", "support"] }]}
-    >
-      {({ points, chartBounds }) => (
-        <HorizontalStackedBar
-          points={[points.product, points.services, points.support]}
-          chartBounds={chartBounds}
-          colors={["teal", "purple", "orange"]}
-          barOptions={({ isEnd }) => ({
-            roundedCorners: isEnd
-              ? { topRight: 8, bottomRight: 8 }
-              : undefined,
-          })}
-        />
-      )}
-    </CartesianChart>
-  );
-}
-```
+Each segment of a `HorizontalStackedBar` is a tap target for `tap.target` `"lane"` and `"mark"` ([hit modes](../chart-gestures.mdx#hit-modes)). With the default `hitMode`, `yIndex` after a tap is the segment under the tap, and `-1` past the bar's end. List the bar's keys first in `yKeys`, in `points` order. Keys that come after them in `yKeys` stack past the bar's end, so a tap there can name one of them. Bars you draw yourself from `useHorizontalStackedBarPaths` or another path hook are not tap targets.
 
 ## Props
 
-- `points`: an array of `PointsArray` values from the `CartesianChart` render function. The order should match the intended stack order.
+- `points`: an array of `PointsArray` values from the `CartesianChart` render function, in the stack order. List their keys first in `yKeys`, in the same order, so `yIndex` names the drawn segment.
 - `chartBounds`: the `chartBounds` render argument from `CartesianChart`.
-- `innerPadding`: controls the vertical space between stacked bars when `barWidth` is not set.
+- `innerPadding`: controls the vertical space between stacked bars when `barWidth` is not set (default `0.25`).
 - `animate`: path animation config.
 - `barWidth`: fixed visual bar thickness.
 - `barCount`: computes thickness as if there were a fixed number of bars.
-- `colors`: segment colors. The order should match the `points` prop.
-- `barOptions`: render options for each stack segment.
+- `colors`: segment colors. The order should match the `points` prop. A color that `barOptions` returns wins over it.
+- `barOptions`: render options for each stack segment, including its `children`. `HorizontalStackedBar` itself takes no `children`.
+
+Thickness comes from `barWidth` first, then `barCount`, then the band when the chart has `categoryLayout="band"` (`(1 - innerPadding)` of the band step; see [band layout](../cartesian-chart.md#band-layout)), then the point layout.
 
 ## `useHorizontalStackedBarPaths`
 
@@ -102,7 +75,7 @@ barOptions?: ({
 };
 ```
 
-`seriesIndex` and `datumIndex` identify the rendered series and datum. `columnIndex` and `rowIndex` are backwards-compatible aliases for the same values. `isStart` identifies the segment closest to the zero baseline for that positive or negative stack, and `isEnd` identifies the outer visible value end. `isLeft` and `isRight` are screen-side aliases derived from those neutral fields.
+`seriesIndex` and `datumIndex` identify the rendered series and datum: `datumIndex` is the datum's index in `data`, also when the chart sorts by x (for points you build, its index in `points`). `columnIndex` (the same as `seriesIndex`) and `rowIndex` (the same as `datumIndex`) are kept for backwards compatibility. `isStart` identifies the segment closest to the zero baseline for that positive or negative stack, and `isEnd` identifies the outer visible value end. `isLeft` and `isRight` are screen-side aliases derived from those neutral fields.
 
 For value-end rounding, use `isEnd` with right-side corners. Negative horizontal segments automatically flip right-side corner radii to the left side:
 
@@ -128,6 +101,6 @@ barOptions={({ isEnd }) => ({
 
 As with vertical `StackedBar`, set an explicit value domain when the cumulative stack total exceeds the largest individual series value.
 
-When using `chartPressState`, `state.yIndex.value` identifies the touched stack segment by `seriesIndex` for the selected category. Positive and negative stacks are matched independently from the zero baseline.
+When using `chartPressState`, `state.yIndex.value` identifies the touched stack segment by its index in `yKeys` for the selected category. Positive and negative stacks are matched independently from the zero baseline.
 
-The example app includes horizontal stacked examples for mixed positive/negative values, pressable segment highlighting, custom Skia children, and missing or zero-valued segments.
+The example app includes horizontal stacked examples for mixed positive/negative values, pressable segment highlighting, custom Skia children from `barOptions`, and missing or zero-valued segments.

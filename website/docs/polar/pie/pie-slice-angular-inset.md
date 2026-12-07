@@ -1,6 +1,10 @@
+import pieAngularInset from "@site/examples/pie/PieAngularInset.tsx?live";
+
 # Pie.SliceAngularInset (Component)
 
-The `Pie.SliceAngularInset` component is a child component of the `Pie.Chart` component and is responsible for rendering the individual slice of a `Pie` or `Donut` chart. By default the `Pie.SliceAngularInset` component will render a simple slice of the pie, but you can customize the rendering of each slice by providing children to the `Pie.Chart` component.
+The `Pie.SliceAngularInset` component is a child component of the `Pie.Chart` component and is responsible for rendering the individual spaces between slices of a `Pie` or `Donut` chart.
+
+It draws a line along both straight edges of its slice: from the center, or from the edge of a donut's hole, to the outer edge. In the background color, the lines read as gaps between slices. For gaps that show whatever is behind the chart, use `Pie.Chart`'s [`padAngle`](./pie-charts.md#padangle) instead.
 
 :::tip
 
@@ -10,73 +14,26 @@ The [example app](https://github.com/FormidableLabs/victory-native-xl/tree/main/
 
 ## Example
 
-The example below shows how to use `Pie.SliceAngularInset` to render `LinearGradient` slices.
+The example below shows how to use `Pie.SliceAngularInset` to draw a line in the gap between slices. Render it after `Pie.Slice` in the `Pie.Chart` render function, so the slice does not cover it.
 
-```tsx
-import { View } from "react-native";
-import { Pie, PolarChart } from "victory-native";
-
-function MyChart() {
-  return (
-    <View style={{ height: 300 }}>
-      <PolarChart
-        data={DATA} // 👈 specify your data
-        labelKey={"label"} // 👈 specify data key for labels
-        valueKey={"value"} // 👈 specify data key for values
-        colorKey={"color"} // 👈 specify data key for color
-      >
-        <Pie.Chart>
-          {({ slice }) => {
-            // ☝️ render function of each slice object for each pie slice
-            return (
-              <>
-                <Pie.Slice />
-                <Pie.SliceAngularInset
-                  angularInset={{
-                    angularStrokeWidth: insetWidth,
-                    angularStrokeColor: insetColor,
-                  }}
-                />
-              </>
-            );
-          }}
-        </Pie.Chart>
-      </PolarChart>
-    </View>
-  );
-}
-
-function randomNumber() {
-  return Math.floor(Math.random() * 26) + 125;
-}
-function generateRandomColor(): string {
-  // Generating a random number between 0 and 0xFFFFFF
-  const randomColor = Math.floor(Math.random() * 0xffffff);
-  // Converting the number to a hexadecimal string and padding with zeros
-  return `#${randomColor.toString(16).padStart(6, "0")}`;
-}
-const DATA = (numberPoints = 5) =>
-  Array.from({ length: numberPoints }, (_, index) => ({
-    value: randomNumber(),
-    color: generateRandomColor(),
-    label: `Label ${index + 1}`,
-  }));
-```
+<LiveExample example={pieAngularInset} hint="Pick a stroke width." />
 
 ## Props
 
+The required `angularInset` prop is an object with the two fields below.
+
 ### angularStrokeWidth
 
-The `angularStrokeWidth` prop is used to set the width of the angular inset stroke.
+A field of `angularInset`: the width of the line, in pixels. The line is centered on the slice's edge, so it covers half its width of each neighbouring slice. `0` draws nothing.
 
 ### angularStrokeColor
 
-The `angularStrokeColor` prop is used to set the color of the angular inset stroke.
+A field of `angularInset`: the color of the line.
 
 ### `animate`
 
-The `animate` prop takes [a `PathAnimationConfig` object](../../animated-paths.md#animconfig) and will animate the path when the points changes.
+The `animate` prop takes [a `PathAnimationConfig` object](../../animated-paths.md#animconfig) and animates the lines when the slice changes.
 
 ### `children`
 
-This component is just a `Path` under the hood, so accepts most props that a `Path` would accept.
+This component is a Skia `Path` under the hood. It takes other `Path` props, except `path`, `style`, `color` and `strokeWidth`, which it sets itself. Its children are the `Path`'s children, for example a `DashPathEffect`.

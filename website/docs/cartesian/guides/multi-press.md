@@ -1,3 +1,5 @@
+import gesturesMultiPress from "@site/examples/gestures/GesturesMultiPress.tsx?live";
+
 # Multi Press
 
 In this guide, we'll take the end-result of [the Getting Started guide](../../getting-started.mdx) and add multi-press interaction to it.
@@ -22,7 +24,8 @@ function MyChart() {
         data={DATA}
         xKey="day"
         yKeys={["highTmp"]}
-        axisOptions={{ font }}
+        xAxis={{ font }}
+        yAxis={[{ font }]}
         chartPressState={state}
       >
         {({ points }) => (
@@ -55,7 +58,7 @@ To track multiple press gestures on our chart, we create multiple `ChartPressSta
 ```tsx
 // ... imports
 
-const INIT_STATE = { x: 0, y: { highTmp: 0 } } as const;
+const INIT_STATE = { x: 0, y: { highTmp: 0 } };
 
 function MyChart() {
   // ...
@@ -132,62 +135,9 @@ function MyChart() {
 
 ## Full example
 
-Putting this all together, our code looks something like the following:
+Putting this all together, our code looks like the following. Each `ToolTip` takes a color, so the two presses are easy to tell apart, and the data is a fixed curve instead of random values:
 
-```tsx
-import * as React from "react";
-import { View } from "react-native";
-import { CartesianChart, Line, useChartPressState } from "victory-native";
-import { Circle, useFont } from "react-native-skia";
-import type { SharedValue } from "react-native-reanimated";
-import inter from "../../assets/inter-medium.ttf";
-
-const INIT_STATE = { x: 0, y: { highTmp: 0 } } as const;
-
-function MyChart() {
-  const font = useFont(inter, 12);
-  const { state: firstPress, isActive: isFirstPressActive } =
-    useChartPressState(INIT_STATE);
-  const { state: secondPress, isActive: isSecondPressActive } =
-    useChartPressState(INIT_STATE);
-
-  return (
-    <View style={{ height: 300 }}>
-      <CartesianChart
-        data={DATA}
-        xKey="day"
-        yKeys={["highTmp"]}
-        axisOptions={{ font }}
-        chartPressState={[firstPress, secondPress]}
-      >
-        {({ points }) => (
-          <>
-            <Line points={points.highTmp} color="red" strokeWidth={3} />
-            {isFirstPressActive && (
-              <ToolTip
-                x={firstPress.x.position}
-                y={firstPress.y.highTmp.position}
-              />
-            )}
-            {isSecondPressActive && (
-              <ToolTip
-                x={secondPress.x.position}
-                y={secondPress.y.highTmp.position}
-              />
-            )}
-          </>
-        )}
-      </CartesianChart>
-    </View>
-  );
-}
-
-function ToolTip({ x, y }: { x: SharedValue<number>; y: SharedValue<number> }) {
-  return <Circle cx={x} cy={y} r={8} color="black" />;
-}
-
-const DATA = Array.from({ length: 31 }, (_, i) => ({
-  day: i,
-  highTmp: 40 + 30 * Math.random(),
-}));
-```
+<LiveExample
+  example={gesturesMultiPress}
+  hint="On a touch screen, hold two fingers on the chart and drag them. A mouse drives only the first press state."
+/>

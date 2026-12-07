@@ -1,3 +1,6 @@
+import horizontalBarChart from "@site/examples/guides/HorizontalBarChart.tsx?live";
+import horizontalBarLabelPositions from "@site/examples/guides/HorizontalBarLabelPositions.tsx?live";
+
 # Horizontal Bar Chart
 
 This guide shows how to create horizontal bar charts with `CartesianChart` and the horizontal bar components.
@@ -6,75 +9,9 @@ Horizontal bars use the same data shape as vertical bars: `xKey` points at the c
 
 ## Basic Example
 
-```tsx
-import { LinearGradient, useFont, vec } from "react-native-skia";
-import { View } from "react-native";
-import { CartesianChart, HorizontalBar } from "victory-native";
-import inter from "../fonts/inter-medium.ttf";
+Revenue by channel, with negative values extending left from zero. The bars have a fixed `barWidth`, rounded outer corners, a gradient and value labels. The `yAxis` entry draws the category labels, and the `xAxis` draws the numeric value axis.
 
-const data = [
-  { category: "Audio", revenue: 46 },
-  { category: "Books", revenue: 68 },
-  { category: "Events", revenue: -28 },
-  { category: "Merch", revenue: 12 },
-  { category: "Video", revenue: -18 },
-  { category: "Web", revenue: 75 },
-];
-
-export function RevenueByChannel() {
-  const font = useFont(inter, 12);
-
-  return (
-    <View style={{ height: 360 }}>
-      <CartesianChart
-        orientation="horizontal"
-        data={data}
-        xKey="category"
-        yKeys={["revenue"]}
-        domain={{ x: [-80, 160] }}
-        domainPadding={{ top: 28, bottom: 28, right: 18 }}
-        xAxis={{
-          font,
-          tickCount: 5,
-          formatXLabel: (value) => `${value}`,
-        }}
-        yAxis={[
-          {
-            yKeys: ["revenue"],
-            font,
-            tickCount: data.length,
-            lineWidth: 0,
-          },
-        ]}
-        frame={{ lineWidth: 0 }}
-      >
-        {({ points, chartBounds }) => (
-          <HorizontalBar
-            points={points.revenue}
-            chartBounds={chartBounds}
-            barWidth={26}
-            roundedCorners={{
-              topRight: 8,
-              bottomRight: 8,
-            }}
-            labels={{
-              font,
-              color: "#262626",
-              position: "right",
-            }}
-          >
-            <LinearGradient
-              start={vec(0, 0)}
-              end={vec(420, 0)}
-              colors={["#14b8a6", "#6366f150"]}
-            />
-          </HorizontalBar>
-        )}
-      </CartesianChart>
-    </View>
-  );
-}
-```
+<LiveExample example={horizontalBarChart} height={360} gallery="city/commute-share" />
 
 ## Axis And Domain Rules
 
@@ -104,6 +41,11 @@ Use a domain that includes zero when you want a stable baseline for positive and
 
 `HorizontalBar` supports the same label shape as `Bar`:
 
+<LiveExample
+  example={horizontalBarLabelPositions}
+  hint="Pick a label position."
+/>
+
 ```tsx
 <HorizontalBar
   points={points.revenue}
@@ -118,7 +60,7 @@ Use a domain that includes zero when you want a stable baseline for positive and
 />
 ```
 
-Label positions are screen-relative:
+`formatLabel` gets the bar's value and a context with `datumIndex`, `seriesIndex` and `xValue` (the category). Label positions are screen-relative:
 
 - `"top"` renders above the horizontal bar.
 - `"bottom"` renders below the horizontal bar.
@@ -133,7 +75,7 @@ Horizontal bar support covers single-series `HorizontalBar` charts, grouped `Hor
 
 When using `chartPressState`, the state fields keep their data roles rather than their screen-axis roles. `state.x.value.value` is still the raw category from `xKey`, while `state.x.position.value` is that category's vertical screen position. `state.y[key].value.value` is still the numeric series value, while `state.y[key].position.value` is that value's horizontal screen position.
 
-Horizontal mode is currently a bar-mark feature. Line, area, stacked area, and scatter marks do not automatically transpose in a horizontal chart. The current horizontal bar components are designed around a linear value axis with a zero baseline; log value axes, custom non-zero baselines, multi-axis horizontal value charts, and category viewport/windowing are later parity work.
+Horizontal mode is currently a bar-mark feature. Line, area, stacked area, and scatter marks do not automatically transpose in a horizontal chart. The value axis is linear by default; `xAxis.scale` sets another scale, such as `"log"`, for the value axis (see [scale types](../cartesian-chart.md#scale-types)). Bars start at 0 by default; set the `baseline` prop to start them at another value (see [`HorizontalBar`](../bar/horizontal-bar.md)). Multi-axis horizontal value charts and category viewport/windowing are later parity work.
 
 ## Migrating From Victory Web
 

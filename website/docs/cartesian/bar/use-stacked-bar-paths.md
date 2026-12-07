@@ -1,6 +1,14 @@
+import useStackedBarPathsOutline from "@site/examples/bar/UseStackedBarPathsOutline.tsx?live";
+
 # `useStackedBarPaths`
 
 The `useStackedBarPaths` hook takes an _array_ of `PointsArray`, a `ChartBounds` object, a `barOptions` render prop, an array of colors of type `Color` and some padding options, and returns a list of `StackedBarPath[]` paths.
+
+## Example
+
+Each returned entry is one segment, with its path, color and a stable `key`. This example draws every segment as a light fill with an outline in its color. Call the hook in a component of its own, not in the render function.
+
+<LiveExample example={useStackedBarPathsOutline} />
 
 ## Arguments
 
@@ -41,7 +49,7 @@ useStackedBarPaths({
 
 ### `points`
 
-The `points` argument is an _array_ of `PointsArray` arrays used to generate the bars' paths.
+The `points` argument is an _array_ of `PointsArray` arrays used to generate the bars' paths. On a chart with several `yAxis` entries, the stack is in the units of the axis that places the first array's key, as on [`StackedBar`](./stacked-bar.md#points).
 
 ### `chartBounds`
 
@@ -49,11 +57,11 @@ A `ChartBounds` object needed to appropriately draw the bars. This generally com
 
 ### `colors`
 
-The `colors` prop takes an array of `Color` values to use for the bars. The order of the colors should match the order of the `points` prop.
+The `colors` prop takes an array of `Color` values to use for the bars. The order of the colors should match the order of the `points` prop. When omitted, the colors are `["red", "orange", "blue", "green", "blue", "purple"]`. A `color` that `barOptions` returns wins over it.
 
 ### `innerPadding`
 
-An optional `number` between 0 and 1 that represents what fraction of the horizontal space between the first and last bars should be "white space". Defaults to `0.25`.
+An optional `number` between 0 and 1 that sets the share of each bar's slot that stays empty. Defaults to `0.25`. See [`StackedBar`](./stacked-bar.md#innerpadding).
 
 ### `barWidth`
 
@@ -61,7 +69,7 @@ An optional explicit width for each stacked bar. This takes precedence over `bar
 
 ### `barCount`
 
-An optional count used to compute bar width as if there were `barCount` x data points. This is useful for keeping stacked bar widths stable when rendering dynamic subsets of a larger dataset.
+An optional count used to compute bar width as if there were `barCount` bars. This is useful for keeping stacked bar widths stable when rendering dynamic subsets of a larger dataset.
 
 ### `barOptions`
 
@@ -95,7 +103,7 @@ barOptions?: ({
   };
 ```
 
-This prop allows you to customize each individual segment in the stacked bar chart. `seriesIndex` and `datumIndex` identify the rendered series and datum; `columnIndex` and `rowIndex` are kept as backwards-compatible aliases for the same values. `isStart` identifies the segment closest to the baseline for that positive or negative stack, and `isEnd` identifies the outer visible end of that stack. `isBottom` and `isTop` remain available for vertical stacked bars and are derived from `isStart`/`isEnd`, including negative values. You can also customize the children of each segment, allowing for things like `LinearGradients`, etc. See the example repo for more information.
+This prop allows you to customize each individual segment in the stacked bar chart. `seriesIndex` and `datumIndex` identify the rendered series and datum: `datumIndex` is the datum's index in `data`, also when the chart sorts by x (for points you build, its index in `points`). `columnIndex` (the same as `seriesIndex`) and `rowIndex` (the same as `datumIndex`) are kept for backwards compatibility. `isStart` identifies the segment closest to the baseline for that positive or negative stack, and `isEnd` identifies the outer visible end of that stack. `isBottom` and `isTop` remain available for vertical stacked bars and are derived from `isStart`/`isEnd`, including negative values. You can also customize the children of each segment, allowing for things like `LinearGradients`, etc. See the example repo for more information.
 
 ## Returns
 

@@ -1,3 +1,5 @@
+import pieUseSliceAngularInsetPath from "@site/examples/pie/PieUseSliceAngularInsetPath.tsx?live";
+
 # `useSliceAngularInsetPath`
 
 The `useSliceAngularInsetPath` hook takes `PieSliceData` and angular inset styling as input, and returns an array of Skia `[SkPath, SkPaint]` objects that represent the path and paint for that pie slice.
@@ -10,45 +12,9 @@ The `useSliceAngularInsetPath` hook takes `PieSliceData` and angular inset styli
 
 ## Example
 
-```tsx
-import {
-  Pie,
-  PolarChart,
-  useSliceAngularInsetPath,
-  type PieSliceData,
-} from "victory-native";
-import { Path } from "react-native-skia";
-import DATA from "./my-data";
+The example below draws dashed lines along the slice edges of a donut, with a `DashPathEffect` on the path from `useSliceAngularInsetPath`.
 
-function MyCustomSliceAngularInset({ slice }: { slice: PieSliceData }) {
-  const angularInset = {
-    angularStrokeColor: "white",
-    angularStrokeWidth: 4,
-  };
-  // 👇 The paint remains available as the second tuple item for compatibility.
-  const [path] = useSliceAngularInsetPath({ slice, angularInset });
-  /* 👇 experiment with any other customizations you want */
-  return (
-    <Path
-      path={path}
-      style="stroke"
-      color={angularInset.angularStrokeColor}
-      strokeWidth={angularInset.angularStrokeWidth}
-    />
-  );
-}
-
-export function MyChart() {
-  return (
-    <PolarChart data={DATA} labelKey="title" colorKey="palette" valueKey="high">
-      <Pie.Chart>
-        {/* 👇 pass the PieSliceData to our custom component */}
-        {({ slice }) => <MyCustomSliceAngularInset slice={slice} />}
-      </Pie.Chart>
-    </PolarChart>
-  );
-}
-```
+<LiveExample example={pieUseSliceAngularInsetPath} />
 
 ## Arguments
 
@@ -64,6 +30,12 @@ useSliceAngularInsetPath({
 ### `slice`
 
 The `slice` argument is a `PieSliceData` object used to generate the slice's path. Generally, this data comes from the render function of `Pie.Chart`, as illustrated in the example above.
+
+### `angularInset`
+
+An object `{ angularStrokeWidth: number; angularStrokeColor: Color }`. Only the returned paint uses it; the path depends on `slice` alone.
+
+The hook rebuilds the path and paint when `slice` or `angularInset` is a new object. Define `angularInset` outside the component, as in the example, or memoize it.
 
 ## Returns
 

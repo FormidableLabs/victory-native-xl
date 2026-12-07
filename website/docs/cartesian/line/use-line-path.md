@@ -1,49 +1,35 @@
+import linePathGlow from "@site/examples/line/LinePathGlow.tsx?live";
+
 # `useLinePath`
 
-The `useLinePath` hook takes a `PointsArray` input, as well as some options, and returns a Skia `SkPath` path object that represents the path for that line chart.
+The `useLinePath` hook takes a `PointsArray` input, as well as some options, and returns an object whose `path` is a Skia `SkPath` for that line.
 
 ## Example
 
-```tsx
-import { CartesianChart, useLinePath, type PointsArray } from "victory-native";
-import { Path } from "react-native-skia";
-import DATA from "./my-data";
+The hook gives you the path itself, so you can draw it any way Skia allows. Here one path is drawn twice: a blurred glow under a sharp gradient line.
 
-function MyCustomLine({ points }: { points: PointsArray }) {
-  // 👇 use the hook to generate a path object.
-  const { path } = useLinePath(points, { curveType: "natural" });
-  return <Path path={path} style="stroke" strokeWidth={3} color="red" />;
-}
-
-export function MyChart() {
-  return (
-    <CartesianChart data={DATA} xKey="x" yKeys={["y"]}>
-      {/* 👇 pass a PointsArray to our custom component */}
-      {({ points }) => <MyCustomLine points={points.y} />}
-    </CartesianChart>
-  );
-}
-```
+<LiveExample example={linePathGlow} />
 
 ## Arguments
 
 `useLinePath` has a function signature as follows:
 
 ```ts
-useLinePath(points: PointsArray, options?: { curveType?: CurveType }): { path: SkPath }
+useLinePath(points: PointsArray, options?: { curveType?: CurveType; connectMissingData?: boolean }): { path: SkPath }
 ```
 
 ### `points`
 
-The `points` argument is a `PointsArray` array used to generate the line's path. Generally, this array comes from a field of the `points` object exposed the `children` render function of `CartesianChart`, as illustrated in the example above.
+The `points` argument is a `PointsArray` array used to generate the line's path. Generally, this array comes from a field of the `points` object exposed by the `children` render function of `CartesianChart`, as illustrated in the example above.
 
 ### `options`
 
 The `options` argument object has the following fields:
 
-- `curveType: CurveType`: the type of curve to use for the path. The curves are those of `d3-shape`. The options are:
+- `curveType: CurveType`: the type of curve to use for the path. The curves are those of `d3-shape`, except that `monotoneX` keeps a point equal to the one before it, so a path of n points has the commands of one with n distinct points and animates smoothly. A repeated point is a zero-length segment; a repeat of the first point splits the first segment, and a straight segment can be a cubic. The options are:
   - `linear` (default)
   - `natural`
+  - `basis`
   - `bumpX`
   - `bumpY`
   - `cardinal`
@@ -51,10 +37,11 @@ The `options` argument object has the following fields:
   - `catmullRom`
   - `catmullRom0`
   - `catmullRom100`
+  - `monotoneX`
   - `step`
   - `stepAfter`
   - `stepBefore`
-- `connectMissingData: boolean`: whether or not to interpolate missing data for this path (default is `false`). If set to `true`, the output will be a single, connected path (even if there are missing data values).
+- `connectMissingData: boolean`: whether or not to interpolate missing data for this path (default is `false`). If set to `true`, the output will be a single, connected path (even if there are missing data values). If set to `false`, each run of points between missing values is a separate part of the path.
 
 ## Returns
 

@@ -1,6 +1,11 @@
+import pieSliceGradient from "@site/examples/pie/PieSliceGradient.tsx?live";
+import pieSliceAnimate from "@site/examples/pie/PieSliceAnimate.tsx?live";
+import pieLabels from "@site/examples/pie/PieLabels.tsx?live";
+import pieLabelsOutside from "@site/examples/pie/PieLabelsOutside.tsx?live";
+
 # Pie.Slice (Component)
 
-The `Pie.Slice` component is a child component of the `Pie.Chart` component and is responsible for rendering the individual spaces between slices of a `Pie` or `Donut` chart.
+The `Pie.Slice` component is a child component of the `Pie.Chart` component and is responsible for rendering the individual slice of a `Pie` or `Donut` chart. By default the `Pie.Slice` component will render a simple slice of the pie, but you can customize the rendering of each slice by providing children to the `Pie.Chart` component.
 
 :::tip
 
@@ -10,105 +15,31 @@ The [example app](https://github.com/FormidableLabs/victory-native-xl/tree/main/
 
 ## Example
 
-The example below shows how to use `Pie.Slice` to render `LinearGradient` slices.
+The example below shows how to use `Pie.Slice` to render `LinearGradient` slices. The gradient is a child of `Pie.Slice`, so it fills the slice's path.
 
-```tsx
-import { View } from "react-native";
-import { Pie, PolarChart } from "victory-native";
-
-function MyChart() {
-  return (
-    <View style={{ height: 300 }}>
-      <PolarChart
-        data={DATA} // 👈 specify your data
-        labelKey={"label"} // 👈 specify data key for labels
-        valueKey={"value"} // 👈 specify data key for values
-        colorKey={"color"} // 👈 specify data key for color
-      >
-        <Pie.Chart>
-          {({ slice }) => {
-            // ☝️ render function of each slice object for each pie slice with props described below
-            const { startX, startY, endX, endY } = calculateGradientPoints(
-              slice.radius,
-              slice.startAngle,
-              slice.endAngle,
-              slice.center.x,
-              slice.center.y
-            );
-
-            return (
-              <Pie.Slice>
-                <LinearGradient
-                  start={vec(startX, startY)}
-                  end={vec(endX, endY)}
-                  colors={[slice.color, `${slice.color}50`]}
-                  positions={[0, 1]}
-                />
-              </Pie.Slice>
-            );
-          }}
-        </Pie.Chart>
-      </PolarChart>
-    </View>
-  );
-}
-
-function randomNumber() {
-  return Math.floor(Math.random() * 26) + 125;
-}
-function generateRandomColor(): string {
-  // Generating a random number between 0 and 0xFFFFFF
-  const randomColor = Math.floor(Math.random() * 0xffffff);
-  // Converting the number to a hexadecimal string and padding with zeros
-  return `#${randomColor.toString(16).padStart(6, "0")}`;
-}
-
-function calculateGradientPoints(
-  radius: number,
-  startAngle: number,
-  endAngle: number,
-  centerX: number,
-  centerY: number
-) {
-  // Calculate the midpoint angle of the slice for a central gradient effect
-  const midAngle = (startAngle + endAngle) / 2;
-
-  // Convert angles from degrees to radians
-  const startRad = (Math.PI / 180) * startAngle;
-  const midRad = (Math.PI / 180) * midAngle;
-
-  // Calculate start point (inner edge near the pie's center)
-  const startX = centerX + radius * 0.5 * Math.cos(startRad);
-  const startY = centerY + radius * 0.5 * Math.sin(startRad);
-
-  // Calculate end point (outer edge of the slice)
-  const endX = centerX + radius * Math.cos(midRad);
-  const endY = centerY + radius * Math.sin(midRad);
-
-  return { startX, startY, endX, endY };
-}
-
-const DATA = (numberPoints = 5) =>
-  Array.from({ length: numberPoints }, (_, index) => ({
-    value: randomNumber(),
-    color: generateRandomColor(),
-    label: `Label ${index + 1}`,
-  }));
-```
+<LiveExample example={pieSliceGradient} />
 
 ## Props
 
+`Pie.Slice` also takes Skia `Path` props other than `path` and `color`, for example `opacity`, `blendMode`, or `style="stroke"` with `strokeWidth`.
+
 ### `slice`
 
-An object of the form of `PieSliceData` which is the transformed data for each slice of the pie. The `slice` object has the following fields:
+`Pie.Slice` has no `slice` prop: it draws the slice of the `Pie.Chart` render function it is in. That render function's `slice` argument is a `PieSliceData` object, the transformed data for each slice of the pie, with the following fields:
 
 ```ts
 type PieSliceData = {
   center: SkPoint;
   color: Color;
   endAngle: number;
+  /** The slice's datum's index in `data`; set on every `Pie.Chart` slice. */
+  index?: number;
   innerRadius: number;
+  /** Requested corner radius (px), set by `Pie.Chart` `cornerRadius`. */
+  cornerRadius?: number;
   label: string;
+  /** Degrees of pad this slice gives up, set by `Pie.Chart` `padAngle`. */
+  padAngle?: number;
   radius: number;
   sliceIsEntireCircle: boolean;
   startAngle: number;
@@ -117,17 +48,47 @@ type PieSliceData = {
 };
 ```
 
+In the render function, `slice.index` is always a number. It is optional on `PieSliceData` because a slice you build by hand for `useSlicePath` may have none.
+
 :::info
-Generally, you would not need to use the `slice` object directly, but it is available to you if you need to do something custom with each slice. Please refer to the example app repo for more information on how to use the `slice` object e.g the `LinearGradient` examples.
+Generally, you would not need to use the `slice` object directly, but it is available to you if you need to do something custom with each slice. The [example](#example) above uses it to aim each slice's `LinearGradient`. Angles are in degrees, with `0` at 3 o'clock, increasing clockwise.
 :::
 
 ### `animate`
 
-The `animate` prop takes [a `PathAnimationConfig` object](../../animated-paths.md#animconfig) and will animate the path when the points changes.
+The `animate` prop takes [a `PathAnimationConfig` object](../../animated-paths.md#animconfig) (`timing`, `spring` or `decay`) and animates the slice when the data changes.
+
+The slice's geometry animates, not its path: its angles, radii, `padAngle` and `cornerRadius` move from where they are to their new values, and the path is rebuilt every frame on the UI thread. So a slice turns and grows smoothly instead of jumping halfway through.
+
+- Slices are matched by their index in the data.
+- If the data changes while an animation is running, the new animation starts from the frame on screen.
+- A slice whose index is new (data got longer) grows in from zero width at the end of the previous sweep, while the slices before it make room, so slices never overlap or leave a hole during the animation. Slices on the chart's first render draw in place, without an entrance animation. If the first render has no data, the slices grow in from `startAngle` when the data arrives.
+- A removed slice disappears at once.
+- `Pie.Label` positions are not animated: labels jump to their new positions.
+
+```tsx
+<Pie.Chart innerRadius="50%">
+  {() => <Pie.Slice animate={{ type: "timing", duration: 500 }} />}
+</Pie.Chart>
+```
+
+<LiveExample
+  example={pieSliceAnimate}
+  hint="Pick a quarter. Q3 adds a fourth region."
+  gallery="animation/slices-sweep"
+/>
+
+### `label`
+
+The `label` prop takes the props of [`Pie.Label`](#pie-slice-labels) (`font`, `radiusOffset`, `color`, `text` and `children`) and draws the slice's label with them. It is a shorter way to write a `Pie.Label` child. A `Pie.Label` child replaces it.
+
+```tsx
+<Pie.Chart>{() => <Pie.Slice label={{ font, color: "white" }} />}</Pie.Chart>
+```
 
 ### `children`
 
-You can optionally provide children in order to add things like `Pie.Label`, and `LinearGradients` amongst other things to each slice, or to wholly customize your own rendering.
+You can optionally provide children in order to add things like a `Pie.Label`, or a shader such as `LinearGradient` that fills the slice, amongst other things.
 
 ### Pie Slice Labels
 
@@ -135,15 +96,17 @@ The `<Pie.Slice />` accepts a `<Pie.Label />` child element that allows for slic
 
 The `<Pie.Label />` accepts render props, and a custom render function.
 
-`font?: SkFont | null` - Used for calculating the labels position and to be used with the Skia `<Text />` element.
+`font?: SkFont | null` - The font of the label text. Without a `font`, and without `children`, no label is drawn.
 
-`radiusOffset?: number` - Used to move the slice label closer or further away from the pie chart center.
+`radiusOffset?: number` - Where the label sits between the center and the slice's outer edge, as a fraction of the outer radius. The default is `0.5`. In a donut, pick a value between the hole's fraction and `1`, for example `0.75` with `innerRadius="50%"`. A value above `1` puts the label outside the slice.
 
-`color?: Color` - Set the labels color.
+`color?: Color` - The label's color. The default is `"white"`.
 
-`text?: String` - Specify the text to use for the label. Defaults to `slice.label`.
+`text?: string` - Specify the text to use for the label. Defaults to `slice.label`.
 
-`children?: (position: LabelPosition) => ReactNode` - Render function to allow custom slice labels. The `<Pie.Label />` will do some calculations for you and pass the `position` based on `radiusOffset` you provide.
+`children?: (position: PieLabelRenderArgs) => ReactNode` - Render function to allow custom slice labels. `position` is `{ x, y, midAngle }`: the point at `radiusOffset` on the slice's middle angle, and that angle in degrees. With `children`, `Pie.Label` draws only what the function returns.
+
+Without `children`, the text is centered horizontally on that point, with its baseline at the point.
 
 ```tsx
 ...
@@ -158,9 +121,11 @@ The `<Pie.Label />` accepts render props, and a custom render function.
       positions={[0, 1]}
     />
   </Pie.Slice>
-  </>
+</>
 ...
 ```
+
+<LiveExample example={pieLabels} />
 
 ```tsx
 ...
@@ -181,4 +146,4 @@ The `<Pie.Label />` accepts render props, and a custom render function.
 ...
 ```
 
-:::
+<LiveExample example={pieLabelsOutside} />
