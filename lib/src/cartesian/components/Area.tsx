@@ -1,16 +1,15 @@
 import * as React from "react";
-import { Path, type PathProps } from "react-native-skia";
-import type { PointsArray } from "../../types";
+import type { CustomizablePathProps, PointsArray } from "../../types";
 import { type AreaPathOptions, useAreaPath } from "../hooks/useAreaPath";
-import { AnimatedPath } from "./AnimatedPath";
-import { type PathAnimationConfig } from "../../hooks/useAnimatedPath";
+import { MarkPath } from "./MarkPath";
+import { type PathAnimationConfig } from "../../shared/animation/useAnimatedPath";
 
 export type AreaProps = {
   points: PointsArray;
   y0: number;
   animate?: PathAnimationConfig;
 } & AreaPathOptions &
-  Partial<Pick<PathProps, "color" | "blendMode" | "opacity" | "antiAlias">>;
+  CustomizablePathProps;
 
 export function Area({
   points,
@@ -25,10 +24,5 @@ export function Area({
     connectMissingData,
   });
 
-  return React.createElement(animate ? AnimatedPath : Path, {
-    path,
-    style: "fill",
-    ...ops,
-    ...(Boolean(animate) && { animate }),
-  });
+  return <MarkPath path={path} style="fill" {...ops} animate={animate} />;
 }

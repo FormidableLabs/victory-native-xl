@@ -1,3 +1,7 @@
+/* eslint-disable @typescript-eslint/no-non-null-assertion -- Per-frame worklet
+ * math keeps unchecked reads. Each index is bounded by its loop over `x`;
+ * `y` has the length of `x` (chartPaths.ts builds both), and `drawCurve`
+ * returns before any read when `x` is empty. */
 /**
  * The curves a line or an area can be drawn with.
  *
@@ -6,6 +10,8 @@
  * be built on the UI thread as well as on the JS thread. Each of them issues
  * exactly the commands, with exactly the coordinates, that d3-shape issues
  * for the same points: the arithmetic is deliberately left as it is there.
+ * The one exception is `monotoneX` with repeated points (see
+ * `drawMonotoneX`).
  *
  * d3-shape is distributed under the ISC license:
  *
@@ -31,7 +37,9 @@
  * - `cardinal`, `cardinal50`: a cardinal spline with a tension of 0 or 0.5
  * - `catmullRom`, `catmullRom0`, `catmullRom100`: a Catmull-Rom spline with
  *   an alpha of 0.5 (centripetal), 0 (uniform) or 1 (chordal)
- * - `monotoneX`: a cubic spline that preserves monotonicity in y
+ * - `monotoneX`: a cubic spline that preserves monotonicity in y; unlike
+ *   d3-shape, it keeps a segment for each repeated point, so n points give
+ *   the commands of n distinct points
  * - `step`, `stepAfter`, `stepBefore`: a step function that changes midway
  *   between points, at the next point or at the current point
  * - `basis`: a cubic basis spline
@@ -437,6 +445,54 @@ const monotoneSlope2 = (
   return h ? ((3 * (y1 - y0)) / h - t) / 2 : t;
 };
 
+/**
+ * The cubic from (x0, y0) to (x3, y3) with control points (x1, y1) and
+ * (x2, y2), drawn as `pieces` cubics that split it at equal steps of its
+ * parameter (de Casteljau).
+ */
+const cubicPieces = (
+  sink: PathSink,
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  x3: number,
+  y3: number,
+  pieces: number,
+) => {
+  "worklet";
+  let ax = x0;
+  let ay = y0;
+  let bx = x1;
+  let by = y1;
+  let cx = x2;
+  let cy = y2;
+  // Draw the first of k equal pieces of what is left, for k = pieces .. 2.
+  for (let k = pieces; k > 1; k--) {
+    const t = 1 / k;
+    const abx = ax + (bx - ax) * t;
+    const aby = ay + (by - ay) * t;
+    const bcx = bx + (cx - bx) * t;
+    const bcy = by + (cy - by) * t;
+    const cdx = cx + (x3 - cx) * t;
+    const cdy = cy + (y3 - cy) * t;
+    const abcx = abx + (bcx - abx) * t;
+    const abcy = aby + (bcy - aby) * t;
+    const bcdx = bcx + (cdx - bcx) * t;
+    const bcdy = bcy + (cdy - bcy) * t;
+    ax = abcx + (bcdx - abcx) * t;
+    ay = abcy + (bcdy - abcy) * t;
+    sink.cubicTo(abx, aby, abcx, abcy, ax, ay);
+    bx = bcdx;
+    by = bcdy;
+    cx = cdx;
+    cy = cdy;
+  }
+  sink.cubicTo(bx, by, cx, cy, x3, y3);
+};
+
 const monotoneSegment = (
   sink: PathSink,
   x0: number,
@@ -445,12 +501,65 @@ const monotoneSegment = (
   y1: number,
   t0: number,
   t1: number,
+  pieces: number,
 ) => {
   "worklet";
   const dx = (x1 - x0) / 3;
-  sink.cubicTo(x0 + dx, y0 + dx * t0, x1 - dx, y1 - dx * t1, x1, y1);
+  cubicPieces(
+    sink,
+    x0,
+    y0,
+    x0 + dx,
+    y0 + dx * t0,
+    x1 - dx,
+    y1 - dx * t1,
+    x1,
+    y1,
+    pieces,
+  );
 };
 
+/**
+ * A zero-length cubic at a point, drawn for each repeat of it.
+ */
+const drawRepeats = (sink: PathSink, x: number, y: number, count: number) => {
+  "worklet";
+  for (let i = 0; i < count; i++) {
+    sink.cubicTo(x, y, x, y, x, y);
+  }
+};
+
+/**
+ * The straight line between two points, as a cubic with its control points
+ * at a third and two thirds of the way.
+ */
+const straightSegment = (
+  sink: PathSink,
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  pieces: number,
+) => {
+  "worklet";
+  const dx = (x1 - x0) / 3;
+  const dy = (y1 - y0) / 3;
+  cubicPieces(sink, x0, y0, x0 + dx, y0 + dy, x1 - dx, y1 - dy, x1, y1, pieces);
+};
+
+/**
+ * Unlike d3-shape, which skips a point identical to the one before it, this
+ * keeps a command for each such repeat. n points give the commands d3-shape
+ * gives for n distinct points (for a line: M Z, M L, or M and n - 1
+ * cubics), so two data sets with the same number of points give paths that
+ * Skia can interpolate (#511). A repeat is a zero-length cubic right after
+ * the segment that ends at its point. Repeats of the first point split the
+ * first segment into equal pieces instead: Skia strokes a zero-length
+ * segment at the start of a path with its cap and join pointing the wrong
+ * way. Where d3-shape would draw a line between the only two distinct points
+ * of a longer run, this draws that line as a cubic. Without repeated points,
+ * the commands are exactly d3-shape's.
+ */
 const drawMonotoneX = (
   sink: PathSink,
   x: number[],
@@ -459,6 +568,12 @@ const drawMonotoneX = (
 ) => {
   "worklet";
   const n = x.length;
+  if (n === 2) {
+    begin(sink, section, x[0]!, y[0]!);
+    sink.lineTo(x[1]!, y[1]!);
+    end(sink, section, n);
+    return;
+  }
   let x0 = NaN;
   let x1 = NaN;
   let y0 = NaN;
@@ -466,13 +581,23 @@ const drawMonotoneX = (
   let t0 = NaN;
   // The number of distinct points seen so far, up to 3.
   let count = 0;
+  // Repeats of the first point: they split the first segment.
+  let repeats0 = 0;
+  // Repeats of (x1, y1) still to draw: its segment is drawn later.
+  let repeats1 = 0;
   for (let i = 0; i < n; i++) {
     const cx = x[i]!;
     const cy = y[i]!;
     let t1 = NaN;
 
-    // Ignore coincident points.
-    if (cx === x1 && cy === y1) continue;
+    if (cx === x1 && cy === y1) {
+      if (count === 1) {
+        repeats0++;
+      } else {
+        repeats1++;
+      }
+      continue;
+    }
 
     if (count === 0) {
       count = 1;
@@ -490,10 +615,13 @@ const drawMonotoneX = (
         y1,
         monotoneSlope2(x0, y0, x1, y1, t1),
         t1,
+        repeats0 + 1,
       );
+      drawRepeats(sink, x1, y1, repeats1);
     } else {
       t1 = monotoneSlope3(x0, y0, x1, y1, cx, cy);
-      monotoneSegment(sink, x0, y0, x1, y1, t0, t1);
+      monotoneSegment(sink, x0, y0, x1, y1, t0, t1, 1);
+      drawRepeats(sink, x1, y1, repeats1);
     }
 
     x0 = x1;
@@ -501,9 +629,13 @@ const drawMonotoneX = (
     y0 = y1;
     y1 = cy;
     t0 = t1;
+    repeats1 = 0;
   }
-  if (count === 2) {
-    sink.lineTo(x1, y1);
+  if (count === 1) {
+    drawRepeats(sink, x1, y1, repeats0);
+  } else if (count === 2) {
+    straightSegment(sink, x0, y0, x1, y1, repeats0 + 1);
+    drawRepeats(sink, x1, y1, repeats1);
   } else if (count === 3) {
     monotoneSegment(
       sink,
@@ -513,9 +645,11 @@ const drawMonotoneX = (
       y1,
       t0,
       monotoneSlope2(x0, y0, x1, y1, t0),
+      1,
     );
+    drawRepeats(sink, x1, y1, repeats1);
   }
-  end(sink, section, count);
+  end(sink, section, n);
 };
 
 /**

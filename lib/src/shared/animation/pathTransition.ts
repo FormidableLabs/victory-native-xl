@@ -20,8 +20,10 @@ export type PathTransition = {
 /**
  * Printing a path as SVG and parsing it back turns its conics into quads.
  */
-const withQuadsForConics = (path: SkPath) =>
-  Skia.Path.MakeFromSVGString(path.toSVGString());
+const withQuadsForConics = (path: SkPath) => {
+  "worklet";
+  return Skia.Path.MakeFromSVGString(path.toSVGString());
+};
 
 export const makePathTransition = (
   from: SkPath,
@@ -69,4 +71,41 @@ export const getPathAtProgress = (
 
   // The paths cannot be interpolated: jump to the closest one.
   return progress > 0.5 ? to : from;
+};
+
+/**
+ * The transition to play when the target changes: from the path on screen,
+ * `current` at `progress`, to `next.to`. `next` is the transition from the
+ * old target to the new one, made with makePathTransition on the JS thread,
+ * so its tween (conics turned into quads) is reused when the path on screen
+ * can be interpolated with it. Otherwise the UI thread turns the conics of
+ * both paths into quads itself, once per interruption. At rest
+ * (progress 1), the path on screen is the old target, `next.from`, and `next`
+ * is played as it is. The check is on progress, not identity: every path
+ * reaches the UI thread as a new object.
+ */
+export const retargetPathTransition = (
+  current: PathTransition,
+  progress: number,
+  next: PathTransition,
+): PathTransition => {
+  "worklet";
+
+  if (progress === 1) {
+    return next;
+  }
+  const from = getPathAtProgress(current, progress);
+  const { to } = next;
+  if (to.isInterpolatable(from)) {
+    return { from, to, tween: { from, to } };
+  }
+  if (next.tween && next.tween.to.isInterpolatable(from)) {
+    return { from, to, tween: { from, to: next.tween.to } };
+  }
+  const fromQuads = withQuadsForConics(from);
+  const toQuads = withQuadsForConics(to);
+  if (fromQuads && toQuads && toQuads.isInterpolatable(fromQuads)) {
+    return { from, to, tween: { from: fromQuads, to: toQuads } };
+  }
+  return { from, to, tween: null };
 };

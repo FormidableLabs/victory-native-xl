@@ -1,4 +1,5 @@
-import type { PointsArray } from "../../types";
+import type { PointsArray } from "../../../types";
+import { getPointDataIndex } from "../data/pointDatum";
 
 type Point = PointsArray[number];
 
@@ -18,6 +19,10 @@ export type CandlestickLine = {
 };
 
 export type CandlestickGeometry = {
+  /**
+   * The candle's index in `data`, also when the chart sorted it by x; its
+   * index in the points arrays for points you built.
+   */
   datumIndex: number;
   x: number;
   xValue: Point["xValue"];
@@ -78,11 +83,11 @@ export const getCandlestickGeometry = ({
   const normalizedMinBodyHeight = Math.max(0, minBodyHeight);
   const geometry: CandlestickGeometry[] = [];
 
-  for (let datumIndex = 0; datumIndex < length; datumIndex++) {
-    const openPoint = openPoints[datumIndex];
-    const highPoint = highPoints[datumIndex];
-    const lowPoint = lowPoints[datumIndex];
-    const closePoint = closePoints[datumIndex];
+  for (let position = 0; position < length; position++) {
+    const openPoint = openPoints[position];
+    const highPoint = highPoints[position];
+    const lowPoint = lowPoints[position];
+    const closePoint = closePoints[position];
 
     if (!openPoint || !isFiniteNumber(openPoint.x)) continue;
 
@@ -106,7 +111,7 @@ export const getCandlestickGeometry = ({
     const wickY2 = Math.max(high.y, low.y);
 
     geometry.push({
-      datumIndex,
+      datumIndex: getPointDataIndex(openPoint, position),
       x: openPoint.x,
       xValue: openPoint.xValue,
       open: open.value,

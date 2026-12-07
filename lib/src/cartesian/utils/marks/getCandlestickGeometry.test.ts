@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { PointsArray } from "../../types";
+import type { PointsArray } from "../../../types";
 import { getCandlestickGeometry } from "./getCandlestickGeometry";
 
 const makePoint = (

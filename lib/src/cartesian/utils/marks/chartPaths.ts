@@ -1,8 +1,11 @@
+/* eslint-disable @typescript-eslint/no-non-null-assertion -- Per-frame worklet
+ * math keeps unchecked reads. Each index is bounded by its loop or by a
+ * length check before the read. */
 import { Platform } from "react-native";
 import { Skia, type SkPath, type SkPathBuilder } from "react-native-skia";
-import type { MaybeNumber } from "../../types";
-import { cleanPointsArray } from "../../utils/cleanPointsArray";
-import { groupPointsArray } from "../../utils/groupPointsArray";
+import type { MaybeNumber } from "../../../types";
+import { cleanPointsArray } from "../../../utils/cleanPointsArray";
+import { groupPointsArray } from "../../../utils/groupPointsArray";
 import {
   AREA_BOTTOM,
   AREA_TOP,
@@ -104,11 +107,14 @@ const hasOnlyFinitePoints = (points: DefinedPoint[]) => {
  * The runs of consecutive points to draw: one run with every point that has a
  * y value when gaps are bridged, one run per stretch between gaps otherwise.
  */
-const getRuns = (points: PathPoint[], connectMissingData: boolean) => {
+const getRuns = (
+  points: PathPoint[],
+  connectMissingData: boolean,
+): DefinedPoint[][] => {
   "worklet";
-  return (
-    connectMissingData ? [cleanPointsArray(points)] : groupPointsArray(points)
-  ) as DefinedPoint[][];
+  return connectMissingData
+    ? [cleanPointsArray(points)]
+    : groupPointsArray(points);
 };
 
 /**

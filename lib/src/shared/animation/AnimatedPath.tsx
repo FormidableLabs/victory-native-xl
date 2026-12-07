@@ -7,13 +7,9 @@ import {
   type SharedValue,
 } from "react-native-reanimated";
 import { isDeepEqual } from "../../utils/isDeepEqual";
-import { usePrevious } from "../../utils/usePrevious";
-import {
-  type PathAnimationConfig,
-  useAnimatedPath,
-} from "../../hooks/useAnimatedPath";
+import { type PathAnimationConfig, useAnimatedPath } from "./useAnimatedPath";
 
-type AnimatedPathProps = {
+export type AnimatedPathProps = {
   path: SkPath;
 } & SkiaDefaultProps<PathProps, "start" | "end"> & {
     animate?: PathAnimationConfig;
@@ -32,20 +28,22 @@ export function AnimatedPath({
   ...rest
 }: AnimatedPathProps) {
   const p = useAnimatedPath(path, animate);
-  const animProps = React.useMemo(() => {
+  // One shared value per prop, created once from the first props.
+  const [animProps] = React.useState(() => {
     const vals = {};
     syncPropsToSharedValues(rest, vals);
     return vals;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  const prevRest = usePrevious(rest);
+  });
+  // The props last written into animProps, kept outside render.
+  const syncedRest = React.useRef(rest);
 
   // Sync props to shared values when values change
   React.useEffect(() => {
-    if (!isDeepEqual(rest, prevRest)) {
+    if (!isDeepEqual(rest, syncedRest.current)) {
       syncPropsToSharedValues(rest, animProps);
+      syncedRest.current = rest;
     }
-  }, [rest, prevRest, animProps]);
+  }, [rest, animProps]);
 
   return (
     <Path path={p} {...animProps}>
@@ -57,7 +55,7 @@ export function AnimatedPath({
 /**
  * Sync prop values to a map of prop -> shared values
  */
-const syncPropsToSharedValues = (
+export const syncPropsToSharedValues = (
   props: Record<string, unknown | SharedValue<unknown>>,
   sharedValues: Record<string, SharedValue<unknown>>,
 ) => {
