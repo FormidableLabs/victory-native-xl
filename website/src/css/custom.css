@@ -1,114 +1,611 @@
 @tailwind components;
 @tailwind utilities;
 
-/**
- * Any CSS included here will be global. The classic template
- * bundles Infima by default. Infima is a CSS framework designed to
- * work well for content-centric websites.
+/*
+ * Victory Native docs theme.
+ *
+ * Calm and content-first: system type (SF Pro on Apple devices), a 4 px
+ * spacing grid, quiet greys and one accent. Light and dark come from the
+ * same tokens. Colors are the Victory brand: Victory red #e04126 and its
+ * scales, a Nearform navy navbar and footer in light, #242526 in dark.
+ *
+ * #e04126 is 4.2:1 on white and 4.1:1 on the dark page, under the 4.5:1
+ * that WCAG AA asks of body text. Accents, focus rings and highlights use
+ * it; link text and fills behind white text use shades from the original
+ * scales that pass.
  */
 
-/* You can override the default Infima variables here. */
 :root {
-  --ifm-color-primary: #E04126;
-  --ifm-color-primary-dark: #A5321D;
+  /* Spacing (4 px grid) */
+  --vn-space-1: 4px;
+  --vn-space-2: 8px;
+  --vn-space-3: 12px;
+  --vn-space-4: 16px;
+  --vn-space-5: 24px;
+  --vn-space-6: 32px;
+  --vn-space-7: 48px;
+
+  --vn-radius-s: 6px;
+  --vn-radius-m: 10px;
+  --vn-radius-l: 14px;
+
+  --vn-font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter",
+    "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --vn-font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display",
+    "Inter", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --vn-font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo,
+    "JetBrains Mono", Consolas, monospace;
+
+  /* Color: light */
+  --vn-navy: #000e38;
+  --vn-ink: #0b1437;
+  --vn-text: #1b2033;
+  --vn-text-secondary: #555c6e;
+  --vn-text-tertiary: #6b7284;
+  --vn-bg: #ffffff;
+  --vn-surface: #ffffff;
+  --vn-surface-raised: #f7f8fa;
+  --vn-surface-raised-strong: #ffffff;
+  --vn-fill: rgb(118 124 140 / 0.12);
+  --vn-fill-strong: rgb(118 124 140 / 0.2);
+  --vn-border: #e6e8ee;
+  --vn-border-strong: #d3d7e0;
+  --vn-grid-line: rgb(118 124 140 / 0.12);
+  --vn-accent: #e04126;
+  /* Solid fill behind white text: 5.6:1 in both themes. */
+  --vn-accent-solid: #bd3729;
+  /* 5.6:1 on the page, 4.9:1 inside inline code. */
+  --vn-link: #bd3729;
+  --vn-focus: #e04126;
+  --vn-code-bg: #f6f7f9;
+  --vn-code-inline-bg: rgb(118 124 140 / 0.12);
+
+  /* Infima mapping */
+  --ifm-font-family-base: var(--vn-font-sans);
+  --ifm-heading-font-family: var(--vn-font-display);
+  --ifm-font-family-monospace: var(--vn-font-mono);
+  --ifm-line-height-base: 1.65;
+  --ifm-font-color-base: var(--vn-text);
+  --ifm-heading-font-weight: 680;
+  --ifm-background-color: var(--vn-bg);
+  --ifm-background-surface-color: var(--vn-bg);
+  --ifm-color-primary: #e04126;
+  --ifm-color-primary-dark: #a5321d;
   --ifm-color-primary-darker: #812619;
-  --ifm-color-primary-darkest: #611F15;
-  --ifm-color-primary-light: #E8513B;
-  --ifm-color-primary-lighter: #ED6850;
-  --ifm-color-primary-lightest: #F18068;
-  --ifm-code-font-size: 95%;
-  --ifm-color-emphasis-100: #E04126;
-  --announce-bg: #f7bbae;
-  --announce-text: black;
-  --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.1);
-  --ifm-navbar-background-color: #000e38;
-  --ifm-navbar-link-color: #ffffff;
-  --ifm-footer-background-color: #000e38;
-  --ifm-footer-padding-vertical: 1rem;
-  --banner-bg: var(--ifm-color-gray-100);
+  --ifm-color-primary-darkest: #611f15;
+  --ifm-color-primary-light: #e8513b;
+  --ifm-color-primary-lighter: #ed6850;
+  --ifm-color-primary-lightest: #f18068;
+  --ifm-link-color: var(--vn-link);
+  --ifm-link-hover-color: var(--vn-link);
+  --ifm-link-hover-decoration: none;
+  --ifm-breadcrumb-color-active: var(--vn-link);
+  --ifm-tabs-color-active: var(--vn-link);
+  --ifm-tabs-color-active-border: var(--vn-accent);
+  --ifm-code-font-size: 88%;
+  --ifm-code-background: var(--vn-code-inline-bg);
+  --ifm-code-border-radius: 5px;
+  --ifm-code-padding-horizontal: 0.35em;
+  --ifm-code-padding-vertical: 0.1em;
+  --ifm-pre-background: var(--vn-code-bg);
+  --ifm-pre-line-height: 1.6;
+  --ifm-global-radius: var(--vn-radius-m);
+  --ifm-toc-border-color: var(--vn-border);
+  --ifm-hr-background-color: var(--vn-border);
+  --ifm-table-border-color: var(--vn-border);
+  --ifm-table-head-background: var(--vn-surface-raised);
+  --ifm-table-stripe-background: transparent;
+  --ifm-navbar-height: 60px;
+  --ifm-navbar-background-color: var(--vn-navy);
+  --ifm-navbar-link-color: rgb(255 255 255 / 0.78);
+  --ifm-navbar-link-hover-color: #ffffff;
+  /* Red on the navy bar is 4.4:1; the active link is white instead. */
+  --ifm-navbar-link-active-color: #ffffff;
+  --ifm-navbar-shadow: none;
+  --ifm-menu-color: var(--vn-text-secondary);
+  --ifm-menu-color-active: var(--vn-ink);
+  --ifm-menu-color-background-active: var(--vn-fill);
+  --ifm-menu-color-background-hover: var(--vn-fill);
+  --ifm-menu-link-padding-vertical: 6px;
+  --ifm-menu-link-padding-horizontal: 12px;
+  --ifm-footer-background-color: var(--vn-navy);
+  --ifm-footer-padding-vertical: var(--vn-space-5);
+  /* A tint takes syntax colors under 4.5:1; a bar marks the line instead. */
+  --docusaurus-highlighted-code-line-bg: transparent;
 }
 
-/* For readability concerns, you should choose a lighter palette in dark mode. */
-[data-theme='dark'] {
-  --ifm-color-primary: #E04126;
-  --ifm-color-primary-dark: #CF4B36;
-  --ifm-color-primary-darker: #BD3729;
-  --ifm-color-primary-darkest: #AB2D21;
-  --ifm-color-primary-light: #E75741;
-  --ifm-color-primary-lighter: #EA6E5B;
-  --ifm-color-primary-lightest: #F08673;
-  --ifm-color-emphasis: #E04126;
-  --announce-bg: #f0e47a;
-  --announce-text: white;
-  --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.3);
+/* Neutral greys around the #242526 navbar: the page is Docusaurus' own
+   dark background, raised surfaces match the navbar. */
+html[data-theme="dark"] {
+  --vn-ink: #f4f4f5;
+  --vn-text: #e3e3e5;
+  --vn-text-secondary: #a9a9b0;
+  --vn-text-tertiary: #8f8f96;
+  --vn-bg: #1b1b1d;
+  --vn-surface: #1f1f21;
+  --vn-surface-raised: #242526;
+  --vn-surface-raised-strong: #3a3b3e;
+  --vn-fill: rgb(160 161 168 / 0.14);
+  --vn-fill-strong: rgb(160 161 168 / 0.22);
+  --vn-border: #2e2f32;
+  --vn-border-strong: #3d3e42;
+  --vn-grid-line: rgb(160 161 168 / 0.12);
+  --vn-accent: #e04126;
+  /* 6.9:1 on the page, 5.2:1 inside inline code. */
+  --vn-link: #f08673;
+  /* #e04126 is 2.9:1 on the tab track; this is 4.0:1 there. */
+  --vn-focus: #ea6e5b;
+  --vn-code-bg: #202123;
+  --vn-code-inline-bg: rgb(160 161 168 / 0.16);
+  /* Infima's own dark value wins over the one in :root. */
+  --ifm-code-background: var(--vn-code-inline-bg);
+
+  --ifm-color-primary: #e04126;
+  --ifm-color-primary-dark: #cf4b36;
+  --ifm-color-primary-darker: #bd3729;
+  --ifm-color-primary-darkest: #ab2d21;
+  --ifm-color-primary-light: #e75741;
+  --ifm-color-primary-lighter: #ea6e5b;
+  --ifm-color-primary-lightest: #f08673;
+  --ifm-background-color: var(--vn-bg);
+  --ifm-background-surface-color: var(--vn-bg);
   --ifm-navbar-background-color: #242526;
   --ifm-footer-background-color: #242526;
-  --banner-bg: var(--ifm-color-gray-800);
+}
+
+/* ---------- Base ---------- */
+
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: rgb(224 65 38 / 0.2);
+}
+
+/* ---------- Navbar ---------- */
+
+[data-theme="dark"] .navbar {
+  border-bottom: 1px solid var(--vn-border);
+}
+
+/* Icons in the bar (theme toggle, menu button) draw in currentColor. The
+   toggle's hover fill is emphasis-200, light grey in the light theme. */
+.navbar__inner,
+.navbar-sidebar__brand {
+  --ifm-color-emphasis-200: rgb(255 255 255 / 0.12);
+  color: #ffffff;
+}
+
+/* White text alone does not mark the active link; the underline does.
+   Longhands, and a thickness no other rule shares: the minifier merges
+   equal declarations into earlier rules, where a shorthand resets them. */
+.navbar .navbar__link--active {
+  text-decoration-line: underline;
+  text-decoration-color: var(--vn-accent);
+  text-decoration-thickness: 0.125rem;
+  text-underline-offset: 8px;
+}
+
+.navbar-sidebar {
+  background-color: var(--vn-bg);
+}
+
+/* The drawer's top row repeats the bar, so the white logo stays visible. */
+.navbar-sidebar__brand {
+  background-color: var(--ifm-navbar-background-color);
+}
+
+/* The close icon strokes in emphasis-600. */
+.navbar-sidebar__close {
+  --ifm-color-emphasis-600: #ffffff;
+}
+
+.navbar__title {
+  color: #ffffff;
+  font-size: 0.9375rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.navbar__logo {
+  height: 30px;
+  margin-right: var(--vn-space-2);
+}
+
+.navbar__link {
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.header-github-link {
+  display: flex;
+  align-items: center;
 }
 
 .header-github-link::before {
   content: "";
-  width: 24px;
-  height: 24px;
-  display: flex;
-  background: url("data:image/svg+xml;charset=utf-8,%3Csvg fill='white' viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12'/%3E%3C/svg%3E")
-    no-repeat;
-}
-
-.header-nearform-link::before {
-  content: '';
-  width: 32px;
+  width: 22px;
   height: 22px;
   display: flex;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='60 60 111.98 85.72'%3E%3Cpath class='cls-2' d='m60.18,60.18h11.3l36.71,53.4v-53.4h12.17v75.36h-11.3l-36.71-53.4v53.4h-12.17V60.18Z' stroke-width='0' fill='%23fff'/%3E%3Cpath class='cls-1' d='m126.51,135.54h45.29v11.09h-45.29v-11.09Z' fill='%2300e5a4'/%3E%3C/svg%3E") no-repeat;
+  background-color: currentColor;
+  -webkit-mask: var(--vn-github-icon) center / contain no-repeat;
+  mask: var(--vn-github-icon) center / contain no-repeat;
 }
 
-.header-github-link:hover,
-.header-nearform-link:hover {
-  opacity: 0.75;
-  transition: opacity 0.2s ease-in-out;
+:root {
+  --vn-github-icon: url("data:image/svg+xml;charset=utf-8,%3Csvg viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12'/%3E%3C/svg%3E");
 }
 
-.navbar__inner {
-  color: white;
+/* ---------- Sidebar ---------- */
+
+.menu {
+  padding: var(--vn-space-4) var(--vn-space-3) var(--vn-space-6) !important;
+  font-size: 0.875rem;
 }
 
-/* Custom Landing Page */
-.hero-pattern {
-  background-image: url("/img/hero-background.svg");
+.menu__link {
+  border-radius: var(--vn-radius-s);
+  line-height: 1.35;
 }
 
-.landing-banner {
-  background-color: var(--banner-bg);
+.menu__link--active:not(.menu__link--sublist) {
+  font-weight: 600;
 }
 
-.landing-banner-link {
-  color: var(--ifm-font-color-base);
+/* Top-level groups read as section headings. */
+.theme-doc-sidebar-item-category-level-1 > .menu__list-item-collapsible {
+  margin-top: var(--vn-space-5);
+  background: none !important;
 }
 
-/* Custom Footer */
+.theme-doc-sidebar-item-category-level-1
+  > .menu__list-item-collapsible
+  > .menu__link {
+  color: var(--vn-ink);
+  font-size: 0.75rem;
+  font-weight: 650;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  background: none;
+  cursor: default;
+}
+
+/* ---------- Article ---------- */
+
+.theme-doc-markdown :is(h1, h2, h3, h4, h5, h6) {
+  color: var(--vn-ink);
+}
+
+.theme-doc-markdown h1 {
+  margin-bottom: var(--vn-space-5);
+  font-size: clamp(2rem, 1.6rem + 1.4vw, 2.5rem);
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  font-weight: 720;
+}
+
+.theme-doc-markdown h2 {
+  margin-top: var(--vn-space-7);
+  margin-bottom: var(--vn-space-4);
+  padding-top: var(--vn-space-5);
+  border-top: 1px solid var(--vn-border);
+  font-size: 1.625rem;
+  line-height: 1.25;
+  letter-spacing: -0.018em;
+}
+
+.theme-doc-markdown h3 {
+  margin-top: var(--vn-space-6);
+  margin-bottom: var(--vn-space-3);
+  font-size: 1.25rem;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+.theme-doc-markdown h4 {
+  margin-top: var(--vn-space-5);
+  font-size: 1.0625rem;
+}
+
+.theme-doc-markdown h3 code,
+.theme-doc-markdown h4 code {
+  font-size: 0.92em;
+}
+
+.theme-doc-markdown > p,
+.theme-doc-markdown > ul,
+.theme-doc-markdown > ol {
+  max-width: 74ch;
+}
+
+.theme-doc-markdown a:not(.hash-link) {
+  text-decoration: underline;
+  text-decoration-color: rgb(189 55 41 / 0.35);
+  text-underline-offset: 0.18em;
+}
+
+[data-theme="dark"] .theme-doc-markdown a:not(.hash-link) {
+  text-decoration-color: rgb(240 134 115 / 0.4);
+}
+
+.theme-doc-markdown a:not(.hash-link):hover {
+  text-decoration-color: currentColor;
+}
+
+.theme-doc-markdown img {
+  border-radius: var(--vn-radius-m);
+}
+
+/* ---------- Code ---------- */
+
+.theme-code-block {
+  border: 1px solid var(--vn-border);
+  box-shadow: none !important;
+}
+
+/* The line number cell is opaque, so it gets the bar too. */
+.theme-code-block-highlighted-line,
+.theme-code-block-highlighted-line [class*="codeLineNumber"] {
+  box-shadow: inset 3px 0 0 var(--vn-accent);
+}
+
+/* Docusaurus shows word wrap on by the icon's color alone. The ring is
+   also 2px instead of 1px, a cue that does not depend on color. */
+.theme-code-block button[class*="wordWrapButtonEnabled"] {
+  border-color: var(--vn-accent);
+  box-shadow: inset 0 0 0 1px var(--vn-accent);
+}
+
+.theme-code-block pre {
+  font-size: 0.8125rem;
+}
+
+/* ---------- Tables (prop tables) ---------- */
+
+.theme-doc-markdown table {
+  display: table;
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--vn-border);
+  border-radius: var(--vn-radius-m);
+  overflow: hidden;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.theme-doc-markdown table thead tr {
+  background: var(--vn-surface-raised);
+}
+
+.theme-doc-markdown table th {
+  color: var(--vn-text-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.theme-doc-markdown table th,
+.theme-doc-markdown table td {
+  padding: 10px 14px;
+  border: 0;
+  border-bottom: 1px solid var(--vn-border);
+  /* Markdown `:---:` columns would center; prop tables read left. */
+  text-align: left !important;
+  vertical-align: top;
+}
+
+/* Type and default cells hold code; let it wrap inside the column. */
+.theme-doc-markdown table td pre {
+  margin: var(--vn-space-1) 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+.theme-doc-markdown table td code {
+  overflow-wrap: break-word;
+}
+
+.theme-doc-markdown table tr:last-child td {
+  border-bottom: 0;
+}
+
+.theme-doc-markdown table tr {
+  border: 0;
+  background: transparent;
+}
+
+.theme-doc-markdown table td:first-child code {
+  color: var(--vn-ink);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* On phones each row is a block: name, type, then description. */
+@media (max-width: 600px) {
+  .theme-doc-markdown table,
+  .theme-doc-markdown table tbody,
+  .theme-doc-markdown table tr,
+  .theme-doc-markdown table td {
+    display: block;
+  }
+
+  .theme-doc-markdown table thead {
+    display: none;
+  }
+
+  .theme-doc-markdown table td {
+    padding: 2px 14px;
+    border-bottom: 0;
+  }
+
+  .theme-doc-markdown table td:first-child {
+    padding-top: 12px;
+  }
+
+  .theme-doc-markdown table td:last-child {
+    padding-bottom: 12px;
+  }
+
+  .theme-doc-markdown table tr {
+    border-bottom: 1px solid var(--vn-border);
+  }
+
+  .theme-doc-markdown table tr:last-child {
+    border-bottom: 0;
+  }
+}
+
+/* ---------- Callouts ---------- */
+
+.theme-admonition {
+  --ifm-alert-border-width: 0;
+  --ifm-alert-border-left-width: 3px;
+  --ifm-alert-shadow: none;
+  --ifm-alert-padding-vertical: var(--vn-space-3);
+  --ifm-alert-padding-horizontal: var(--vn-space-4);
+  --ifm-alert-foreground-color: var(--vn-text);
+  /* Infima colors links like the callout text. */
+  --ifm-link-color: var(--vn-link);
+  --ifm-link-hover-color: var(--vn-link);
+  border-radius: var(--vn-radius-m);
+  font-size: 0.9375rem;
+}
+
+/* Red inside inline code is under 4.5:1 on some callouts. */
+.theme-admonition a code {
+  color: var(--vn-text);
+}
+
+.theme-admonition [class*="admonitionHeading"] {
+  font-size: 0.75rem;
+  letter-spacing: 0.05em;
+}
+
+.alert--info {
+  --ifm-alert-background-color: rgb(59 130 246 / 0.08);
+  --ifm-alert-border-color: rgb(59 130 246 / 0.7);
+}
+
+.alert--secondary {
+  --ifm-alert-background-color: var(--vn-surface-raised);
+  --ifm-alert-border-color: var(--vn-border-strong);
+}
+
+.alert--success {
+  --ifm-alert-background-color: rgb(16 185 129 / 0.08);
+  --ifm-alert-border-color: rgb(16 185 129 / 0.75);
+}
+
+.alert--warning {
+  --ifm-alert-background-color: rgb(245 158 11 / 0.1);
+  --ifm-alert-border-color: rgb(245 158 11 / 0.85);
+}
+
+.alert--danger {
+  --ifm-alert-background-color: rgb(224 65 38 / 0.08);
+  --ifm-alert-border-color: var(--vn-accent);
+}
+
+/* ---------- Table of contents, pagination, footer ---------- */
+
+.table-of-contents {
+  font-size: 0.8125rem;
+}
+
+.table-of-contents__link {
+  color: var(--vn-text-tertiary);
+}
+
+/* On small screens the contents sit in a box; the fill behind it takes
+   tertiary text under 4.5:1. */
+div.theme-doc-toc-mobile {
+  border: 1px solid var(--vn-border);
+  background-color: var(--vn-bg);
+}
+
+/* Tertiary text is under 4.5:1 on the inline code background. */
+.table-of-contents__link code {
+  color: var(--vn-text-secondary);
+}
+
+.table-of-contents__link:hover,
+.table-of-contents__link:hover code,
+.table-of-contents__link--active code {
+  color: var(--vn-link);
+}
+
+.table-of-contents__link--active {
+  color: var(--vn-ink);
+  font-weight: 600;
+}
+
+/* Keep the end of a long table of contents clear of the back-to-top
+   button. */
+div.theme-doc-toc-desktop {
+  max-height: calc(100vh - var(--ifm-navbar-height) - 6rem);
+}
+
+.pagination-nav__link {
+  border-color: var(--vn-border);
+  border-radius: var(--vn-radius-m);
+  transition: border-color 150ms ease;
+}
+
+.pagination-nav__link:hover {
+  border-color: var(--vn-border-strong);
+}
+
+.pagination-nav__sublabel {
+  color: var(--vn-text-tertiary);
+  font-size: 0.75rem;
+}
+
+.footer--dark {
+  --ifm-footer-background-color: var(--vn-navy);
+}
+
+[data-theme="dark"] .footer--dark {
+  --ifm-footer-background-color: #242526;
+  border-top: 1px solid var(--vn-border);
+}
+
+.footer {
+  --ifm-footer-link-color: rgb(255 255 255 / 0.72);
+  --ifm-footer-link-hover-color: #ffffff;
+  --ifm-footer-title-color: #ffffff;
+  padding-top: var(--vn-space-7);
+}
+
+.footer__title {
+  font-size: 0.75rem;
+  font-weight: 650;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.footer__item {
+  font-size: 0.875rem;
+}
+
+.footer__bottom {
+  margin-top: var(--vn-space-5);
+  padding-top: var(--vn-space-5);
+  border-top: 1px solid rgb(255 255 255 / 0.12);
+}
+
 .footer__bottom.text--center {
   display: flex;
   justify-content: space-between;
   align-items: center;
 }
 
-.footer__bottom.text--center a {
-  opacity: 1 !important;
-}
-
 .footer__copyright {
-  color: white;
-}
-
-article h1 {
-  @apply text-2xl md:text-3xl;
-}
-
-article h2 {
-  @apply text-xl md:text-2xl;
-}
-
-article h3 {
-  @apply text-lg md:text-xl;
+  color: rgb(255 255 255 / 0.72);
+  font-size: 0.8125rem;
 }

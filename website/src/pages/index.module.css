@@ -1,0 +1,241 @@
+.hero {
+  position: relative;
+  overflow: hidden;
+  padding: var(--vn-space-7) var(--vn-space-5);
+  background: radial-gradient(
+      ellipse 60% 70% at 85% 20%,
+      rgb(224 65 38 / 0.28),
+      transparent 70%
+    ),
+    linear-gradient(160deg, #63261c 0%, #5a2219 55%, #4c1c15 100%);
+  color: #ffffff;
+}
+
+.heroInner {
+  display: flex;
+  align-items: center;
+  gap: var(--vn-space-7);
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: var(--vn-space-6) 0;
+}
+
+.badge {
+  flex: none;
+  width: 240px;
+  height: 240px;
+}
+
+.heroText {
+  max-width: 600px;
+}
+
+.title {
+  margin: 0 0 var(--vn-space-3);
+  color: #ffffff;
+  font-size: clamp(2.5rem, 1.8rem + 3vw, 4rem);
+  font-weight: 760;
+  letter-spacing: -0.035em;
+  line-height: 1.02;
+}
+
+.tagline {
+  margin: 0 0 var(--vn-space-5);
+  color: rgb(255 255 255 / 0.82);
+  font-size: 1.1875rem;
+  line-height: 1.5;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--vn-space-3);
+  margin-bottom: var(--vn-space-5);
+}
+
+.primary,
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  padding: 10px 18px;
+  border-radius: 999px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-decoration: none !important;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease;
+}
+
+/* A red pill would sink into the maroon hero; red text on white is 5.6:1. */
+.primary {
+  background: #ffffff;
+  color: var(--vn-accent-solid);
+}
+
+.primary:hover {
+  background: #f6e9e6;
+  color: var(--vn-accent-solid);
+}
+
+.secondary {
+  border: 1px solid rgb(255 255 255 / 0.35);
+  color: #ffffff;
+}
+
+.secondary:hover {
+  border-color: #ffffff;
+  color: #ffffff;
+}
+
+.install {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--vn-space-2);
+  padding: 4px 4px 4px 14px;
+  border: 1px solid rgb(255 255 255 / 0.18);
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.06);
+}
+
+.install code {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #ffffff;
+  font-size: 0.875rem;
+}
+
+.install code::before {
+  content: "$ ";
+  color: rgb(255 255 255 / 0.7);
+}
+
+.copy {
+  appearance: none;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: rgb(255 255 255 / 0.12);
+  color: #ffffff;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.copy:hover {
+  background: rgb(255 255 255 / 0.2);
+}
+
+.primary:focus-visible,
+.secondary:focus-visible,
+.copy:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.section {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: var(--vn-space-7) var(--vn-space-5) 0;
+}
+
+.section h2 {
+  margin: 0 0 var(--vn-space-2);
+  color: var(--vn-ink);
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.lead {
+  max-width: 64ch;
+  margin: 0 0 var(--vn-space-5);
+  color: var(--vn-text-secondary);
+  font-size: 1.0625rem;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--vn-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: var(--vn-space-4);
+  border: 1px solid var(--vn-border);
+  border-radius: var(--vn-radius-l);
+  background: var(--vn-surface);
+  color: var(--vn-text);
+}
+
+a.card {
+  text-decoration: none;
+  transition:
+    border-color 150ms ease,
+    transform 150ms ease;
+}
+
+a.card:hover {
+  border-color: var(--vn-border-strong);
+  color: var(--vn-text);
+  transform: translateY(-2px);
+}
+
+.icon {
+  box-sizing: content-box;
+  width: 32px;
+  height: 32px;
+  margin-bottom: var(--vn-space-3);
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--vn-fill);
+}
+
+.card strong {
+  color: var(--vn-ink);
+  font-size: 1.0625rem;
+}
+
+.card span {
+  margin-top: var(--vn-space-1);
+  color: var(--vn-text-secondary);
+  font-size: 0.9375rem;
+}
+
+.projects {
+  padding-bottom: var(--vn-space-7);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  a.card,
+  .primary,
+  .secondary {
+    transition: none;
+  }
+
+  a.card:hover {
+    transform: none;
+  }
+}
+
+@media (max-width: 800px) {
+  .heroInner {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--vn-space-5);
+    padding: var(--vn-space-3) 0;
+  }
+
+  .badge {
+    width: 140px;
+    height: 140px;
+  }
+}

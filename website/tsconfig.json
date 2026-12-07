@@ -2,6 +2,29 @@
   "extends": "@docusaurus/tsconfig",
   "compilerOptions": {
     "baseUrl": ".",
-    "downlevelIteration": true
+    "downlevelIteration": true,
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "types": ["@docusaurus/module-type-aliases", "@docusaurus/theme-classic"],
+    "paths": {
+      "@site/*": ["./*"],
+      // Docs examples import the library source, and the library source
+      // resolves its peers from this site's node_modules, so there is one
+      // copy of each type (also when a root install exists, as in CI).
+      "victory-native": ["../lib/src/index.ts"],
+      "react": ["./node_modules/@types/react"],
+      "react/*": ["./node_modules/@types/react/*"],
+      "react-native": ["./node_modules/react-native"],
+      "react-native-skia": ["./node_modules/react-native-skia"],
+      "react-native-skia/*": ["./node_modules/react-native-skia/*"],
+      "react-native-reanimated": ["./node_modules/react-native-reanimated"],
+      "react-native-worklets": ["./node_modules/react-native-worklets"],
+      "react-native-gesture-handler": ["./node_modules/react-native-gesture-handler"],
+      "react-native-gesture-handler/*": ["./node_modules/react-native-gesture-handler/*"],
+      "d3-scale": ["./node_modules/@types/d3-scale"],
+      "d3-shape": ["./node_modules/@types/d3-shape"],
+      "d3-zoom": ["./node_modules/@types/d3-zoom"]
+    }
   },
+  "include": ["src", "examples"]
 }
