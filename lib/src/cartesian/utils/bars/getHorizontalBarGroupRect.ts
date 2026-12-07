@@ -1,4 +1,4 @@
-import type { PointsArray } from "../../types";
+import type { PointsArray } from "../../../types";
 import { getBarGroupOffset } from "./getBarGroupOffset";
 import type { HorizontalBarRect } from "./getHorizontalBarRect";
 

@@ -1,4 +1,5 @@
-import type { InputFieldType, PointsArray } from "../../types";
+import type { InputFieldType, PointsArray } from "../../../types";
+import { getPointDataIndex } from "../data/pointDatum";
 
 type Point = PointsArray[number];
 
@@ -17,10 +18,15 @@ export type StackedBarSegment = {
 
 export type StackedBarOptionsBaseContext = {
   columnIndex: number;
+  /** Same as `datumIndex`. */
   rowIndex: number;
   isStart: boolean;
   isEnd: boolean;
   seriesIndex: number;
+  /**
+   * The datum's index in `data`, also when the chart sorted it by x; its
+   * index in `points` for points you built.
+   */
   datumIndex: number;
 };
 
@@ -49,8 +55,9 @@ export const getStackedBarSegments = (
   const segments: StackedBarSegment[] = [];
 
   points.forEach((pointsArray, seriesIndex) => {
-    pointsArray.forEach((point, datumIndex) => {
+    pointsArray.forEach((point, position) => {
       if (!hasRenderableEndpoint(point)) return;
+      const datumIndex = getPointDataIndex(point, position);
 
       const categoryKey = point.xValue;
       const stack = getCategoryStack(stacksByCategory, categoryKey);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { PointsArray } from "../../types";
+import type { PointsArray } from "../../../types";
 import { getBarThickness } from "./getBarThickness";
 
 const points = Array.from({ length: 5 }, (_, i) => ({
@@ -34,7 +34,7 @@ describe("getBarThickness", () => {
     ).toBe(0);
   });
 
-  it("uses the current multi-point denominator contract", () => {
+  it("uses the current multi-point denominator rule", () => {
     expect(
       getBarThickness({
         points,
@@ -114,5 +114,21 @@ describe("getBarThickness", () => {
         barCount: 0,
       }),
     ).toBe(37.5);
+  });
+
+  // Precedence: customBarThickness > barCount > band > point.
+  it("takes the band thickness in band mode, after barWidth and barCount", () => {
+    const base = { points, axisStart: 20, axisEnd: 220, innerPadding: 0.25 };
+    expect(getBarThickness({ ...base, bandStep: 40 })).toBe(30);
+    expect(getBarThickness({ ...base, bandStep: 40, barCount: 4 })).toBe(37.5);
+    expect(
+      getBarThickness({
+        ...base,
+        bandStep: 40,
+        barCount: 4,
+        customBarThickness: 12,
+      }),
+    ).toBe(12);
+    expect(getBarThickness({ ...base, bandStep: 40, barCount: 0 })).toBe(30);
   });
 });

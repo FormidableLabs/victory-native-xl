@@ -7,6 +7,8 @@ export type GetBarGroupDimensionsForAxisArgs = {
   barsPerGroup: number;
   customBarWidth?: number;
   barCount?: number;
+  /** The band step in px in band mode. */
+  bandStep?: number;
 };
 
 export const getBarGroupDimensionsForAxis = ({
@@ -18,10 +20,14 @@ export const getBarGroupDimensionsForAxis = ({
   barsPerGroup,
   customBarWidth,
   barCount,
+  bandStep,
 }: GetBarGroupDimensionsForAxisArgs) => {
+  // In band mode the group slot is a share of the band.
   const groupWidth =
-    ((1 - betweenGroupPadding) * (axisEnd - axisStart)) /
-    Math.max(1, groupCount);
+    bandStep !== undefined
+      ? (1 - betweenGroupPadding) * bandStep
+      : ((1 - betweenGroupPadding) * (axisEnd - axisStart)) /
+        Math.max(1, groupCount);
   const denominator =
     barCount && barCount > 0 ? barCount : Math.max(1, barsPerGroup);
   const barWidth =

@@ -1,4 +1,4 @@
-import type { ChartBounds, PointsArray } from "../../types";
+import type { ChartBounds, PointsArray } from "../../../types";
 import { getBarThickness } from "./getBarThickness";
 
 export type GetBarWidthArgs = {

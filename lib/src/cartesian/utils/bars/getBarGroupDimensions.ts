@@ -1,4 +1,4 @@
-import type { ChartBounds } from "../../types";
+import type { ChartBounds } from "../../../types";
 import { getBarGroupDimensionsForAxis } from "./getBarGroupDimensionsForAxis";
 
 export type GetBarGroupDimensionsArgs = {
@@ -9,6 +9,7 @@ export type GetBarGroupDimensionsArgs = {
   barsPerGroup: number;
   customBarWidth?: number;
   barCount?: number;
+  bandStep?: number;
 };
 
 export const getBarGroupDimensions = ({
@@ -19,6 +20,7 @@ export const getBarGroupDimensions = ({
   barsPerGroup,
   customBarWidth,
   barCount,
+  bandStep,
 }: GetBarGroupDimensionsArgs) => {
   return getBarGroupDimensionsForAxis({
     axisStart: chartBounds.left,
@@ -29,5 +31,6 @@ export const getBarGroupDimensions = ({
     barsPerGroup,
     customBarWidth,
     barCount,
+    bandStep,
   });
 };

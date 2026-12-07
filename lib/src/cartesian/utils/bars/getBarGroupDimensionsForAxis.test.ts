@@ -51,4 +51,20 @@ describe("getBarGroupDimensionsForAxis", () => {
       gapWidth: 20,
     });
   });
+
+  // The group slot is (1 − betweenGroupPadding) of the band; the
+  // split inside it is unchanged.
+  it("sizes the group slot from the band step in band mode", () => {
+    expect(
+      getBarGroupDimensionsForAxis({
+        axisStart: 20,
+        axisEnd: 220,
+        betweenGroupPadding: 0.2,
+        withinGroupPadding: 0.25,
+        groupCount: 4,
+        barsPerGroup: 3,
+        bandStep: 25,
+      }),
+    ).toEqual({ groupWidth: 20, barWidth: 5, gapWidth: 2.5 });
+  });
 });

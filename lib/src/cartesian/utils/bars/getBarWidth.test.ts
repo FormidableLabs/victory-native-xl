@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { PointsArray } from "../../types";
+import type { PointsArray } from "../../../types";
 import { getBarWidth } from "./getBarWidth";
 
 const chartBounds = {
@@ -37,7 +37,7 @@ describe("getBarWidth", () => {
     ).toBe(0);
   });
 
-  it("uses the current multi-point denominator contract", () => {
+  it("uses the current multi-point denominator rule", () => {
     expect(
       getBarWidth({
         points,

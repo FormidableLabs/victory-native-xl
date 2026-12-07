@@ -1,4 +1,4 @@
-import type { CartesianChartOrientation, ChartBounds } from "../../types";
+import type { CartesianChartOrientation, ChartBounds } from "../../../types";
 
 type BarLabelPosition = "top" | "bottom" | "left" | "right";
 
@@ -13,6 +13,8 @@ export const getBarLabelPosition = ({
   barWidth,
   chartBounds,
   baselineX = 0,
+  baselineY,
+  rangeLowerY,
 }: {
   orientation: CartesianChartOrientation;
   position: BarLabelPosition;
@@ -24,6 +26,17 @@ export const getBarLabelPosition = ({
   barWidth: number;
   chartBounds: ChartBounds;
   baselineX?: number;
+  /**
+   * Vertical bars: the baseline pixel. `left`/`right` sit at the middle of
+   * the bar between it (held inside the plot) and the value end. The plot
+   * bottom when unset.
+   */
+  baselineY?: number;
+  /**
+   * Vertical range bars: the lower end's pixel. `bottom` then sits at the
+   * bar's lower pixel edge and `left`/`right` at its midpoint.
+   */
+  rangeLowerY?: number;
 }) => {
   const rotatedLabelOutwardOffset = getRotatedLabelOutwardOffset({
     labelWidth,
@@ -73,7 +86,13 @@ export const getBarLabelPosition = ({
 
   const barInnerLeftEdge = x - barWidth / 2;
   const barOuterRightEdge = x + barWidth / 2;
-  const barVerticalMidpoint = (chartBounds.top + chartBounds.bottom + y) / 2;
+  // The text's baseline sits a third of the font size below the bar's
+  // middle, so the text is centred on it, as on horizontal bars.
+  const barVerticalMidpoint =
+    getVerticalBarMiddle({ y, chartBounds, baselineY, rangeLowerY }) +
+    fontSize / 3;
+  const barBottomEdge =
+    rangeLowerY === undefined ? chartBounds.bottom : Math.max(y, rangeLowerY);
   const barHorizontalMidpoint = x - labelWidth / 2;
 
   switch (position) {
@@ -86,7 +105,7 @@ export const getBarLabelPosition = ({
       return {
         x: barHorizontalMidpoint,
         y:
-          chartBounds.bottom -
+          barBottomEdge -
           LABEL_OFFSET_FROM_POSITION -
           rotatedLabelOutwardOffset,
       };
@@ -101,6 +120,28 @@ export const getBarLabelPosition = ({
         y: barVerticalMidpoint,
       };
   }
+};
+
+/**
+ * The middle of a vertical bar along y: between its value end and its
+ * lower end (range bars), or its baseline held inside the plot, since the
+ * plot cuts the bar there.
+ */
+export const getVerticalBarMiddle = ({
+  y,
+  chartBounds,
+  baselineY = chartBounds.bottom,
+  rangeLowerY,
+}: {
+  y: number;
+  chartBounds: ChartBounds;
+  baselineY?: number;
+  rangeLowerY?: number;
+}) => {
+  const base =
+    rangeLowerY ??
+    Math.min(Math.max(baselineY, chartBounds.top), chartBounds.bottom);
+  return (y + base) / 2;
 };
 
 const getRotatedLabelOutwardOffset = ({
