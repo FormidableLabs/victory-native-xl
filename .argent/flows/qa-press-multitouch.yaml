@@ -1,0 +1,58 @@
+# Multi-touch, partial: two fingers drive two press states. Argent's two-finger
+# gesture puts both fingers down and lifts both together, so the full S05
+# order (A down, B down, A up, C down) cannot be expressed here; S05 is
+# covered by the sequence test. This flow checks that two simultaneous
+# fingers each get their own press state and keep it until release.
+# Raw coordinates: the marker centers for bar 2 (mid) and bar 4 per platform,
+# read from `describe` at the page's top (iOS: an iOS simulator,
+# 402 x 874 pt; Android: an API 36 emulator). Argent has no two-finger
+# directive on elements, so this flow fits only those reference devices.
+steps:
+  - echo: Restart the example app. Expect the home screen
+  - launch: com.formidable.victorynativexldemo
+  - await:
+      visible: { text: Explore the Victory Native app }
+      timeout: 60000
+  - await: { idle: true }
+  - echo: Open Press Lifecycle Debug
+  - tool: open-url
+    args: { url: "foobar://press-lifecycle-debug" }
+  - await:
+      visible: { id: press-target-second }
+      timeout: 15000
+  - await: { idle: true }
+  - echo: "Short screens: bring the pair readout on screen, then drag the page from the left margin back to its top (it stops there), so the markers sit where the raw points expect"
+  - scroll-to: { target: { id: press-debug-pair } }
+  - assert: { text: { in: { id: press-debug-pair }, equals: "Matched (sorted): -1, -1" } }
+  - swipe: { from: { x: 0.03, y: 0.3 }, by: { y: 0.6 }, momentum: false, duration: 600 }
+  - await: { visible: { id: press-target-second } }
+  - await: { idle: true }
+  - echo: Two fingers down together on bar 2 and bar 4, hold, lift together
+  - when: { platform: ios }
+    steps:
+      - tool: gesture-custom
+        args:
+          events:
+            - { type: Down, x: 0.435, y: 0.724, x2: 0.821, y2: 0.724 }
+            - { type: Move, x: 0.435, y: 0.724, x2: 0.821, y2: 0.724, delayMs: 900 }
+            - { type: Up, x: 0.435, y: 0.724, x2: 0.821, y2: 0.724, delayMs: 300 }
+  - when: { platform: android }
+    steps:
+      - tool: gesture-custom
+        args:
+          events:
+            - { type: Down, x: 0.4275, y: 0.7345, x2: 0.845, y2: 0.7345 }
+            - { type: Move, x: 0.4275, y: 0.7345, x2: 0.845, y2: 0.7345, delayMs: 900 }
+            - { type: Up, x: 0.4275, y: 0.7345, x2: 0.845, y2: 0.7345, delayMs: 300 }
+  - echo: Each press state was activated once, and together they hold bar 2 and bar 4 (two fingers in one event have no defined slot order)
+  - scroll-to: { target: { id: press-1-activations } }
+  - await: { text: { in: { id: press-1-activations }, equals: "1" } }
+  - assert: { text: { in: { id: press-0-activations }, equals: "1" } }
+  - assert: { text: { in: { id: press-0-active }, equals: "false" } }
+  - assert: { text: { in: { id: press-1-active }, equals: "false" } }
+  - assert: { text: { in: { id: press-0-index }, matches: '^[13]$' } }
+  - assert: { text: { in: { id: press-1-index }, matches: '^[13]$' } }
+  - assert: { text: { in: { id: press-0-yindex }, equals: "1" } }
+  - assert: { text: { in: { id: press-1-yindex }, equals: "1" } }
+  - scroll-to: { target: { id: press-debug-pair }, direction: up }
+  - assert: { text: { in: { id: press-debug-pair }, equals: "Matched (sorted): 1, 3" } }

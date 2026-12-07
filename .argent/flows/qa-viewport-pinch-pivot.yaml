@@ -1,0 +1,30 @@
+# Pinch pivot (#490): after a pan, a pinch at the focal marker keeps the data
+# under the marker (within one datum). Fails on the pre-fix composition, which
+# pivots on the focal point read in content space.
+steps:
+  - echo: Restart the example app. Expect the home screen
+  - launch: com.formidable.victorynativexldemo
+  - await:
+      visible: { text: Explore the Victory Native app }
+      timeout: 60000
+  - await: { idle: true }
+  - echo: Open Pan Bounds Debug (bounds off, zoom unlimited)
+  - tool: open-url
+    args: { url: "foobar://pan-bounds-debug" }
+  - await:
+      visible: { id: pan-bounds-focal-marker }
+      timeout: 15000
+  - await: { idle: true }
+  - assert: { text: { in: { id: pan-bounds-window }, equals: "window: x 0.000..1.000 y 0.000..1.000" } }
+  - echo: Pan right by about a third of the screen
+  - swipe: { from: { id: pan-bounds-chart }, by: { x: 0.3 }, momentum: false, duration: 600 }
+  - await: { text: { in: { id: pan-bounds-window }, matches: '^window: x -0\.' } }
+  - echo: Mark the data x under the marker, then pinch out at the marker
+  - tap: { id: pan-bounds-mark }
+  - echo: "Short screens: drag the page to its bottom from the left margin (a scroll-to drag can start on the chart and pan it). The page stops at its bottom, and the chart stays on screen"
+  - swipe: { from: { x: 0.02, y: 0.85 }, by: { y: -0.4 }, momentum: false, duration: 600 }
+  - await: { text: { in: { id: pan-bounds-drift }, equals: "drift: within one datum" } }
+  - pinch: { on: { id: pan-bounds-focal-marker }, scale: 2.5 }
+  - echo: Zoomed in, and the data under the marker is unchanged
+  - await: { text: { in: { id: pan-bounds-matrix }, matches: '^matrix: kx (1\.[1-9]|[2-9]\.)' } }
+  - assert: { text: { in: { id: pan-bounds-drift }, equals: "drift: within one datum" } }

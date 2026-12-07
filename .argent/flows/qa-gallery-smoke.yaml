@@ -1,0 +1,79 @@
+# Gallery smoke test: open the Gallery from home, switch the theme to
+# Apple-inspired dark, then open one example per section (Health, Weather,
+# Live data) and check that the theme holds. The theme lives in memory only,
+# so every launch starts at Default: no cleanup is needed between runs.
+# Back is a platform step: the native-stack back button on iOS, the
+# hardware back on Android.
+version: 1
+steps:
+  - echo: Restart the example app. The Gallery theme is in memory only, so each launch starts at Default
+  - launch: com.formidable.victorynativexldemo
+  - await:
+      visible: { id: home-open-gallery }
+      timeout: 60000
+  - await: { idle: true }
+  - echo: Open the Gallery. Baseline theme is Default
+  - tap: { id: home-open-gallery }
+  - await:
+      visible: { id: gallery-home-button }
+      timeout: 15000
+  - await: { idle: true }
+  - assert: { text: { in: { id: gallery-theme-button }, matches: '^Theme: Default, ' } }
+  - echo: Switch the theme to Apple-inspired, dark
+  - tap: { id: gallery-theme-button }
+  - await: { visible: { id: gallery-theme-family-apple } }
+  - await: { idle: true }
+  - tap: { id: gallery-theme-family-apple }
+  - tap: { id: gallery-theme-appearance-dark }
+  - await: { text: { in: { id: gallery-theme-sheet }, matches: 'Apple-inspired, dark' } }
+  - tap: { id: gallery-theme-done }
+  - await: { hidden: { id: gallery-theme-sheet } }
+  - await: { idle: true }
+  - assert: { text: { in: { id: gallery-theme-button }, equals: "Theme: Apple-inspired, dark" } }
+  - echo: "Health: open Steps this week, keep the theme, go back"
+  - tap: { id: gallery-card-health-steps-week }
+  - await:
+      visible: { text: Daily steps as rounded bars with a goal line }
+      timeout: 10000
+  - await: { idle: true }
+  - assert: { text: { in: { id: gallery-theme-button }, equals: "Theme: Apple-inspired, dark" } }
+  - assert: { visible: { text: Daily average } }
+  - when: { platform: ios }
+    steps:
+      - tap: { id: BackButton }
+  - when: { platform: android }
+    steps:
+      - tool: button
+        args: { button: back }
+  - await:
+      visible: { id: gallery-home-button }
+      timeout: 10000
+  - await: { idle: true }
+  - echo: "Weather: open Hourly forecast, keep the theme, go back"
+  - scroll-to: { target: { id: gallery-card-weather-hourly-forecast } }
+  - tap: { id: gallery-card-weather-hourly-forecast }
+  - await:
+      visible: { text: Temperature for the next 24 hours as a step line }
+      timeout: 10000
+  - await: { idle: true }
+  - assert: { visible: { text: Rain most likely at } }
+  - assert: { text: { in: { id: gallery-theme-button }, equals: "Theme: Apple-inspired, dark" } }
+  - when: { platform: ios }
+    steps:
+      - tap: { id: BackButton }
+  - when: { platform: android }
+    steps:
+      - tool: button
+        args: { button: back }
+  - await:
+      visible: { id: gallery-home-button }
+      timeout: 10000
+  - await: { idle: true }
+  - echo: "Live data: scroll to the section, open Sliding window, keep the theme"
+  - scroll-to: { target: { id: gallery-card-live-sliding-window } }
+  - tap: { id: gallery-card-live-sliding-window }
+  - await:
+      visible: { id: sliding-window-pause }
+      timeout: 10000
+  - await: { idle: true }
+  - assert: { text: { in: { id: gallery-theme-button }, equals: "Theme: Apple-inspired, dark" } }

@@ -1,0 +1,35 @@
+# Stacked yIndex (#573): vertical stacked bars with top padding and a y domain starting at
+# 50. Long-press each segment of bar 2; yIndex must match the segment.
+steps:
+  - echo: Restart the example app. Expect the home screen
+  - launch: com.formidable.victorynativexldemo
+  - await:
+      visible: { text: Explore the Victory Native app }
+      timeout: 60000
+  - await: { idle: true }
+  - echo: Open Press Lifecycle Debug
+  - tool: open-url
+    args: { url: "foobar://press-lifecycle-debug" }
+  - await:
+      visible: { id: press-target-mid }
+      timeout: 15000
+  - await: { idle: true }
+  - echo: Bring press state 0's readouts on screen (Android lists only visible elements)
+  - scroll-to: { target: { id: press-0-yindex } }
+  - await: { visible: { id: press-target-above } }
+  - assert: { text: { in: { id: press-0-yindex }, equals: "-1" } }
+  - echo: Low segment (0..60, visible 50..60) is yIndex 0
+  - long-press: { on: { id: press-target-low }, duration: 900 }
+  - await: { text: { in: { id: press-0-yindex }, equals: "0" } }
+  - assert: { text: { in: { id: press-0-index }, equals: "1" } }
+  - echo: Mid segment (60..70) is yIndex 1
+  - long-press: { on: { id: press-target-mid }, duration: 900 }
+  - await: { text: { in: { id: press-0-yindex }, equals: "1" } }
+  - echo: High segment (70..90) is yIndex 2
+  - long-press: { on: { id: press-target-high }, duration: 900 }
+  - await: { text: { in: { id: press-0-yindex }, equals: "2" } }
+  - echo: Above the stack (100) is no segment, yIndex -1
+  - long-press: { on: { id: press-target-above }, duration: 900 }
+  - await: { text: { in: { id: press-0-yindex }, equals: "-1" } }
+  - assert: { text: { in: { id: press-0-index }, equals: "1" } }
+  - assert: { text: { in: { id: press-0-active }, equals: "false" } }

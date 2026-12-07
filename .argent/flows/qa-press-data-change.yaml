@@ -1,0 +1,58 @@
+# Press during data changes (#561): data rebuilt with the same content every 150 ms while the
+# finger is down must not end the press. Argent drives one finger, so instead
+# of tapping "Rebuild data" while holding, the route rebuilds data on a timer
+# while the first press is active.
+steps:
+  - echo: Restart the example app. Expect the home screen
+  - launch: com.formidable.victorynativexldemo
+  - await:
+      visible: { text: Explore the Victory Native app }
+      timeout: 60000
+  - await: { idle: true }
+  - echo: Open Press Lifecycle Debug
+  - tool: open-url
+    args: { url: "foobar://press-lifecycle-debug" }
+  - await:
+      visible: { id: press-target-mid }
+      timeout: 15000
+  - await: { idle: true }
+  - echo: Bring press state 0's readouts on screen (Android lists only visible elements)
+  - scroll-to: { target: { id: press-0-activations } }
+  - await: { visible: { id: press-target-above } }
+  - echo: Turn on rebuilding data while pressed
+  - echo: "Short screens: the controls and the readouts do not fit on one screen, so scroll to each before use. Before a control, scroll up to the info card above the controls: a control the scroll stops at can be left under the transparent iOS header"
+  - scroll-to: { target: { id: press-debug-info }, direction: up }
+  - tap: { id: press-debug-stream }
+  - await: { text: { in: { id: press-debug-rebuilds }, equals: "Rebuild while pressed: on, 0 rebuilds" } }
+  - echo: Hold bar 2 for 2.5 s while the data is rebuilt underneath
+  - scroll-to: { target: { id: press-target-mid } }
+  - long-press: { on: { id: press-target-mid }, duration: 2500 }
+  - echo: One activation for one press, the match kept, and several rebuilds during it
+  - scroll-to: { target: { id: press-0-activations } }
+  - await: { text: { in: { id: press-0-active }, equals: "false" } }
+  - assert: { text: { in: { id: press-0-activations }, equals: "1" } }
+  - assert: { text: { in: { id: press-0-index }, equals: "1" } }
+  - assert: { text: { in: { id: press-0-yindex }, equals: "1" } }
+  - assert: { text: { in: { id: press-0-x }, equals: "2" } }
+  - scroll-to: { target: { id: press-debug-rebuilds }, direction: up }
+  - assert:
+      text:
+        in: { id: press-debug-rebuilds }
+        matches: '^Rebuild while pressed: on, ([3-9]|[1-9]\d+) rebuilds$'
+  - echo: A rebuild with the same content after release keeps the values
+  - scroll-to: { target: { id: press-debug-info }, direction: up }
+  - tap: { id: press-debug-stream }
+  - await: { text: { in: { id: press-debug-rebuilds }, matches: '^Rebuild while pressed: off, ' } }
+  - scroll-to: { target: { id: press-debug-info }, direction: up }
+  - tap: { id: press-debug-rebuild }
+  - scroll-to: { target: { id: press-0-x } }
+  - assert: { text: { in: { id: press-0-index }, equals: "1" } }
+  - assert: { text: { in: { id: press-0-x }, equals: "2" } }
+  - echo: Shrinking the data while idle resets to init (the ! change)
+  - scroll-to: { target: { id: press-debug-info }, direction: up }
+  - tap: { id: press-debug-shrink }
+  - await: { text: { in: { id: press-debug-data }, equals: "Data: 2 bars" } }
+  - scroll-to: { target: { id: press-0-yindex } }
+  - await: { text: { in: { id: press-0-index }, equals: "-1" } }
+  - assert: { text: { in: { id: press-0-x }, equals: "0" } }
+  - assert: { text: { in: { id: press-0-yindex }, equals: "-1" } }
