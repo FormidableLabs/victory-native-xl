@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
-import type { SkFont } from "react-native-skia";
 import type {
   InputDatum,
   AxisLabelRenderer,
+  AxisLabelValue,
   ValueOf,
   XAxisPropsWithDefaults,
   YAxisPropsWithDefaults,
-} from "../../types";
+} from "../../../types";
 import { transformHorizontalInputData } from "./transformHorizontalInputData";
+import { fakeFont as font } from "../../../../test/utils/fakeFont";
 
 const DATA = [
   { category: "Alpha", value: 10 },
@@ -21,11 +22,6 @@ const OUTPUT_WINDOW = {
   xMin: 0,
   xMax: 500,
 };
-const font = {
-  getSize: () => 10,
-  getGlyphIDs: (text: string) => Array.from(text).map((_, index) => index),
-  getGlyphWidths: (glyphs: number[]) => glyphs.map(() => 4),
-} as unknown as SkFont;
 
 const axes = {
   xAxis: {
@@ -52,12 +48,34 @@ const axes = {
       yKeys: ["value"],
       domain: null,
     } satisfies YAxisPropsWithDefaults<Datum, "value", Datum["category"]>,
-  ],
+  ] satisfies [unknown],
 };
 
 describe("transformHorizontalInputData", () => {
   it("maps categories to vertical positions and values to horizontal positions", () => {
-    const { ix, ox, y, xScale, yAxes } = transformHorizontalInputData({
+    const { ix, ox, y, xScale, yAxes, categoryOrder } =
+      transformHorizontalInputData({
+        data: DATA,
+        xKey: "category",
+        yKeys: ["value"],
+        outputWindow: OUTPUT_WINDOW,
+        xAxis: axes.xAxis,
+        yAxes: axes.yAxes,
+      });
+
+    const yScale = yAxes[0].yScale;
+
+    expect(ix).toEqual(["Alpha", "Beta", "Gamma"]);
+    expect(ox).toEqual([0, 150, 300]);
+    expect(categoryOrder).toBe("ascending");
+    expect(y.value.i).toEqual([10, -5, 20]);
+    expect(y.value.o).toEqual([300, 0, 500]);
+    expect(xScale.domain()).toEqual([-5, 20]);
+    expect(yScale.domain()).toEqual([0, 2]);
+  });
+
+  it("shares each y key's arrays between the points and its axis", () => {
+    const { y, yAxes } = transformHorizontalInputData({
       data: DATA,
       xKey: "category",
       yKeys: ["value"],
@@ -66,14 +84,8 @@ describe("transformHorizontalInputData", () => {
       yAxes: axes.yAxes,
     });
 
-    const yScale = yAxes[0].yScale;
-
-    expect(ix).toEqual(["Alpha", "Beta", "Gamma"]);
-    expect(ox).toEqual([0, 150, 300]);
-    expect(y.value.i).toEqual([10, -5, 20]);
-    expect(y.value.o).toEqual([300, 0, 500]);
-    expect(xScale.domain()).toEqual([-5, 20]);
-    expect(yScale.domain()).toEqual([0, 2]);
+    expect(yAxes[0].yData.value!.i).toBe(y.value.i);
+    expect(yAxes[0].yData.value!.o).toBe(y.value.o);
   });
 
   it("includes zero in the value domain by default for positive values", () => {
@@ -160,6 +172,24 @@ describe("transformHorizontalInputData", () => {
     expect(y.value.o[2]).toBeUndefined();
   });
 
+  it("reads a value of another type in untyped data as a gap", () => {
+    // Data from an API: typed by the caller, but one value is a string.
+    const data: Datum[] = JSON.parse(
+      '[{ "category": "A", "value": 10 }, { "category": "B", "value": "5" }]',
+    );
+    const { y } = transformHorizontalInputData({
+      data,
+      xKey: "category",
+      yKeys: ["value"],
+      outputWindow: OUTPUT_WINDOW,
+      xAxis: axes.xAxis,
+      yAxes: axes.yAxes,
+    });
+
+    expect(y.value.i).toEqual([10, null]);
+    expect(y.value.o[1]).toBeNull();
+  });
+
   it("uses explicit x domain for the value axis", () => {
     const { xScale } = transformHorizontalInputData({
       data: DATA,
@@ -200,10 +230,10 @@ describe("transformHorizontalInputData", () => {
       domainPadding: { left: 25, right: 50, top: 20, bottom: 40 },
     });
 
-    expect(xScale.domain()[0]).toBeCloseTo(-6.25);
-    expect(xScale.domain()[1]).toBeCloseTo(22.5);
-    expect(yAxes[0].yScale.domain()[0]).toBeCloseTo(-0.1333);
-    expect(yAxes[0].yScale.domain()[1]).toBeCloseTo(2.2667);
+    expect(xScale.domain()[0]).toBeCloseTo(-6.4706);
+    expect(xScale.domain()[1]).toBeCloseTo(22.9412);
+    expect(yAxes[0].yScale.domain()[0]).toBeCloseTo(-0.1667);
+    expect(yAxes[0].yScale.domain()[1]).toBeCloseTo(2.3333);
   });
 
   it("supports hidden category-axis ticks", () => {
@@ -339,14 +369,15 @@ describe("transformHorizontalInputData", () => {
   });
 
   it("reserves value-axis label space using custom renderer measurement", () => {
-    const measured: { value: number; text: string; index: number }[] = [];
+    const measured: { value: AxisLabelValue; text: string; index: number }[] =
+      [];
     const labelRenderer = {
       measure: ({ value, text, index }) => {
         measured.push({ value, text, index });
         return { width: 14, height: 22 };
       },
       render: () => null,
-    } satisfies AxisLabelRenderer<number>;
+    } satisfies AxisLabelRenderer<AxisLabelValue>;
 
     const { yAxes } = transformHorizontalInputData({
       data: DATA,
@@ -422,6 +453,23 @@ describe("transformHorizontalInputData", () => {
     expect(xScale.range()).toEqual([8, 440]);
   });
 
+  it("stacks category axes on the same side outward from the plot", () => {
+    const { xScale, yAxes } = transformHorizontalInputData({
+      data: DATA,
+      xKey: "category",
+      yKeys: ["value"],
+      outputWindow: OUTPUT_WINDOW,
+      xAxis: axes.xAxis,
+      yAxes: [
+        { ...axes.yAxes[0]!, font, labelOffset: 4, formatYLabel: () => "A" },
+        { ...axes.yAxes[0]!, font, formatYLabel: () => "Long" },
+      ],
+    });
+
+    expect(yAxes.map(({ edge }) => edge)).toEqual([0, 8]);
+    expect(xScale.range()[0]).toBe(8 + 16);
+  });
+
   it("reserves horizontal space for a category-axis title", () => {
     const { xScale } = transformHorizontalInputData({
       data: DATA,
@@ -446,14 +494,15 @@ describe("transformHorizontalInputData", () => {
   });
 
   it("reserves category-axis label space using custom renderer measurement", () => {
-    const measured: { value: string; text: string; index: number }[] = [];
+    const measured: { value: AxisLabelValue; text: string; index: number }[] =
+      [];
     const labelRenderer = {
       measure: ({ value, text, index }) => {
         measured.push({ value, text, index });
         return { width: 44, height: 12 };
       },
       render: () => null,
-    } satisfies AxisLabelRenderer<string>;
+    } satisfies AxisLabelRenderer<AxisLabelValue>;
 
     const { xScale } = transformHorizontalInputData({
       data: DATA,
@@ -467,7 +516,7 @@ describe("transformHorizontalInputData", () => {
           tickValues: [0, 1],
           labelOffset: 7,
           labelRenderer,
-          formatYLabel: (category) => category.toUpperCase(),
+          formatYLabel: (category) => String(category).toUpperCase(),
         },
       ],
     });
@@ -480,8 +529,8 @@ describe("transformHorizontalInputData", () => {
   });
 
   it("formats value-axis ticks with numeric values and category-axis ticks with xKey values", () => {
-    const formattedXValues: number[] = [];
-    const formattedYValues: string[] = [];
+    const formattedXValues: AxisLabelValue[] = [];
+    const formattedYValues: AxisLabelValue[] = [];
 
     transformHorizontalInputData({
       data: DATA,
@@ -502,7 +551,7 @@ describe("transformHorizontalInputData", () => {
           tickValues: [0, 1],
           formatYLabel: (category) => {
             formattedYValues.push(category);
-            return category;
+            return String(category);
           },
         },
       ],
@@ -544,5 +593,70 @@ describe("transformHorizontalInputData", () => {
 
     expect(ix).toEqual([2023, 2024, 2025]);
     expect(ox).toEqual([0, 150, 300]);
+  });
+});
+
+describe("yAxis labelWidth", () => {
+  const plotLeft = (categories: string[], labelWidth?: number) =>
+    transformHorizontalInputData({
+      data: categories.map((category, value) => ({ category, value })),
+      xKey: "category",
+      yKeys: ["value"],
+      outputWindow: OUTPUT_WINDOW,
+      xAxis: axes.xAxis,
+      yAxes: [{ ...axes.yAxes[0]!, font, labelWidth, tickLength: 6 }],
+    }).xScale.range()[0];
+
+  it("aligns the plot left edge across category label widths", () => {
+    expect(plotLeft(["A", "B"])).not.toBe(plotLeft(["Alpha", "Bravo"]));
+    expect(plotLeft(["A", "B"], 60)).toBe(6 + 60);
+    expect(plotLeft(["Alpha", "Bravo"], 60)).toBe(6 + 60);
+  });
+});
+
+// An axis reserves tick space only when it draws ticks.
+describe("empty tick lists", () => {
+  it("reserves no category tick space with empty tickValues", () => {
+    const plotLeft = (tickLength: number) =>
+      transformHorizontalInputData({
+        data: DATA,
+        xKey: "category",
+        yKeys: ["value"],
+        outputWindow: OUTPUT_WINDOW,
+        xAxis: axes.xAxis,
+        yAxes: [
+          {
+            ...axes.yAxes[0]!,
+            font,
+            tickCount: 3,
+            tickValues: [],
+            tickLength,
+            title: { text: "C", font },
+          },
+        ],
+      }).xScale.range()[0];
+
+    expect(plotLeft(8)).toBe(plotLeft(0));
+  });
+
+  it("reserves no value-axis tick space with empty tickValues", () => {
+    const plotBottom = (tickLength: number) =>
+      transformHorizontalInputData({
+        data: DATA,
+        xKey: "category",
+        yKeys: ["value"],
+        outputWindow: OUTPUT_WINDOW,
+        xAxis: {
+          ...axes.xAxis,
+          font,
+          tickCount: 5,
+          tickValues: [],
+          tickLength,
+          title: { text: "V", font },
+        },
+        yAxes: axes.yAxes,
+      }).yAxes[0].yScale.range()[1];
+
+    expect(plotBottom(8)).toBe(plotBottom(0));
   });
 });

@@ -1,15 +1,14 @@
-import type { ScaleLinear } from "d3-scale";
 import React, {
   useContext,
   useMemo,
   createContext,
   type PropsWithChildren,
 } from "react";
-import type { CartesianChartOrientation } from "../../types";
+import type { CartesianChartOrientation, ChartScale } from "../../types";
 
 export type CartesianChartContextValue = {
-  xScale: ScaleLinear<number, number, never>;
-  yScale: ScaleLinear<number, number, never>;
+  xScale: ChartScale;
+  yScale: ChartScale;
   orientation: CartesianChartOrientation;
 };
 
@@ -17,16 +16,23 @@ const CartesianChartContext = createContext<
   CartesianChartContextValue | undefined
 >(undefined);
 
+type YScales = readonly [ChartScale, ...ChartScale[]];
+
+/** Every y axis's scale, in `yAxis` order. Internal: bars read it. */
+const CartesianYScalesContext = createContext<YScales | undefined>(undefined);
+
 interface CartesianChartProviderProps {
-  xScale: ScaleLinear<number, number, never>;
-  yScale: ScaleLinear<number, number, never>;
+  xScale: ChartScale;
+  yScale: ChartScale;
+  /** Every y axis's scale, the first being `yScale`. */
+  yScales?: YScales;
   orientation?: CartesianChartOrientation;
 }
 
 export const CartesianChartProvider = (
   props: PropsWithChildren<CartesianChartProviderProps>,
 ) => {
-  const { children, xScale, yScale, orientation = "vertical" } = props;
+  const { children, xScale, yScale, yScales, orientation = "vertical" } = props;
   const value = useMemo(
     () => ({ xScale, yScale, orientation }),
     [xScale, yScale, orientation],
@@ -34,13 +40,19 @@ export const CartesianChartProvider = (
 
   return (
     <CartesianChartContext.Provider value={value}>
-      {children}
+      <CartesianYScalesContext.Provider value={yScales}>
+        {children}
+      </CartesianYScalesContext.Provider>
     </CartesianChartContext.Provider>
   );
 };
 
+/** The chart context, or `undefined` for a mark drawn outside a chart. */
+export const useOptionalCartesianChartContext = () =>
+  useContext(CartesianChartContext);
+
 export const useCartesianChartContext = () => {
-  const context = useContext(CartesianChartContext);
+  const context = useOptionalCartesianChartContext();
 
   if (context === undefined) {
     throw new Error(
@@ -49,4 +61,15 @@ export const useCartesianChartContext = () => {
   }
 
   return context;
+};
+
+/**
+ * Every y axis's scale, in `yAxis` order; `[yScale]` without a list.
+ * Pass it to `getYScaleOfPoints` for the scale of a mark's points.
+ */
+export const useCartesianYScales = (): YScales => {
+  const { yScale } = useCartesianChartContext();
+  const yScales = useContext(CartesianYScalesContext);
+  const fallback = useMemo(() => [yScale] as const, [yScale]);
+  return yScales ?? fallback;
 };

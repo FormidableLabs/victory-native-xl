@@ -3,11 +3,15 @@ import type { SkFont } from "react-native-skia";
 import type {
   InputDatum,
   AxisLabelRenderer,
+  AxisLabelValue,
   ValueOf,
   XAxisPropsWithDefaults,
   YAxisPropsWithDefaults,
-} from "../../types";
+} from "../../../types";
 import { transformInputData } from "./transformInputData";
+import { fakeFont as font } from "../../../../test/utils/fakeFont";
+import { mapNonEmpty } from "../../../utils/tuples";
+import { MAX_CACHED_LINE_WIDTHS } from "../../../utils/textLayout";
 
 const DATA = [
   { x: 0, y: 3, z: 0 },
@@ -20,11 +24,6 @@ const OUTPUT_WINDOW = {
   xMin: 0,
   xMax: 500,
 };
-const font = {
-  getSize: () => 10,
-  getGlyphIDs: (text: string) => Array.from(text).map((_, index) => index),
-  getGlyphWidths: (glyphs: number[]) => glyphs.map(() => 4),
-} as unknown as SkFont;
 
 const axes = {
   xAxis: {
@@ -51,12 +50,12 @@ const axes = {
       yKeys: ["y", "z"],
       domain: null,
     } satisfies YAxisPropsWithDefaults<(typeof DATA)[number], "y" | "z">,
-  ],
+  ] satisfies [unknown],
 };
 
 describe("transformInputData", () => {
   it("transforms data into internal data structure based on x/y keys", () => {
-    const { ix, ox, y } = transformInputData({
+    const { ix, ox, y, categoryOrder } = transformInputData({
       data: DATA,
       xKey: "x",
       yKeys: ["y", "z"],
@@ -67,6 +66,7 @@ describe("transformInputData", () => {
 
     expect(ix).toEqual([0, 1, 2]);
     expect(ox).toEqual([0, 250, 500]);
+    expect(categoryOrder).toBe("ascending");
     expect(y.y).toEqual({
       i: [3, 7, 5],
       o: [210, 90.00000000000001, 150],
@@ -75,6 +75,39 @@ describe("transformInputData", () => {
       i: [0, 4, 10],
       o: [300, 180, 0],
     });
+  });
+
+  it("shares each y key's arrays between the points and its axis", () => {
+    const { y, yAxes } = transformInputData({
+      data: DATA,
+      xKey: "x",
+      yKeys: ["y", "z"],
+      outputWindow: OUTPUT_WINDOW,
+      xAxis: axes.xAxis,
+      yAxes: axes.yAxes,
+    });
+
+    expect(yAxes[0].yData.y!.i).toBe(y.y.i);
+    expect(yAxes[0].yData.y!.o).toBe(y.y.o);
+  });
+
+  it("fills a key from the axis that lists it, whatever the key's name", () => {
+    const data = DATA.map(({ x, y, z }) => ({ x, valueOf: y, z }));
+    const axis = axes.yAxes[0]!;
+    const { y } = transformInputData({
+      data,
+      xKey: "x",
+      yKeys: ["valueOf", "z"],
+      outputWindow: OUTPUT_WINDOW,
+      xAxis: axes.xAxis,
+      yAxes: [
+        { ...axis, yKeys: ["valueOf"] },
+        { ...axis, yKeys: ["z"] },
+      ],
+    });
+
+    expect(y.valueOf.i).toEqual([3, 7, 5]);
+    expect(y.z.i).toEqual([0, 4, 10]);
   });
 
   it("should generate scales based on output window", () => {
@@ -119,6 +152,25 @@ describe("transformInputData", () => {
     expect(yScale(8)).toEqual(0); // max maps to top
   });
 
+  it("keeps a y viewport filling the plot when the data extent is not round", () => {
+    const { yAxes } = transformInputData({
+      data: [
+        { x: 0, y: 3 },
+        { x: 1, y: 97 },
+      ],
+      xKey: "x",
+      yKeys: ["y"],
+      outputWindow: OUTPUT_WINDOW,
+      xAxis: axes.xAxis,
+      yAxes: mapNonEmpty(axes.yAxes, (axis) => ({ ...axis, yKeys: ["y"] })),
+      viewport: { y: [20, 80] },
+    });
+
+    const yScale = yAxes[0].yScale;
+    expect(yScale(80)).toBeCloseTo(0);
+    expect(yScale(20)).toBeCloseTo(300);
+  });
+
   it("applies sided domain padding to the x scale", () => {
     const { xScale } = transformInputData<(typeof DATA)[number], "x", "y">({
       data: DATA,
@@ -126,13 +178,14 @@ describe("transformInputData", () => {
       yKeys: ["y"],
       outputWindow: OUTPUT_WINDOW,
       xAxis: axes.xAxis,
-      yAxes: axes.yAxes.map((axis) => ({ ...axis, yKeys: ["y"] })),
+      yAxes: mapNonEmpty(axes.yAxes, (axis) => ({ ...axis, yKeys: ["y"] })),
       domainPadding: { left: 50, right: 100 },
     });
 
-    expect(xScale.domain()).toEqual([-0.2, 2.4]);
-    expect(xScale(0)).toBeCloseTo(38.4615);
-    expect(xScale(2)).toBeCloseTo(423.0769);
+    expect(xScale.domain()[0]).toBeCloseTo(-0.285714, 5);
+    expect(xScale.domain()[1]).toBeCloseTo(2.571429, 5);
+    expect(xScale(0)).toBeCloseTo(50);
+    expect(xScale(2)).toBeCloseTo(400);
   });
 
   it("keeps the full x scale domain when domain padding is used with a viewport", () => {
@@ -142,7 +195,7 @@ describe("transformInputData", () => {
       yKeys: ["y"],
       outputWindow: OUTPUT_WINDOW,
       xAxis: axes.xAxis,
-      yAxes: axes.yAxes.map((axis) => ({ ...axis, yKeys: ["y"] })),
+      yAxes: mapNonEmpty(axes.yAxes, (axis) => ({ ...axis, yKeys: ["y"] })),
       domainPadding: { left: 50, right: 100 },
       viewport: {
         x: [0.5, 1.5],
@@ -169,9 +222,10 @@ describe("transformInputData", () => {
     });
 
     const yScale = yAxes[0].yScale;
-    expect(yScale.domain()).toEqual([11, -2]);
-    expect(yScale(10)).toBeCloseTo(23.0769);
-    expect(yScale(0)).toBeCloseTo(253.8461);
+    expect(yScale.domain()[0]).toBeCloseTo(11.428571, 5);
+    expect(yScale.domain()[1]).toBeCloseTo(-2.857143, 5);
+    expect(yScale(10)).toBeCloseTo(30);
+    expect(yScale(0)).toBeCloseTo(240);
   });
 
   it("uses explicit x and y domains for scales", () => {
@@ -181,7 +235,7 @@ describe("transformInputData", () => {
       yKeys: ["y"],
       outputWindow: OUTPUT_WINDOW,
       xAxis: axes.xAxis,
-      yAxes: axes.yAxes.map((axis) => ({ ...axis, yKeys: ["y"] })),
+      yAxes: mapNonEmpty(axes.yAxes, (axis) => ({ ...axis, yKeys: ["y"] })),
       domain: { x: [-1, 3], y: [0, 10] },
     });
 
@@ -205,7 +259,7 @@ describe("transformInputData", () => {
         ...axes.xAxis,
         tickValues: [-2, 4],
       },
-      yAxes: axes.yAxes.map((axis) => ({
+      yAxes: mapNonEmpty(axes.yAxes, (axis) => ({
         ...axis,
         yKeys: ["y"],
         tickValues: [0, 12],
@@ -233,7 +287,7 @@ describe("transformInputData", () => {
       yKeys: ["y"],
       outputWindow: OUTPUT_WINDOW,
       xAxis: axes.xAxis,
-      yAxes: axes.yAxes.map((axis) => ({ ...axis, yKeys: ["y"] })),
+      yAxes: mapNonEmpty(axes.yAxes, (axis) => ({ ...axis, yKeys: ["y"] })),
     });
 
     expect(ix).toEqual([0, 1, 2]);
@@ -251,7 +305,7 @@ describe("transformInputData", () => {
       yKeys: ["y"],
       outputWindow: OUTPUT_WINDOW,
       xAxis: axes.xAxis,
-      yAxes: axes.yAxes.map((axis) => ({ ...axis, yKeys: ["y"] })),
+      yAxes: mapNonEmpty(axes.yAxes, (axis) => ({ ...axis, yKeys: ["y"] })),
     });
 
     expect(isNumericalData).toBe(false);
@@ -276,7 +330,7 @@ describe("transformInputData", () => {
         ...axes.xAxis,
         tickCount: 3,
       },
-      yAxes: axes.yAxes.map((axis) => ({ ...axis, yKeys: ["y"] })),
+      yAxes: mapNonEmpty(axes.yAxes, (axis) => ({ ...axis, yKeys: ["y"] })),
     });
 
     expect(xTicksNormalized).toEqual([0, 2, 4]);
@@ -289,7 +343,7 @@ describe("transformInputData", () => {
       yKeys: ["y"],
       outputWindow: OUTPUT_WINDOW,
       xAxis: axes.xAxis,
-      yAxes: axes.yAxes.map((axis) => ({ ...axis, yKeys: ["y"] })),
+      yAxes: mapNonEmpty(axes.yAxes, (axis) => ({ ...axis, yKeys: ["y"] })),
     });
 
     expect(ox).toEqual([250]);
@@ -307,12 +361,47 @@ describe("transformInputData", () => {
       yKeys: ["y"],
       outputWindow: OUTPUT_WINDOW,
       xAxis: axes.xAxis,
-      yAxes: axes.yAxes.map((axis) => ({ ...axis, yKeys: ["y"] })),
+      yAxes: mapNonEmpty(axes.yAxes, (axis) => ({ ...axis, yKeys: ["y"] })),
     });
 
     expect(y.y.i).toEqual([3, null, 7]);
     expect(y.y.o[1]).toBeNull();
     expect(yAxes[0].yScale.domain()).toEqual([7, 3]);
+  });
+
+  it("reads an x value of another type in untyped data as its label text", () => {
+    // Data from an API: typed by the caller, but one x is null.
+    const data: { x: string; y: number }[] = JSON.parse(
+      '[{ "x": "a", "y": 3 }, { "x": null, "y": 5 }, { "x": "c", "y": 7 }]',
+    );
+    const { ix } = transformInputData({
+      data,
+      xKey: "x",
+      yKeys: ["y"],
+      outputWindow: OUTPUT_WINDOW,
+      xAxis: axes.xAxis,
+      yAxes: mapNonEmpty(axes.yAxes, (axis) => ({ ...axis, yKeys: ["y"] })),
+    });
+
+    expect(ix).toEqual(["a", "null", "c"]);
+  });
+
+  it("reads a y value of another type in untyped data as a gap", () => {
+    // Data from an API: typed by the caller, but one y is a string.
+    const data: { x: number; y: number }[] = JSON.parse(
+      '[{ "x": 0, "y": 3 }, { "x": 1, "y": "5" }, { "x": 2, "y": 7 }]',
+    );
+    const { y } = transformInputData({
+      data,
+      xKey: "x",
+      yKeys: ["y"],
+      outputWindow: OUTPUT_WINDOW,
+      xAxis: axes.xAxis,
+      yAxes: mapNonEmpty(axes.yAxes, (axis) => ({ ...axis, yKeys: ["y"] })),
+    });
+
+    expect(y.y.i).toEqual([3, null, 7]);
+    expect(y.y.o[1]).toBeNull();
   });
 
   it("keeps y scales finite when every y value is missing", () => {
@@ -326,7 +415,7 @@ describe("transformInputData", () => {
       yKeys: ["y"],
       outputWindow: OUTPUT_WINDOW,
       xAxis: axes.xAxis,
-      yAxes: axes.yAxes.map((axis) => ({ ...axis, yKeys: ["y"] })),
+      yAxes: mapNonEmpty(axes.yAxes, (axis) => ({ ...axis, yKeys: ["y"] })),
     });
 
     expect(y.y.i).toEqual([null, null, null]);
@@ -347,7 +436,7 @@ describe("transformInputData", () => {
       yKeys: ["y"],
       outputWindow: OUTPUT_WINDOW,
       xAxis: axes.xAxis,
-      yAxes: axes.yAxes.map((axis) => ({ ...axis, yKeys: ["y"] })),
+      yAxes: mapNonEmpty(axes.yAxes, (axis) => ({ ...axis, yKeys: ["y"] })),
       axisScales: { yAxisScale: "log" },
     });
 
@@ -372,14 +461,14 @@ describe("transformInputData", () => {
       yKeys: ["y"],
       outputWindow: OUTPUT_WINDOW,
       xAxis: axes.xAxis,
-      yAxes: axes.yAxes.map((axis) => ({ ...axis, yKeys: ["y"] })),
+      yAxes: mapNonEmpty(axes.yAxes, (axis) => ({ ...axis, yKeys: ["y"] })),
       axisScales: { yAxisScale: "log" },
     });
 
     expect(y.y.i).toEqual([10, 0, -2, null, 1]);
-    expect(Number.isFinite(y.y.o[0] as number)).toBe(true);
+    expect(Number.isFinite(y.y.o[0])).toBe(true);
     expect(y.y.o.slice(1, 4)).toEqual([null, null, null]);
-    expect(Number.isFinite(y.y.o[4] as number)).toBe(true);
+    expect(Number.isFinite(y.y.o[4])).toBe(true);
     expect(yAxes[0].yData.y!.o).toEqual(y.y.o);
   });
 
@@ -390,7 +479,7 @@ describe("transformInputData", () => {
       yKeys: ["y"],
       outputWindow: OUTPUT_WINDOW,
       xAxis: axes.xAxis,
-      yAxes: axes.yAxes.map((axis) => ({ ...axis, yKeys: ["y"] })),
+      yAxes: mapNonEmpty(axes.yAxes, (axis) => ({ ...axis, yKeys: ["y"] })),
       axisScales: { yAxisScale: "log" },
     });
 
@@ -419,6 +508,36 @@ describe("transformInputData", () => {
     expect(y.z.o).toEqual([300, 288, 270]);
   });
 
+  it("stacks y axes on the same side outward from the plot", () => {
+    const baseYAxis = axes.yAxes[0]!;
+    const { yAxes, xScale } = transformInputData({
+      data: DATA,
+      xKey: "x",
+      yKeys: ["y", "z"],
+      outputWindow: OUTPUT_WINDOW,
+      xAxis: axes.xAxis,
+      yAxes: [
+        // "10" is the widest label: 8 px.
+        { ...baseYAxis, font, yKeys: ["y"], domain: [0, 10] },
+        { ...baseYAxis, font, yKeys: ["z"], axisSide: "right" },
+        // "100" is the widest label: 12 px, plus a 2 px offset. Its own
+        // tickValues, since a secondary axis otherwise draws the first
+        // axis's ticks.
+        {
+          ...baseYAxis,
+          font,
+          labelOffset: 2,
+          yKeys: ["z"],
+          domain: [0, 100],
+          tickValues: [0, 50, 100],
+        },
+      ],
+    });
+
+    expect(yAxes.map(({ edge }) => edge)).toEqual([0, 0, 8]);
+    expect(xScale.range()[0]).toBe(8 + 14);
+  });
+
   it("keeps rotated x label layout finite when no x ticks are rendered", () => {
     const { ox, y, yAxes } = transformInputData({
       data: DATA,
@@ -431,12 +550,12 @@ describe("transformInputData", () => {
         tickValues: [],
         labelRotate: 45,
       },
-      yAxes: axes.yAxes.map((axis) => ({ ...axis, yKeys: ["y"] })),
+      yAxes: mapNonEmpty(axes.yAxes, (axis) => ({ ...axis, yKeys: ["y"] })),
       labelRotate: 45,
     });
 
     expect(ox.every(Number.isFinite)).toBe(true);
-    expect(y.y.o.every((value) => Number.isFinite(value as number))).toBe(true);
+    expect(y.y.o.every((value) => Number.isFinite(value))).toBe(true);
     expect(yAxes[0].yScale.range().every(Number.isFinite)).toBe(true);
   });
 
@@ -452,7 +571,7 @@ describe("transformInputData", () => {
         tickValues: [0, 1, 2],
         labelRotate: 45,
       },
-      yAxes: axes.yAxes.map((axis) => ({ ...axis, yKeys: ["y"] })),
+      yAxes: mapNonEmpty(axes.yAxes, (axis) => ({ ...axis, yKeys: ["y"] })),
       labelRotate: 45,
     });
 
@@ -471,7 +590,7 @@ describe("transformInputData", () => {
         tickCount: 0,
         tickValues: [0, 1, 2],
       },
-      yAxes: axes.yAxes.map((axis) => ({ ...axis, yKeys: ["y"] })),
+      yAxes: mapNonEmpty(axes.yAxes, (axis) => ({ ...axis, yKeys: ["y"] })),
     });
 
     expect(xTicksNormalized).toEqual([]);
@@ -484,7 +603,7 @@ describe("transformInputData", () => {
       yKeys: ["y"],
       outputWindow: OUTPUT_WINDOW,
       xAxis: axes.xAxis,
-      yAxes: axes.yAxes.map((axis) => ({
+      yAxes: mapNonEmpty(axes.yAxes, (axis) => ({
         ...axis,
         yKeys: ["y"],
         tickCount: 0,
@@ -506,7 +625,7 @@ describe("transformInputData", () => {
         tickCount: 3,
         tickValues: [0, 1, 2, 3, 4],
       },
-      yAxes: axes.yAxes.map((axis) => ({ ...axis, yKeys: ["y"] })),
+      yAxes: mapNonEmpty(axes.yAxes, (axis) => ({ ...axis, yKeys: ["y"] })),
     });
 
     expect(xTicksNormalized).toEqual([0, 2, 4]);
@@ -524,7 +643,7 @@ describe("transformInputData", () => {
         formatXLabel: () => "Day\n1",
         tickValues: [0, 1, 2],
       },
-      yAxes: axes.yAxes.map((axis) => ({ ...axis, yKeys: ["y"] })),
+      yAxes: mapNonEmpty(axes.yAxes, (axis) => ({ ...axis, yKeys: ["y"] })),
     });
 
     expect(yAxes[0].yScale.range()[1]).toBe(276);
@@ -545,7 +664,7 @@ describe("transformInputData", () => {
         font,
         formatXLabel: (label) => (label === "second" ? "Day\nTwo\nPeak" : ""),
       },
-      yAxes: axes.yAxes.map((axis) => ({ ...axis, yKeys: ["y"] })),
+      yAxes: mapNonEmpty(axes.yAxes, (axis) => ({ ...axis, yKeys: ["y"] })),
     });
 
     expect(yAxes[0].yScale.range()[1]).toBe(266);
@@ -568,7 +687,7 @@ describe("transformInputData", () => {
         formatXLabel: (label) =>
           label === "middle" ? "Long\nMiddle\nLabel" : String(label),
       },
-      yAxes: axes.yAxes.map((axis) => ({ ...axis, yKeys: ["y"] })),
+      yAxes: mapNonEmpty(axes.yAxes, (axis) => ({ ...axis, yKeys: ["y"] })),
     });
 
     expect(yAxes[0].yScale.range()[1]).toBe(286);
@@ -585,7 +704,7 @@ describe("transformInputData", () => {
         font,
         labelOffset: 6,
       },
-      yAxes: axes.yAxes.map((axis) => ({
+      yAxes: mapNonEmpty(axes.yAxes, (axis) => ({
         ...axis,
         font,
         yKeys: ["y"],
@@ -608,7 +727,7 @@ describe("transformInputData", () => {
         tickCount: 0,
         tickValues: [],
       },
-      yAxes: axes.yAxes.map((axis) => ({
+      yAxes: mapNonEmpty(axes.yAxes, (axis) => ({
         ...axis,
         font,
         yKeys: ["y"],
@@ -630,7 +749,7 @@ describe("transformInputData", () => {
         font,
         formatXLabel: () => "",
       },
-      yAxes: axes.yAxes.map((axis) => ({
+      yAxes: mapNonEmpty(axes.yAxes, (axis) => ({
         ...axis,
         font,
         yKeys: ["y"],
@@ -642,14 +761,15 @@ describe("transformInputData", () => {
   });
 
   it("reserves x label space using custom renderer measurement", () => {
-    const measured: { value: number; text: string; index: number }[] = [];
+    const measured: { value: AxisLabelValue; text: string; index: number }[] =
+      [];
     const labelRenderer = {
       measure: ({ value, text, index }) => {
         measured.push({ value, text, index });
         return { width: 12, height: 24 };
       },
       render: () => null,
-    } satisfies AxisLabelRenderer<number>;
+    } satisfies AxisLabelRenderer<AxisLabelValue>;
 
     const { yAxes } = transformInputData({
       data: DATA,
@@ -662,7 +782,7 @@ describe("transformInputData", () => {
         labelRenderer,
         formatXLabel: (value) => `Day ${value}`,
       },
-      yAxes: axes.yAxes.map((axis) => ({ ...axis, yKeys: ["y"] })),
+      yAxes: mapNonEmpty(axes.yAxes, (axis) => ({ ...axis, yKeys: ["y"] })),
     });
 
     expect(yAxes[0].yScale.range()[1]).toBe(272);
@@ -687,7 +807,7 @@ describe("transformInputData", () => {
           offset: 4,
         },
       },
-      yAxes: axes.yAxes.map((axis) => ({ ...axis, yKeys: ["y"] })),
+      yAxes: mapNonEmpty(axes.yAxes, (axis) => ({ ...axis, yKeys: ["y"] })),
     });
 
     expect(yAxes[0].yScale.range()[1]).toBe(286);
@@ -700,7 +820,7 @@ describe("transformInputData", () => {
       yKeys: ["y"],
       outputWindow: OUTPUT_WINDOW,
       xAxis: axes.xAxis,
-      yAxes: axes.yAxes.map((axis) => ({
+      yAxes: mapNonEmpty(axes.yAxes, (axis) => ({
         ...axis,
         font,
         yKeys: ["y"],
@@ -718,7 +838,7 @@ describe("transformInputData", () => {
       yKeys: ["y"],
       outputWindow: OUTPUT_WINDOW,
       xAxis: axes.xAxis,
-      yAxes: axes.yAxes.map((axis) => ({
+      yAxes: mapNonEmpty(axes.yAxes, (axis) => ({
         ...axis,
         font,
         yKeys: ["y"],
@@ -733,14 +853,15 @@ describe("transformInputData", () => {
   });
 
   it("reserves y label space using custom renderer measurement", () => {
-    const measured: { value: number; text: string; index: number }[] = [];
+    const measured: { value: AxisLabelValue; text: string; index: number }[] =
+      [];
     const labelRenderer = {
       measure: ({ value, text, index }) => {
         measured.push({ value, text, index });
         return { width: 30, height: 12 };
       },
       render: () => null,
-    } satisfies AxisLabelRenderer<number>;
+    } satisfies AxisLabelRenderer<AxisLabelValue>;
 
     const { xScale } = transformInputData<(typeof DATA)[number], "x", "y">({
       data: DATA,
@@ -748,7 +869,7 @@ describe("transformInputData", () => {
       yKeys: ["y"],
       outputWindow: OUTPUT_WINDOW,
       xAxis: axes.xAxis,
-      yAxes: axes.yAxes.map((axis) => ({
+      yAxes: mapNonEmpty(axes.yAxes, (axis) => ({
         ...axis,
         yKeys: ["y"],
         tickValues: [3, 7],
@@ -772,7 +893,7 @@ describe("transformInputData", () => {
       yKeys: ["y"],
       outputWindow: OUTPUT_WINDOW,
       xAxis: axes.xAxis,
-      yAxes: axes.yAxes.map((axis) => ({
+      yAxes: mapNonEmpty(axes.yAxes, (axis) => ({
         ...axis,
         yKeys: ["y"],
         tickCount: 0,
@@ -788,4 +909,222 @@ describe("transformInputData", () => {
   });
 
   // TODO: Some day, test the gridOptions code.
+});
+
+describe("yAxis labelWidth", () => {
+  const plotLeft = (values: number[], labelWidth?: number) =>
+    transformInputData({
+      data: values.map((y, x) => ({ x, y, z: 0 })),
+      xKey: "x",
+      yKeys: ["y"],
+      outputWindow: OUTPUT_WINDOW,
+      xAxis: axes.xAxis,
+      yAxes: [
+        {
+          ...axes.yAxes[0]!,
+          yKeys: ["y"],
+          font,
+          labelWidth,
+          tickLength: 6,
+        },
+      ],
+    }).xScale.range()[0];
+
+  it("aligns the plot left edge across label widths", () => {
+    expect(plotLeft([3, 7])).not.toBe(plotLeft([3_000_000, 7_000_000]));
+    expect(plotLeft([3, 7], 60)).toBe(6 + 60);
+    expect(plotLeft([3_000_000, 7_000_000], 60)).toBe(6 + 60);
+  });
+});
+
+// Each y axis reserves space from the ticks it draws: a secondary
+// axis without tickValues draws the first axis's ticks moved onto its own
+// scale, and `tickCount: 0` draws none.
+describe("y axis tick lists", () => {
+  const baseYAxis = axes.yAxes[0]!;
+  // Labels are 4 px per character.
+  const formatYLabel = (value: ValueOf<InputDatum>) =>
+    String(Math.round(Number(value) * 10) / 10);
+  const labelWidth = (ticks: readonly number[]) =>
+    Math.max(0, ...ticks.map((tick) => formatYLabel(tick).length * 4));
+
+  const transform = (
+    secondary: Partial<
+      YAxisPropsWithDefaults<(typeof DATA)[number], "y" | "z">
+    >,
+  ) =>
+    transformInputData({
+      data: DATA,
+      xKey: "x",
+      yKeys: ["y", "z"],
+      outputWindow: OUTPUT_WINDOW,
+      xAxis: axes.xAxis,
+      yAxes: [
+        { ...baseYAxis, font, formatYLabel, yKeys: ["y"], domain: [0, 10] },
+        {
+          ...baseYAxis,
+          font,
+          formatYLabel,
+          yKeys: ["z"],
+          axisSide: "right",
+          domain: [0, 7],
+          ...secondary,
+        },
+      ],
+    });
+
+  it("reserves a secondary axis's column from the ticks it draws", () => {
+    const { yAxes, xScale } = transform({});
+    const primary = yAxes[0];
+    const secondary = yAxes[1]!;
+
+    // The first axis's ticks, on the secondary's scale.
+    primary.yTicksNormalized.forEach((tick, index) => {
+      expect(secondary.yTicksNormalized[index]).toBeCloseTo(
+        secondary.yScale.invert(primary.yScale(tick)),
+        12,
+      );
+    });
+    // "1.4" is wider than any of the secondary's own ticks (0..7).
+    expect(labelWidth(secondary.yTicksNormalized)).toBe(12);
+    expect(labelWidth(secondary.yScale.ticks(5))).toBe(4);
+    expect(OUTPUT_WINDOW.xMax - xScale.range()[1]!).toBe(12);
+  });
+
+  it("gives a secondary axis's labels its ticks without float noise", () => {
+    const { yAxes } = transform({});
+
+    expect(yAxes[1]!.yTicksNormalized.map(String)).toEqual([
+      "7",
+      "5.6",
+      "4.2",
+      "2.8",
+      "1.4",
+      "0",
+    ]);
+  });
+
+  it("draws and reserves nothing for a secondary axis with tickCount 0", () => {
+    const { yAxes, xScale } = transform({ tickCount: 0, tickLength: 8 });
+
+    expect(yAxes[1]!.yTicksNormalized).toEqual([]);
+    expect(xScale.range()[1]).toBe(OUTPUT_WINDOW.xMax);
+  });
+
+  it("keeps a secondary axis's own tickValues", () => {
+    const { yAxes } = transform({ tickValues: [0, 3.5, 7] });
+
+    expect(yAxes[1]!.yTicksNormalized).toEqual([0, 3.5, 7]);
+  });
+
+  it("reserves no tick space with empty tickValues", () => {
+    const plotLeft = (tickLength: number) =>
+      transformInputData({
+        data: DATA,
+        xKey: "x",
+        yKeys: ["y"],
+        outputWindow: OUTPUT_WINDOW,
+        xAxis: axes.xAxis,
+        yAxes: [
+          {
+            ...baseYAxis,
+            font,
+            yKeys: ["y"],
+            tickCount: 5,
+            tickValues: [],
+            tickLength,
+            title: { text: "Y", font },
+          },
+        ],
+      }).xScale.range()[0];
+
+    expect(plotLeft(8)).toBe(plotLeft(0));
+  });
+
+  it("reserves no x tick space with empty tickValues", () => {
+    const plotBottom = (tickLength: number) =>
+      transformInputData({
+        data: DATA,
+        xKey: "x",
+        yKeys: ["y"],
+        outputWindow: OUTPUT_WINDOW,
+        xAxis: {
+          ...axes.xAxis,
+          font,
+          tickCount: 5,
+          tickValues: [],
+          tickLength,
+          title: { text: "X", font },
+        },
+        yAxes: mapNonEmpty(axes.yAxes, (axis) => ({ ...axis, yKeys: ["y"] })),
+      }).yAxes[0].yScale.range()[1];
+
+    expect(plotBottom(8)).toBe(plotBottom(0));
+  });
+});
+
+describe("category x label measurement", () => {
+  const countingFont = () => {
+    const count = { lines: 0 };
+    const counted: SkFont = {
+      ...font,
+      getGlyphIDs: (text: string) => {
+        count.lines++;
+        return font.getGlyphIDs(text);
+      },
+    };
+    return { font: counted, count };
+  };
+  const days = Array.from({ length: 365 }, (_, i) => `D${i + 1}`);
+  const measure = (
+    labels: string[],
+    xFont: SkFont,
+    salt: number,
+    formatXLabel: (label: ValueOf<InputDatum>) => string = String,
+  ) =>
+    transformInputData({
+      data: labels.map((x, i) => ({ x, y: ((i + salt) % 7) + 1 })),
+      xKey: "x",
+      yKeys: ["y"],
+      outputWindow: OUTPUT_WINDOW,
+      xAxis: { ...axes.xAxis, font: xFont, formatXLabel },
+      yAxes: mapNonEmpty(axes.yAxes, (axis) => ({ ...axis, yKeys: ["y"] })),
+      fitXTickCount: true,
+    });
+
+  it("measures a label again only when its font or text changes", () => {
+    const first = countingFont();
+    const linesAfter = (run: () => void) => {
+      const before = first.count.lines;
+      run();
+      return first.count.lines - before;
+    };
+
+    expect(linesAfter(() => measure(days, first.font, 0))).toBeGreaterThan(364);
+    expect(linesAfter(() => measure(days, first.font, 1))).toBe(0);
+    expect(
+      linesAfter(() => measure(["Day 1", ...days.slice(1)], first.font, 2)),
+    ).toBe(1);
+    expect(
+      linesAfter(() =>
+        measure(days, first.font, 3, (label) => `Day ${String(label)}`),
+      ),
+    ).toBeGreaterThan(364);
+
+    const second = countingFont();
+    measure(days, second.font, 4);
+    expect(second.count.lines).toBeGreaterThan(364);
+  });
+
+  it("measures a label again once streaming adds more than the cache keeps", () => {
+    const { font: xFont, count } = countingFont();
+    const streamed = Array.from(
+      { length: MAX_CACHED_LINE_WIDTHS + 1 },
+      (_, i) => `S${i}`,
+    );
+    measure(streamed, xFont, 0);
+    const before = count.lines;
+    measure(streamed.slice(0, 2), xFont, 1);
+    expect(count.lines).toBeGreaterThan(before);
+  });
 });
