@@ -1,0 +1,5 @@
+---
+"victory-native": major
+---
+
+`domainPadding` is now exact pixels, with or without a `viewport`, as documented. Before, without a viewport, padding was squeezed by the plot width (25 px on a 300 px plot came out as 21.4 px), and on y the scale was niced after padding, which added more space (10 px could come out as 25 px or more). Now the y domain ends taken from the data are niced first and the padding is added on top in pixels, so the y domain ends sit exactly `domainPadding` from the plot edges; `chartBounds` still include the padding. Padding wider than the plot is scaled down so the data collapses to one point instead of flipping, and negative padding counts as 0. **Migration:** with `domainPadding`, x data now sits further in from the plot edges, and y data reaches closer to them. To get roughly the old x look, set the x padding to `p · W / (W + left + right)`, where `W` is the plot width (`chartBounds.right - chartBounds.left`) and `left`/`right` are your old paddings. For y, raise the padding, or widen `domain.y`, until the gaps match.

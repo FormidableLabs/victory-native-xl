@@ -1,0 +1,5 @@
+---
+"victory-native": major
+---
+
+A y domain you give is no longer rounded to "nice" values. Bounds from `domain.y`, `yAxis[i].domain`, or the extent of `yAxis[i].tickValues` are now used exactly, so `domain={{ y: [3, 97] }}` draws 3 to 97 instead of 0 to 100 (#181). Each end is decided on its own, from `domain.y`, then `yAxis[i].domain`, then the `tickValues` extent, then the data (so `yAxis[i].domain: [0]` with `tickValues` up to 120 runs from 0 to 120, where before the upper end came from the data): with `domain={{ y: [0] }}` the lower bound stays 0 and the upper bound, taken from the data, is still niced. Domains taken entirely from the data are niced as before. An end the chart has to replace is still niced: both ends of a single-value domain, and an end a log axis cannot place (0, or an end whose sign differs from the other). Horizontal charts are unchanged. **Migration:** if you relied on the rounding, pass the rounded bounds yourself (for example `domain={{ y: [0, 100] }}`), or drop the bound you want rounded so it comes from the data.
