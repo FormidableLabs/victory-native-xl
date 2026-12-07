@@ -6,7 +6,7 @@ import React, {
 } from "react";
 
 interface PolarChartContext {
-  data: Record<string, unknown>[];
+  data: readonly Record<string, unknown>[];
   canvasSize: { width: number; height: number };
   labelKey: string;
   valueKey: string;
@@ -18,7 +18,7 @@ const PolarChartContext = createContext<PolarChartContext | undefined>(
 );
 
 interface PolarChartProviderProps {
-  data: Record<string, unknown>[];
+  data: readonly Record<string, unknown>[];
   canvasSize: { width: number; height: number };
   labelKey: string;
   valueKey: string;
@@ -41,14 +41,42 @@ export const PolarChartProvider = (
   );
 };
 
-export const usePolarChartContext = () => {
+/** The full chart context: data, keys and canvas size. Internal. */
+export const usePolarChartInternalContext = () => {
   const context = useContext(PolarChartContext);
 
   if (context === undefined) {
     throw new Error(
-      "usePolarChartContext must be used within a PolarChartProvider",
+      "usePolarChartInternalContext must be used within a PolarChartProvider",
     );
   }
 
   return context;
+};
+
+/** What `usePolarChartContext` exposes. Fields may be added later. */
+export type PolarChartContextValue = {
+  /** The size the chart's canvas lays out with, px. */
+  canvasSize: { width: number; height: number };
+};
+
+/**
+ * The layout of the surrounding `PolarChart`, for custom drawing or
+ * overlays in its children. Throws outside a `PolarChart`.
+ */
+export const usePolarChartContext = (): PolarChartContextValue => {
+  const context = useContext(PolarChartContext);
+  const width = context?.canvasSize.width ?? 0;
+  const height = context?.canvasSize.height ?? 0;
+  // Compared by value: the chart may pass a new size object each render.
+  const value = React.useMemo(
+    () => ({ canvasSize: { width, height } }),
+    [width, height],
+  );
+
+  if (context === undefined) {
+    throw new Error("usePolarChartContext must be used inside a PolarChart");
+  }
+
+  return value;
 };
