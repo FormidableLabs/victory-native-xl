@@ -39,7 +39,7 @@ export const loadWithWorkletsPlugin = <T extends Exports>(
   entry: string,
   externals: Record<string, unknown> = {},
 ): T => {
-  const babel = require("@babel/core") as typeof import("@babel/core");
+  const babel: typeof import("@babel/core") = require("@babel/core");
   const modules = new Map<string, { exports: Exports }>();
 
   const load = (file: string): Exports => {
@@ -56,7 +56,7 @@ export const loadWithWorkletsPlugin = <T extends Exports>(
         require.resolve("@babel/plugin-transform-modules-commonjs"),
       ],
     });
-    const module = { exports: {} as Exports };
+    const module: { exports: Exports } = { exports: {} };
     modules.set(file, module);
     const localRequire = (request: string) => {
       if (request in externals) return externals[request];
@@ -73,6 +73,7 @@ export const loadWithWorkletsPlugin = <T extends Exports>(
     return module.exports;
   };
 
+  // Babel compiles the module at run time: the caller names its exports.
   return load(entry) as T;
 };
 
@@ -85,9 +86,30 @@ export const loadWithWorkletsPlugin = <T extends Exports>(
  * A function that was captured without being a worklet itself could not be
  * called on the UI thread: this throws when it finds one.
  */
-export const reviveOnSeparateRuntime = <T>(worklet: T): T => {
+export const reviveOnSeparateRuntime = <Args extends unknown[], Result>(
+  worklet: (...args: Args) => Result,
+): ((...args: Args) => Result) => {
   const runtime = vm.createContext({});
   const revived = new Map<Worklet, unknown>();
+
+  const reviveWorklet = <A extends unknown[], R>(
+    value: Worklet,
+  ): ((...args: A) => R) => {
+    const closure: Record<string, unknown> = {};
+    // The worklet's code, evaluated on the separate runtime: it takes and
+    // returns what the worklet does.
+    const implementation: (...args: A) => R = vm.runInContext(
+      `(${value.__initData.code})`,
+      runtime,
+    );
+    const onRuntime = (...args: A): R =>
+      implementation.apply({ __closure: closure }, args);
+    revived.set(value, onRuntime);
+    for (const [name, captured] of Object.entries(value.__closure)) {
+      closure[name] = revive(captured, name);
+    }
+    return onRuntime;
+  };
 
   const revive = (value: unknown, owner: string): unknown => {
     if (typeof value !== "function") return value;
@@ -97,23 +119,11 @@ export const reviveOnSeparateRuntime = <T>(worklet: T): T => {
       );
     }
     if (revived.has(value)) return revived.get(value);
-
-    const closure: Record<string, unknown> = {};
-    const implementation = vm.runInContext(
-      `(${value.__initData.code})`,
-      runtime,
-    ) as (...args: unknown[]) => unknown;
-    const onRuntime = (...args: unknown[]) =>
-      implementation.apply({ __closure: closure }, args);
-    revived.set(value, onRuntime);
-    for (const [name, captured] of Object.entries(value.__closure)) {
-      closure[name] = revive(captured, name);
-    }
-    return onRuntime;
+    return reviveWorklet(value);
   };
 
   if (!isWorklet(worklet)) {
     throw new Error("Not a worklet: is the worklet directive missing?");
   }
-  return revive(worklet, "the worklet") as T;
+  return reviveWorklet<Args, Result>(worklet);
 };

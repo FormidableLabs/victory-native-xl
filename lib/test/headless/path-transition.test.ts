@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   getPathAtProgress,
   makePathTransition,
-} from "../../src/hooks/pathTransition";
+} from "../../src/shared/animation/pathTransition";
 
 const makeLine = (count: number, offset = 0) => {
   const builder = Skia.PathBuilder.Make();
@@ -119,10 +119,8 @@ describe("getPathAtProgress", () => {
       makePathTransition(makeSlice(40), makeSlice(200)),
     ];
     const parse = vi.spyOn(Skia.Path, "MakeFromSVGString");
-    const print = vi.spyOn(
-      Object.getPrototypeOf(makeLine(2)) as SkPath,
-      "toSVGString",
-    );
+    const pathPrototype: SkPath = Object.getPrototypeOf(makeLine(2));
+    const print = vi.spyOn(pathPrototype, "toSVGString");
 
     for (const transition of cases) {
       for (let frame = 0; frame <= 30; frame++) {

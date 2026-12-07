@@ -5,8 +5,8 @@ import {
   addAreaToPathBuilder,
   addLineToPathBuilder,
   type DefinedPoint,
-} from "../../src/cartesian/utils/chartPaths";
-import { CURVE_TYPES, D3_CURVES as CURVES } from "../utils/d3Curves";
+} from "../../src/cartesian/utils/marks/chartPaths";
+import { CURVE_TYPES, REFERENCE_CURVES as CURVES } from "../utils/d3Curves";
 
 // Deterministic pseudo random numbers, so failures are reproducible.
 const makeRandom = (seed: number) => () =>

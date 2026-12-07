@@ -2,7 +2,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Skia, type SkPath } from "react-native-skia";
 import { describe, expect, it } from "vitest";
-import * as chartPaths from "../../src/cartesian/utils/chartPaths";
+import * as chartPaths from "../../src/cartesian/utils/marks/chartPaths";
 import { CURVE_TYPES } from "../utils/d3Curves";
 import {
   loadWithWorkletsPlugin,
@@ -13,7 +13,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 // The path builders, compiled with the worklets plugin as they are in an app.
 const compiled = loadWithWorkletsPlugin<typeof chartPaths>(
-  path.join(__dirname, "../../src/cartesian/utils/chartPaths.ts"),
+  path.join(__dirname, "../../src/cartesian/utils/marks/chartPaths.ts"),
   {
     "react-native-skia": { Skia },
     "react-native": { Platform: { OS: "ios" } },
