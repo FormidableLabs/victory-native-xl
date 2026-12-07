@@ -6,7 +6,12 @@ on:
       - main
 
 jobs:
+  # Publish only a commit that passes the same checks as a pull request.
+  check:
+    uses: ./.github/workflows/code-check.yml
+
   release:
+    needs: check
     runs-on: ubuntu-latest
     environment: Production
     permissions:
