@@ -12,6 +12,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { cpus, freemem, loadavg, tmpdir, totalmem } from "node:os";
 import { join } from "node:path";
 import process from "node:process";
+import { readLabScreen } from "./perf-lab-results.mjs";
 
 const CASES = [
   "line-1k",
@@ -172,59 +173,26 @@ const gitHead = () => {
 const get = (obj, path) => path.split(".").reduce((o, k) => o?.[k], obj);
 const isNumber = (v) => typeof v === "number" && Number.isFinite(v);
 
-// Each result is one compact JSON line in the `perf-results` element.
-// Pull every `{"lab":"vnxl-perf"...}` object out of the describe output,
-// whatever quoting the tree printer used.
-const extractResults = (describeOut) => {
-  const text =
-    typeof describeOut === "string"
-      ? describeOut
-      : describeOut?.description ?? JSON.stringify(describeOut);
-  const found = [];
-  const variants = [text, text.replace(/\\"/g, '"').replace(/\\\\/g, "\\")];
-  for (const t of variants) {
-    let i = t.indexOf('{"lab":"vnxl-perf"');
-    while (i !== -1) {
-      let depth = 0;
-      let j = i;
-      for (; j < t.length; j++) {
-        if (t[j] === "{") depth++;
-        else if (t[j] === "}" && --depth === 0) break;
-      }
-      try {
-        found.push(JSON.parse(t.slice(i, j + 1)));
-      } catch {
-        // Not a complete object in this quoting; the other variant has it.
-      }
-      i = t.indexOf('{"lab":"vnxl-perf"', j);
-    }
-    if (found.length > 0) break;
-  }
-  const byRun = new Map(found.map((r) => [r.run, r]));
-  return [...byRun.values()].sort((a, b) => a.run - b.run);
-};
-
 // Reads the screen as rarely as possible: a UI tree read costs the app
 // frames. It sleeps for the runs still to come, then reads once; while the
 // status says "running <case> k/n", it sleeps for the runs left again.
-const waitForResults = async (device, bundle, c, total, perRun, cold) => {
+const waitForResults = async (device, bundle, batch, perRun, cold) => {
+  const { total } = batch;
   await sleep(total * perRun + (cold ? 8000 : 2000));
   const deadline = Date.now() + 120000 + total * perRun;
   for (;;) {
     const out = argent("describe", { udid: device, bundleId: bundle });
-    const text = typeof out === "string" ? out : out?.description ?? "";
-    const running = text.match(/running ([a-z0-9-]+) (\d+)\/(\d+)/);
-    const error = text.match(/error: ([^"\n]*)/);
-    if (error) throw new Error(`the lab says: ${error[1]}`);
-    if (/\bfinished\b/.test(text) && !running) {
-      const results = extractResults(out);
-      if (results.length !== total) {
-        throw new Error(`expected ${total} results, read ${results.length}`);
-      }
-      return results;
+    const screen = readLabScreen(out, batch);
+    if (screen.status === "error") throw new Error(screen.message);
+    if (screen.status === "finished") return screen.results;
+    if (Date.now() > deadline) {
+      throw new Error(
+        screen.status === "earlier"
+          ? "timed out: the lab still shows an earlier batch"
+          : "timed out waiting for the lab",
+      );
     }
-    if (Date.now() > deadline) throw new Error("timed out waiting for the lab");
-    const left = running ? Number(running[3]) - Number(running[2]) + 1 : 0;
+    const left = screen.status === "running" ? screen.left : 0;
     await sleep(left > 0 ? left * perRun + 1000 : 3000);
   }
 };
@@ -307,18 +275,19 @@ const run = async (opts) => {
         stopApp(device, bundle);
         await sleep(1000);
       }
-      const url = `${scheme}:///perf-lab?case=${c}&runs=${total}&ms=${ms}&auto=1&t=${Date.now()}`;
+      // `t` names the batch: each result echoes it, so the screen of an
+      // earlier batch (with --no-restart) is not read as this one.
+      const batch = { id: String(Date.now()), case: c, total };
+      const url = `${scheme}:///perf-lab?case=${c}&runs=${total}&ms=${ms}&auto=1&t=${batch.id}`;
       openUrl(device, url);
       const results = await waitForResults(
         device,
         bundle,
-        c,
-        total,
+        batch,
         perRun,
         restart,
       );
       for (const r of results) {
-        if (r.case !== c) throw new Error(`got a result for ${r.case}`);
         if (r.dev) console.warn(`warning: ${c} ran in a development build`);
       }
       const kept = results.filter((r) => r.run > discard);

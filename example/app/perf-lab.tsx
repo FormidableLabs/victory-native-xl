@@ -314,6 +314,8 @@ function CommitEnd() {
 export type PerfResult = {
   lab: "vnxl-perf";
   v: 1;
+  /** The deep link's `t`, which names the batch; null for a button run. */
+  batch: string | null;
   case: string;
   run: number;
   platform: string;
@@ -326,6 +328,9 @@ export type PerfResult = {
   motion: Motion | null;
 };
 
+/** A run's result before the screen stamps its batch. */
+type RunResult = Omit<PerfResult, "batch">;
+
 // ---------- One run of one case ----------
 
 type RunProps = {
@@ -333,7 +338,7 @@ type RunProps = {
   run: number;
   ms: number;
   font: SkFont;
-  onDone: (result: PerfResult) => void;
+  onDone: (result: RunResult) => void;
 };
 
 /**
@@ -426,7 +431,7 @@ function useRecorder({
       probe.recording = false;
       if (interval) clearInterval(interval);
       const ui = uiFrames.value;
-      const result: PerfResult = {
+      const result: RunResult = {
         lab: "vnxl-perf",
         v: 1,
         case: def.id,
@@ -589,7 +594,13 @@ const RunCase = (props: RunProps) =>
 
 // ---------- Screen ----------
 
-type Job = { caseId: string; runs: number; ms: number; index: number };
+type Job = {
+  caseId: string;
+  runs: number;
+  ms: number;
+  index: number;
+  batch: string | null;
+};
 
 // idle → running → (pause → running)* → finished. A run's chart is mounted
 // only in "running"; "pause" unmounts it, so each run starts from a mount.
@@ -604,8 +615,14 @@ type LabState = {
 
 type LabAction =
   | { type: "select"; caseId: string }
-  | { type: "start"; caseId: string; runs: number; ms: number }
-  | { type: "runDone"; result: PerfResult }
+  | {
+      type: "start";
+      caseId: string;
+      runs: number;
+      ms: number;
+      batch: string | null;
+    }
+  | { type: "runDone"; result: RunResult }
   | { type: "next" }
   | { type: "error"; message: string };
 
@@ -619,14 +636,20 @@ const labReducer = (s: LabState, a: LabAction): LabState => {
       return {
         phase: "running",
         selected: a.caseId,
-        job: { caseId: a.caseId, runs: a.runs, ms: a.ms, index: 0 },
+        job: {
+          caseId: a.caseId,
+          runs: a.runs,
+          ms: a.ms,
+          index: 0,
+          batch: a.batch,
+        },
         token: s.token + 1,
         results: [],
         message: "",
       };
     case "runDone": {
       if (s.phase !== "running" || !s.job) return s;
-      const results = [...s.results, a.result];
+      const results = [...s.results, { ...a.result, batch: s.job.batch }];
       const done = s.job.index + 1 >= s.job.runs;
       return { ...s, results, phase: done ? "finished" : "pause" };
     }
@@ -689,7 +712,9 @@ export default function PerfLab() {
     message: "",
   });
 
-  // Deep-link autostart. `t` lets a script start the same case again.
+  // Deep-link autostart. `t` lets a script start the same case again, and
+  // names the batch in each result, so the script can tell its batch from
+  // the one the screen showed before.
   React.useEffect(() => {
     if (params.auto !== "1") return;
     const def = PERF_CASES.find((c) => c.id === params.case);
@@ -702,6 +727,7 @@ export default function PerfLab() {
       caseId: def.id,
       runs: toInt(params.runs, 1),
       ms: toInt(params.ms, DEFAULT_MS),
+      batch: params.t ?? null,
     });
   }, [params.auto, params.case, params.runs, params.ms, params.t]);
 
@@ -711,7 +737,7 @@ export default function PerfLab() {
     return () => clearTimeout(timer);
   }, [state.phase]);
 
-  const onDone = (result: PerfResult) => {
+  const onDone = (result: RunResult) => {
     console.log(JSON.stringify(result));
     dispatch({ type: "runDone", result });
   };
@@ -779,6 +805,7 @@ export default function PerfLab() {
                   caseId: state.selected,
                   runs,
                   ms: DEFAULT_MS,
+                  batch: null,
                 })
               }
             />
