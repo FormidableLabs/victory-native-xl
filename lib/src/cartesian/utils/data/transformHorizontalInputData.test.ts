@@ -660,3 +660,23 @@ describe("empty tick lists", () => {
     expect(plotBottom(8)).toBe(plotBottom(0));
   });
 });
+
+describe("a value that is not finite on a horizontal chart", () => {
+  it("leaves the value domain to the finite values", () => {
+    const { xScale, y } = transformHorizontalInputData({
+      data: [
+        { category: "Alpha", value: 100 },
+        { category: "Beta", value: Number.NaN },
+        { category: "Gamma", value: 200 },
+      ],
+      xKey: "category",
+      yKeys: ["value"],
+      outputWindow: OUTPUT_WINDOW,
+      xAxis: axes.xAxis,
+      yAxes: axes.yAxes,
+    });
+
+    expect(xScale.domain()).toEqual([0, 200]);
+    expect(y.value.o[1]).toBeNull();
+  });
+});

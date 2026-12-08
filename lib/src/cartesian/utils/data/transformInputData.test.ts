@@ -1161,3 +1161,41 @@ describe("secondary y axis with extreme data", () => {
     }
   });
 });
+
+// A y value that is not a finite number is a gap; it does not change the
+// domain the other values get.
+describe("a y value that is not finite", () => {
+  const transformY = (ys: number[]) =>
+    transformInputData({
+      data: ys.map((y, x) => ({ x, y, z: 0 })),
+      xKey: "x",
+      yKeys: ["y"],
+      outputWindow: OUTPUT_WINDOW,
+      xAxis: axes.xAxis,
+      yAxes: [{ ...axes.yAxes[0], yKeys: ["y"] }],
+    });
+
+  it.each([Number.NaN, Infinity, -Infinity])(
+    "leaves the domain to the finite values when one is %s",
+    (bad) => {
+      const { yAxes } = transformY([100, bad, 200]);
+      const { yScale, yData } = yAxes[0];
+      const [top = 0, bottom = 0] = yScale.domain();
+
+      expect(bottom).toBeLessThanOrEqual(100);
+      expect(top).toBeGreaterThanOrEqual(200);
+      const [o0, o1, o2] = yData.y!.o;
+      expect(o1).toBeNull();
+      for (const o of [o0, o2]) {
+        expect(o).toBeGreaterThanOrEqual(OUTPUT_WINDOW.yMin);
+        expect(o).toBeLessThanOrEqual(OUTPUT_WINDOW.yMax);
+      }
+    },
+  );
+
+  it("gives a series with no finite value the empty-data domain", () => {
+    const { yAxes } = transformY([Number.NaN, Infinity]);
+
+    expect(yAxes[0].yScale.domain()).toEqual([1, -1]);
+  });
+});

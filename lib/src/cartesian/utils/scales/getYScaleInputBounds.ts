@@ -1,5 +1,9 @@
 import type { YAxisDomain } from "../../../types";
 
+// A value that is not finite is a gap; only finite values set the extent.
+const isFiniteNumber = (value: unknown): value is number =>
+  typeof value === "number" && Number.isFinite(value);
+
 export const getYScaleInputBounds = ({
   data,
   yKeys,
@@ -19,7 +23,7 @@ export const getYScaleInputBounds = ({
       ...yKeys.map((key) => {
         return data.reduce((min, curr) => {
           const value = curr[key];
-          return typeof value === "number" ? Math.min(min, value) : min;
+          return isFiniteNumber(value) ? Math.min(min, value) : min;
         }, Infinity);
       }),
     );
@@ -30,7 +34,7 @@ export const getYScaleInputBounds = ({
       ...yKeys.map((key) => {
         return data.reduce((max, curr) => {
           const value = curr[key];
-          return typeof value === "number" ? Math.max(max, value) : max;
+          return isFiniteNumber(value) ? Math.max(max, value) : max;
         }, -Infinity);
       }),
     );
