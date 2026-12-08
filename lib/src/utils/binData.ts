@@ -68,7 +68,7 @@ export function binData(
   const bins: HistogramBin[] = [];
   let x0 = lo;
   for (const x1 of [...thresholds, hi]) {
-    bins.push({ x0, x1, x: (x0 + x1) / 2, count: 0, values: [] });
+    bins.push({ x0, x1, x: getMidpoint(x0, x1), count: 0, values: [] });
     x0 = x1;
   }
   for (const value of inDomain) {
@@ -79,6 +79,15 @@ export function binData(
   }
   return bins;
 }
+
+/**
+ * The middle of finite `a` and `b`. Their sum overflows only when both are
+ * large and share a sign; their difference is then finite.
+ */
+const getMidpoint = (a: number, b: number) => {
+  const middle = (a + b) / 2;
+  return Number.isFinite(middle) ? middle : a + (b - a) / 2;
+};
 
 /** The extent in one pass: spreading a large array into `Math.min` overflows the stack. */
 const getExtent = (values: readonly number[]): [number, number] => {

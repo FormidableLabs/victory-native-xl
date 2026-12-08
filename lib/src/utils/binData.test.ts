@@ -249,3 +249,35 @@ describe("binData properties", () => {
     );
   });
 });
+
+describe("binData centres", () => {
+  const expectCentresInside = (bins: HistogramBin[]) => {
+    expect(bins.length).toBeGreaterThan(0);
+    for (const bin of bins) {
+      expect(Number.isFinite(bin.x)).toBe(true);
+      expect(bin.x).toBeGreaterThanOrEqual(Math.min(bin.x0, bin.x1));
+      expect(bin.x).toBeLessThanOrEqual(Math.max(bin.x0, bin.x1));
+    }
+  };
+
+  it("are finite for a single large value (a bin with equal edges)", () => {
+    const bins = binData([1e308]);
+    expectCentresInside(bins);
+    expect(bins[0]!.x).toBe(1e308);
+  });
+
+  it("are finite for large edges of the same sign", () => {
+    expectCentresInside(
+      binData([1.2e308, 1.6e308], { domain: [1e308, 1.7e308], thresholds: 1 }),
+    );
+    expectCentresInside(
+      binData([-1.2e308], { domain: [-1.7e308, -1e308], thresholds: 1 }),
+    );
+  });
+
+  it("are finite for large edges of opposite signs", () => {
+    expectCentresInside(
+      binData([0], { domain: [-1.7e308, 1.7e308], thresholds: [] }),
+    );
+  });
+});
