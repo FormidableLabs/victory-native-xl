@@ -20,6 +20,7 @@ import {
   type PressModel,
   type PressPoint,
 } from "../../../shared/press/reduceChartPress";
+import { writePressSelectedIndex } from "../../../shared/press/pressStates";
 import { resetChartPressState } from "./resetChartPressState";
 
 /**
@@ -106,6 +107,7 @@ export const applyPressOutputs = <Init extends ChartPressStateInit>(
 
     const selected = model.outSelected[i];
     if (state.isSelected && selected !== undefined && selected !== -1) {
+      writePressSelectedIndex(state, selected === 1 ? model.selected[i] : null);
       const isSelected = selected === 1;
       if (state.isSelected.value !== isSelected) {
         state.isSelected.value = isSelected;
@@ -130,6 +132,7 @@ export const applyPressSelections = <Init extends ChartPressStateInit>(
     const state = states[i];
     if (!state) continue;
     const selection = model.selected[i];
+    writePressSelectedIndex(state, selection);
     if (isPressSelectionResolved(selection)) {
       if (state.isActive.value) state.isActive.value = false;
       applyChartPressIndex(state, selection.index, selection.hit, ctx);

@@ -8,6 +8,7 @@ import {
 } from "./stubs/react-native-reanimated";
 import {
   __lastPanGesture,
+  __lastPanGestureWith,
   __recordPanGestures,
 } from "./stubs/react-native-gesture-handler";
 import { createChartPressState } from "../../src/cartesian/utils/press/chartPressStateInit";
@@ -657,5 +658,90 @@ describe("press vs pinch through the press gesture", () => {
     touchesDown([{ id: 2, x: 200, y: 100 }], m);
     expect(m.fail).not.toHaveBeenCalled();
     await chart.unmount();
+  });
+});
+
+// While a finger drives the state, `matchedIndex` is the preview; the
+// selection still reaches onSelectionChange.
+describe("onSelectionChange while a press is active", () => {
+  beforeEach(() => __recordPanGestures(true));
+  afterEach(() => __recordPanGestures(false));
+
+  const mountPressed = async () => {
+    const changes: (number | null)[] = [];
+    const chartRef: SelectionRef = createRef();
+    const scales: Scale[] = [];
+    let press: { state: SelectionState; isSelected: boolean } | undefined;
+    const element = React.createElement(HookSelectionChart, {
+      rows: SELECTION_ROWS,
+      chartRef,
+      onSelectionChange: (index: number | null) => {
+        changes.push(index);
+      },
+      onState: (next: { state: SelectionState; isSelected: boolean }) => {
+        press = next;
+      },
+      onScaleChange: (xScale: Scale) => {
+        scales.push(xScale);
+      },
+    });
+    const chart = await mountHeadless(element);
+    __flushReactions();
+    const gesture = __lastPanGestureWith("onTouchesDown");
+    if (!gesture) throw new Error("no press Pan gesture was built");
+    const pan = gestureCallbacks(gesture);
+    const x = (index: number) => scales[scales.length - 1]!(index);
+    pan.onTouchesDown({ changedTouches: [{ id: 1, x: x(3), y: 100 }] });
+    pan.onStart();
+    __flushReactions();
+    return {
+      changes,
+      state: () => press!.state,
+      actions: () => chartRef.current!.actions,
+      move: (index: number) => {
+        pan.onTouchesMove({ changedTouches: [{ id: 1, x: x(index), y: 100 }] });
+        __flushReactions();
+      },
+      release: () => {
+        pan.onTouchesUp({ changedTouches: [{ id: 1 }] });
+        pan.onEnd();
+        pan.onFinalize({}, true);
+        __flushReactions();
+      },
+      unmount: () => chart.unmount(),
+    };
+  };
+
+  it("reports a selection and its clearing made during the press", async () => {
+    const pressed = await mountPressed();
+    expect(snapshot(pressed.state())).toMatchObject({
+      isActive: true,
+      matchedIndex: 3,
+    });
+    pressed.actions().select(pressed.state(), 1);
+    __flushReactions();
+    pressed.actions().clearSelection(pressed.state());
+    __flushReactions();
+    expect(pressed.changes).toEqual([1, null]);
+    await pressed.unmount();
+  });
+
+  it("reports each new selection during the press, and no preview", async () => {
+    const pressed = await mountPressed();
+    pressed.actions().select(pressed.state(), 1);
+    __flushReactions();
+    pressed.move(4);
+    pressed.actions().select(pressed.state(), 2);
+    __flushReactions();
+    pressed.move(0);
+    expect(snapshot(pressed.state()).matchedIndex).toBe(0);
+    pressed.release();
+    expect(snapshot(pressed.state())).toMatchObject({
+      isActive: false,
+      isSelected: true,
+      matchedIndex: 2,
+    });
+    expect(pressed.changes).toEqual([1, 2]);
+    await pressed.unmount();
   });
 });

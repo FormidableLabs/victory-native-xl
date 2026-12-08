@@ -1,5 +1,8 @@
 import type { SharedValue } from "react-native-reanimated";
-import { getInitialSelection } from "../../shared/press/pressStates";
+import {
+  createPressSelectedIndex,
+  getInitialSelection,
+} from "../../shared/press/pressStates";
 
 export type PolarPressState = {
   /** A finger (or the hover pointer) drives the state. */
@@ -36,6 +39,7 @@ export const createPolarPressState = (
     angle: makeValue(0),
     radius: makeValue(0),
     centroid: { x: makeValue(0), y: makeValue(0) },
+    ...createPressSelectedIndex(makeValue, selected),
   };
 };
 

@@ -6,7 +6,11 @@ import {
   useSharedValue,
 } from "react-native-reanimated";
 import { useFunctionRef } from "../../hooks/useFunctionRef";
-import { getInitialSelection } from "./pressStates";
+import {
+  getInitialSelection,
+  getPressSelectedIndex,
+  type PressSelectedIndexHolder,
+} from "./pressStates";
 
 export type ChartPressStateOptions = {
   /**
@@ -46,11 +50,11 @@ export const useInitialSelectionWarning = (
 
 /**
  * `isSelected` for render, and `onSelectionChange`: one reaction on the state's
- * selection, reporting its index or `null` once per change. While a finger or
- * hover drives a selected state, `matchedIndex` is a preview, not the
- * selection, so nothing is reported until the state shows its selection again
- * (or the selection changes on release). The selection the state was created
- * with is not a change. The callback is held in a ref: callers pass inline
+ * selection, reporting its index or `null` once per change, also while a
+ * finger or hover drives the state and `matchedIndex` is a preview. A state
+ * built without the hooks carries no selected index; for it nothing is
+ * reported while it is driven. The selection the state was created with is
+ * not a change. The callback is held in a ref: callers pass inline
  * functions.
  */
 export const usePressSelection = (
@@ -58,7 +62,7 @@ export const usePressSelection = (
     isActive: SharedValue<boolean>;
     isSelected: SharedValue<boolean>;
     matchedIndex: SharedValue<number>;
-  },
+  } & PressSelectedIndexHolder,
   initialSelection: number | null,
   onSelectionChange: ((index: number | null) => void) | undefined,
 ) => {
@@ -72,18 +76,23 @@ export const usePressSelection = (
   );
   const reported = useSharedValue<number | null>(initialSelection);
 
+  // The hooks' states carry the selected index apart from the preview.
+  const selectedIndex = getPressSelectedIndex(value);
+
   useAnimatedReaction(
     () => ({
       active: value.isActive.value,
       selected: value.isSelected.value,
       index: value.matchedIndex.value,
+      selectedIndex: selectedIndex ? selectedIndex.value : null,
     }),
     (current, previous) => {
       if (current.selected !== previous?.selected) {
         runOnJS(setIsSelected)(current.selected);
       }
-      if (current.selected && current.active) return;
-      const next = current.selected ? current.index : null;
+      if (!selectedIndex && current.selected && current.active) return;
+      const index = selectedIndex ? current.selectedIndex : current.index;
+      const next = current.selected ? index : null;
       if (next === reported.value) return;
       reported.value = next;
       runOnJS(report)(next);

@@ -391,6 +391,50 @@ describe("usePolarPressState options", () => {
     await chart.unmount();
   });
 
+  it("reports a selection and its clearing made while a press is active", async () => {
+    const changes: (number | null)[] = [];
+    const actionsRef = makeMutable<PolarActionsHandle | null>(null);
+    let press: ReturnType<typeof usePolarPressState> | undefined;
+    const element = React.createElement(HookSelectionPolarChart, {
+      onSelectionChange: (index: number | null) => {
+        changes.push(index);
+      },
+      actionsRef,
+      onState: (next: ReturnType<typeof usePolarPressState>) => {
+        press = next;
+      },
+    });
+    const chart = await mountHeadless(element);
+    __flushReactions();
+    down(60, 120);
+    pan().onStart();
+    __flushReactions();
+    expect(snapshot(press!.state)).toMatchObject({
+      isActive: true,
+      matchedIndex: 1,
+    });
+
+    actionsRef.value!.select(press!.state, 3);
+    __flushReactions();
+    actionsRef.value!.clearSelection(press!.state);
+    __flushReactions();
+    actionsRef.value!.select(press!.state, 2);
+    __flushReactions();
+    pan().onTouchesMove({
+      changedTouches: [{ id: 1, ...polarPoint(20, 120) }],
+    });
+    __flushReactions();
+    up(true);
+    __flushReactions();
+    expect(snapshot(press!.state)).toMatchObject({
+      isActive: false,
+      isSelected: true,
+      matchedIndex: 2,
+    });
+    expect(changes).toEqual([3, null, 2]);
+    await chart.unmount();
+  });
+
   // A selection waiting for data stays selected with its index, so a remount
   // keeps it and data resolves it.
   it("keeps an initialSelectedIndex waiting for data across a remount", async () => {

@@ -3,7 +3,10 @@ import type {
   ChartPressState,
   ChartPressStateInit,
 } from "../../hooks/useChartPressState";
-import { getInitialSelection } from "../../../shared/press/pressStates";
+import {
+  createPressSelectedIndex,
+  getInitialSelection,
+} from "../../../shared/press/pressStates";
 import { mapRecord } from "../../../utils/mapRecord";
 
 // The hook's initial values ride along on the press state under an internal
@@ -52,6 +55,7 @@ export const createChartPressState = <Init extends ChartPressStateInit>(
     y,
     yIndex: makeValue(-1), // used for stacked bar charts
     [INIT_KEY]: { x: initialValues.x, y: { ...initialValues.y } },
+    ...createPressSelectedIndex(makeValue, selected),
   };
 
   return state;
