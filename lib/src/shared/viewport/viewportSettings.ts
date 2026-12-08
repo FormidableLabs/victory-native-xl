@@ -49,7 +49,7 @@ export const getSnapLattice = ({
   snap: ViewportSnapInput | undefined;
   /** Whether the pan moves this axis. */
   panned: boolean;
-  /** Whether this axis is the chart's category axis, with categorical data. */
+  /** Whether this axis is the chart's category axis and places categories by index. */
   categorical: boolean;
   /** Canvas positions of the categories (band centres in band layout). */
   categoryPositions: () => Iterable<number | null | undefined>;

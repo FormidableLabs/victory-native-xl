@@ -141,12 +141,15 @@ export const useCartesianViewport = <
     if (snapX === undefined && snapY === undefined) return null;
     const { valuePositions, categoryPositions } = dataPositions(_tData, yKeys);
     const categoryAxis = orientation === "horizontal" ? "y" : "x";
+    // A horizontal chart places its rows by index, whatever their labels;
+    // a vertical one by value when the x values are numeric.
+    const indexed = orientation === "horizontal" || !isNumericalData;
     const axis = (key: "x" | "y") =>
       getSnapLattice({
         axis: key,
         snap: key === "x" ? snapX : snapY,
         panned: panOn && (key === "x" ? panX : panY),
-        categorical: key === categoryAxis && !isNumericalData,
+        categorical: key === categoryAxis && indexed,
         categoryPositions,
         bandStep,
         scale: key === "x" ? xScale : primaryYScale,
