@@ -104,8 +104,9 @@ const hasOnlyFinitePoints = (points: DefinedPoint[]) => {
 };
 
 /**
- * The runs of consecutive points to draw: one run with every point that has a
- * y value when gaps are bridged, one run per stretch between gaps otherwise.
+ * The runs of consecutive points to draw: one run with every point that can
+ * be placed when gaps are bridged, one run per stretch between gaps
+ * otherwise. A point without a y value or a finite x is a gap.
  */
 const getRuns = (
   points: PathPoint[],
