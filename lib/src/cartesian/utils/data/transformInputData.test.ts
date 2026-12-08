@@ -1128,3 +1128,36 @@ describe("category x label measurement", () => {
     expect(count.lines).toBeGreaterThan(before);
   });
 });
+
+// A secondary axis whose data no round step fits still draws the first
+// axis's tick heights, read through its own scale.
+describe("secondary y axis with extreme data", () => {
+  const transformExtreme = (zMin: number, zMax: number) => {
+    const baseYAxis = axes.yAxes[0]!;
+    return transformInputData({
+      data: [
+        { x: 0, y: 3, z: zMin },
+        { x: 1, y: 7, z: zMax },
+      ],
+      xKey: "x",
+      yKeys: ["y", "z"],
+      outputWindow: OUTPUT_WINDOW,
+      xAxis: axes.xAxis,
+      yAxes: [
+        { ...baseYAxis, yKeys: ["y"] },
+        { ...baseYAxis, yKeys: ["z"], axisSide: "right" },
+      ],
+    });
+  };
+
+  it.each([
+    ["whose span overflows", -1e308, 1e308],
+    ["whose step underflows", 0, 5e-324],
+  ])("finishes for data %s", (_, zMin, zMax) => {
+    const { yAxes } = transformExtreme(zMin, zMax);
+    const secondary = yAxes[1]!;
+    for (const tick of secondary.yTicksNormalized) {
+      expect(Number.isFinite(tick)).toBe(true);
+    }
+  });
+});

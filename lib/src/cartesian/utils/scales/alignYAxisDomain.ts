@@ -4,14 +4,23 @@ import { domainEnds } from "../../../utils/tuples";
 const NICE_MANTISSAS = [1, 2, 5];
 const EPSILON = 1e-9;
 
-/** Nice steps (1, 2 and 5 times a power of 10) from `min` up, ascending. */
+/**
+ * Nice steps (1, 2 and 5 times a power of 10) from `min` up, ascending. None
+ * when `min` is not a positive finite number, as when the data's span
+ * overflows or its step underflows.
+ */
 const niceStepsFrom = (min: number): number[] => {
+  if (!(min > 0) || !Number.isFinite(min)) return [];
   const exponent = Math.floor(Math.log10(min));
   const steps: number[] = [];
-  for (let e = exponent; e <= exponent + 3; e++) {
+  for (let offset = 0; offset < 4; offset++) {
     for (const mantissa of NICE_MANTISSAS) {
-      const step = Number((mantissa * 10 ** e).toPrecision(12));
-      if (step >= min * (1 - EPSILON)) steps.push(step);
+      const step = Number(
+        (mantissa * 10 ** (exponent + offset)).toPrecision(12),
+      );
+      if (Number.isFinite(step) && step >= min * (1 - EPSILON)) {
+        steps.push(step);
+      }
     }
   }
   return steps;
@@ -39,7 +48,8 @@ const getEvenStep = (ticks: readonly number[]): number | null => {
  * keeps non-negative ticks, and non-positive data non-positive ticks.
  *
  * Returns the domain in the order of `primary.scale.domain()`, or null when
- * the primary ticks are not evenly spaced or the data extent is empty.
+ * the primary ticks are not evenly spaced, the data extent is empty, or no
+ * nice step gives a finite domain.
  */
 export const getAlignedYDomain = ({
   primary,
@@ -78,7 +88,8 @@ export const getAlignedYDomain = ({
     const k = Math.min(Math.max(centred, kLow), kHigh);
     const toSecondary = (value: number) => (k + toUnits(value)) * step;
     const [d0, d1] = domainEnds(primary.scale);
-    return [toSecondary(d0), toSecondary(d1)];
+    const aligned: [number, number] = [toSecondary(d0), toSecondary(d1)];
+    if (aligned.every(Number.isFinite)) return aligned;
   }
   return null;
 };

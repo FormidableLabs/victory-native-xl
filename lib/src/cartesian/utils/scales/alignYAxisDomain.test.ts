@@ -84,4 +84,14 @@ describe("getAlignedYDomain", () => {
       getAlignedYDomain({ primary, innerRange: RANGE, dataMin: 5, dataMax: 5 }),
     ).toBeNull();
   });
+
+  it.each([
+    [-1e308, 1e308],
+    [0, 5e-324],
+    [1e307, 1.7e308],
+  ])("returns null when no nice step fits [%s, %s]", (dataMin, dataMax) => {
+    expect(
+      getAlignedYDomain({ primary, innerRange: RANGE, dataMin, dataMax }),
+    ).toBeNull();
+  });
 });
