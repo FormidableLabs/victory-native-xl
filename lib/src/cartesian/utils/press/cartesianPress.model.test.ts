@@ -571,5 +571,6 @@ describe("reduceChartPress model test", () => {
       ),
       { seed: HIT_MODE_MODEL_SEED, numRuns: 300 },
     );
-  });
+    // 300 seeded runs take about 1 s alone and over 5 s on a busy machine.
+  }, 30_000);
 });
