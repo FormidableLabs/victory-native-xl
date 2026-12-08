@@ -1,5 +1,4 @@
 import { getXAxisLabelPosition } from "./getXAxisLabelPosition";
-import { getCategoryStrideIndexes } from "./plotWindow";
 
 /** The space between two labels, in pixels. */
 export const CATEGORY_LABEL_GAP = 4;
@@ -23,13 +22,14 @@ export const getLabelFootprint = (
 
 /**
  * The smallest stride N for which the category labels at the multiples of
- * N in `indexes` fit the plot without overlapping. The labels are placed
- * as the x axis places them: `labelWidth` wide (unrotated), centred on
- * `position(index)` and kept inside `plot`, then turned about that centre.
- * Each one needs `footprint` of room and `CATEGORY_LABEL_GAP` before the
- * next. The stride counts from category 0, not from the first index, so a
- * window of `indexes` that moves keeps the same categories labelled. At
- * most `indexes.length`, so at least one label stays.
+ * N in `indexes` (consecutive category indexes, in order) fit the plot
+ * without overlapping. The labels are placed as the x axis places them:
+ * `labelWidth` wide (unrotated), centred on `position(index)` and kept
+ * inside `plot`, then turned about that centre. Each one needs `footprint`
+ * of room and `CATEGORY_LABEL_GAP` before the next. The stride counts from
+ * category 0, not from the first index, so a window of `indexes` that
+ * moves keeps the same categories labelled. At most `indexes.length`, so at
+ * least one label stays.
  */
 export const getFittedCategoryStride = ({
   indexes,
@@ -44,10 +44,14 @@ export const getFittedCategoryStride = ({
   labelWidth: number;
   footprint: number;
 }): number => {
-  if (indexes.length <= 1 || !(footprint > 0)) return 1;
+  const count = indexes.length;
+  const first = indexes[0];
+  const last = indexes[count - 1];
+  if (count <= 1 || first === undefined || last === undefined) return 1;
+  if (!(footprint > 0)) return 1;
   const left = Math.min(...plot);
   const right = Math.max(...plot);
-  const need = footprint + CATEGORY_LABEL_GAP;
+  const need = footprint + CATEGORY_LABEL_GAP - 1e-6;
   const centre = (index: number) =>
     getXAxisLabelPosition({
       tickPosition: position(index),
@@ -55,21 +59,21 @@ export const getFittedCategoryStride = ({
       chartBounds: { left, right },
     }).labelCenterX;
   const fits = (stride: number) => {
-    const ticks = getCategoryStrideIndexes(indexes, stride);
-    for (let i = 1; i < ticks.length; i++) {
-      const previous = ticks[i - 1];
-      const tick = ticks[i];
-      if (previous === undefined || tick === undefined) continue;
-      if (centre(tick) - centre(previous) < need - 1e-6) {
-        return false;
-      }
+    // Only the labelled categories, stopping at the first pair too close:
+    // a plot with no width yet fails every stride at its first pair.
+    const from = Math.ceil(first / stride) * stride;
+    let previous = from <= last ? centre(from) : 0;
+    for (let tick = from + stride; tick <= last; tick += stride) {
+      const next = centre(tick);
+      if (next - previous < need) return false;
+      previous = next;
     }
     return true;
   };
-  for (let stride = 1; stride < indexes.length; stride++) {
+  for (let stride = 1; stride < count; stride++) {
     if (fits(stride)) return stride;
   }
-  return indexes.length;
+  return count;
 };
 
 /**

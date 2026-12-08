@@ -102,6 +102,111 @@ describe("getFittedCategoryStride", () => {
     expectGap(centres(ticks, at, 60, [0, 300]), footprint + CATEGORY_LABEL_GAP);
   });
 
+  /** The stride search from before it skipped strides: every stride in turn. */
+  const everyStride = ({
+    indexes: list,
+    position: at,
+    plot: [from, to],
+    labelWidth,
+    footprint,
+  }: Parameters<typeof getFittedCategoryStride>[0]) => {
+    if (list.length <= 1 || !(footprint > 0)) return 1;
+    const placed = (index: number) =>
+      getXAxisLabelPosition({
+        tickPosition: at(index),
+        labelWidth,
+        chartBounds: { left: Math.min(from, to), right: Math.max(from, to) },
+      }).labelCenterX;
+    for (let stride = 1; stride < list.length; stride++) {
+      const ticks = getCategoryStrideIndexes(list, stride);
+      const fits = ticks.every(
+        (tick, i) =>
+          i === 0 ||
+          placed(tick) - placed(ticks[i - 1]!) >=
+            footprint + CATEGORY_LABEL_GAP - 1e-6,
+      );
+      if (fits) return stride;
+    }
+    return list.length;
+  };
+
+  /**
+   * `count` category indexes and a position for them, both counting how
+   * often the search reads them.
+   */
+  const counted = (count: number, at: (index: number) => number) => {
+    const work = { reads: 0 };
+    const list = new Proxy(indexes(count), {
+      get(target, key, receiver) {
+        if (typeof key === "string" && /^\d+$/.test(key)) work.reads++;
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    const position = (index: number) => {
+      work.reads++;
+      return at(index);
+    };
+    return { list, position, work };
+  };
+
+  it("does linear work when the plot has no width yet", () => {
+    // Before layout every label sits at the same place: one label stays.
+    const { list, position: at, work } = counted(2000, () => 0);
+    const fit = {
+      indexes: list,
+      position: at,
+      plot: [0, 0] as const,
+      labelWidth: 30,
+      footprint: 30,
+    };
+    expect(getFittedCategoryStride(fit)).toBe(2000);
+    expect(work.reads).toBeLessThan(4 * 2000);
+  });
+
+  it("does linear work on a long axis in a narrow plot", () => {
+    const {
+      list,
+      position: at,
+      work,
+    } = counted(2000, (index) => (index * 100) / 1999);
+    const fit = {
+      indexes: list,
+      position: at,
+      plot: [0, 100] as const,
+      labelWidth: 20,
+      footprint: 20,
+    };
+    const stride = getFittedCategoryStride(fit);
+    expect(work.reads).toBeLessThan(4 * 2000);
+    expect(stride).toBe(everyStride({ ...fit, indexes: indexes(2000) }));
+    expect(getCategoryStrideIndexes(indexes(2000), stride).length).toBe(3);
+  });
+
+  it("finds the stride that trying every stride finds", () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 2, max: 60 }),
+        fc.integer({ min: 0, max: 40 }),
+        fc.double({ min: 0, max: 400, noNaN: true }),
+        fc.double({ min: -20, max: 20, noNaN: true }),
+        fc.double({ min: 1, max: 80, noNaN: true }),
+        fc.double({ min: 0.5, max: 1.5, noNaN: true }),
+        (count, from, width, inset, labelWidth, turn) => {
+          const window = indexes(count, from);
+          const span = Math.max(1, from + count - 1);
+          const fit = {
+            indexes: window,
+            position: (index: number) => inset + (index * width) / span,
+            plot: [0, width] as const,
+            labelWidth,
+            footprint: labelWidth * turn,
+          };
+          expect(getFittedCategoryStride(fit)).toBe(everyStride(fit));
+        },
+      ),
+    );
+  });
+
   it("keeps one label in the window when one does not leave room for two", () => {
     const window = indexes(5, 3);
     const stride = getFittedCategoryStride({

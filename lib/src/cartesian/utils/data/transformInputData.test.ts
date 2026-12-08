@@ -1116,6 +1116,20 @@ describe("category x label measurement", () => {
     expect(second.count.lines).toBeGreaterThan(364);
   });
 
+  it("keeps one label on a long category axis before the chart has a width", () => {
+    const labels = Array.from({ length: 10_000 }, (_, i) => `C${i}`);
+    const { xTicksNormalized } = transformInputData({
+      data: labels.map((x, i) => ({ x, y: (i % 7) + 1 })),
+      xKey: "x",
+      yKeys: ["y"],
+      outputWindow: { xMin: 0, xMax: 0, yMin: 0, yMax: 0 },
+      xAxis: { ...axes.xAxis, font },
+      yAxes: mapNonEmpty(axes.yAxes, (axis) => ({ ...axis, yKeys: ["y"] })),
+      fitXTickCount: true,
+    });
+    expect(xTicksNormalized).toEqual([0]);
+  });
+
   it("measures a label again once streaming adds more than the cache keeps", () => {
     const { font: xFont, count } = countingFont();
     const streamed = Array.from(
