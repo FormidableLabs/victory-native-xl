@@ -4,7 +4,10 @@
 import { Platform } from "react-native";
 import { Skia, type SkPath, type SkPathBuilder } from "react-native-skia";
 import type { MaybeNumber } from "../../../types";
-import { cleanPointsArray } from "../../../utils/cleanPointsArray";
+import {
+  cleanPointsArray,
+  isPlaceablePoint,
+} from "../../../utils/cleanPointsArray";
 import { groupPointsArray } from "../../../utils/groupPointsArray";
 import {
   AREA_BOTTOM,
@@ -246,6 +249,39 @@ export const buildAreaPath = (
       baseline[j] = y0;
     }
     addAreaToPathBuilder(builder, run, baseline, curveType);
+  }
+  return builder.detach();
+};
+
+/**
+ * Builds the path of the band between `upper` and `lower`, paired by index.
+ * Each run of pairs whose two points can be placed is filled between its own
+ * two edges; the lower edge is drawn at the upper points' x. A pair with a
+ * missing end is a gap, bridged on both edges when `connectMissingData` is
+ * set.
+ */
+export const buildAreaRangePath = (
+  upper: PathPoint[],
+  lower: PathPoint[],
+  options: AreaPathOptions = {},
+): SkPath => {
+  "worklet";
+  const { curveType = "linear", connectMissingData = false } = options;
+  const builder = Skia.PathBuilder.Make();
+  const count = Math.min(upper.length, lower.length);
+  let points: DefinedPoint[] = [];
+  let baseline: number[] = [];
+  for (let i = 0; i <= count; i++) {
+    const top = i < count ? upper[i] : undefined;
+    const bottom = i < count ? lower[i] : undefined;
+    if (top && bottom && isPlaceablePoint(top) && isPlaceablePoint(bottom)) {
+      points.push(top);
+      baseline.push(bottom.y);
+    } else if (i === count || !connectMissingData) {
+      addAreaToPathBuilder(builder, points, baseline, curveType);
+      points = [];
+      baseline = [];
+    }
   }
   return builder.detach();
 };

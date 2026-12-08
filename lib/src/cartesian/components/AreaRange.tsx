@@ -4,7 +4,8 @@ import type {
   MaybeNumber,
   PointsArray,
 } from "../../types";
-import { type AreaPathOptions, useAreaPath } from "../hooks/useAreaPath";
+import { type AreaPathOptions } from "../hooks/useAreaPath";
+import { buildAreaRangePath } from "../utils/marks/chartPaths";
 import { MarkPath } from "./MarkPath";
 import { type PathAnimationConfig } from "../../shared/animation/useAnimatedPath";
 
@@ -42,33 +43,13 @@ export function AreaRange({
   connectMissingData,
   ...ops
 }: React.PropsWithChildren<AreaRangeProps>) {
-  const areaRangePoints = React.useMemo(() => {
-    if (points) {
-      // Create upper bound points going forward
-      const upperPoints = points.map((point) => ({
-        ...point,
-        y: point.y,
-      }));
-
-      // Create lower bound points going backward
-      const lowerPoints = [...points].reverse().map((point) => ({
-        ...point,
-        y: point.y0,
-      }));
-
-      // Combine into single array that traces a complete path
-      return [...upperPoints, ...lowerPoints];
-    }
-
-    const reverseLowerPoints = [...lowerPoints].reverse();
-
-    return [...upperPoints, ...reverseLowerPoints];
-  }, [lowerPoints, points, upperPoints]);
-
-  const { path } = useAreaPath(areaRangePoints, 0, {
-    curveType,
-    connectMissingData,
-  });
+  const path = React.useMemo(() => {
+    const upper = points ?? upperPoints;
+    const lower = points
+      ? points.map((point) => ({ ...point, y: point.y0 }))
+      : lowerPoints;
+    return buildAreaRangePath(upper, lower, { curveType, connectMissingData });
+  }, [connectMissingData, curveType, lowerPoints, points, upperPoints]);
 
   return <MarkPath path={path} style="fill" {...ops} animate={animate} />;
 }
