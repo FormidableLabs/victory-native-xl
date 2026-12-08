@@ -28,8 +28,9 @@ export const SNAP_LATTICE_CAP = 10_000;
  * (point layout); a number gives `domainStart + j * step` in data units for
  * every `j` inside the pan bounds, or inside the data extent and the plot
  * when the axis is unbounded. Snapping needs the pan on that axis, and
- * `"category"` a categorical axis; otherwise, or over SNAP_LATTICE_CAP
- * entries, the lattice is null with a warning. Runs on the JS thread.
+ * `"category"` a categorical axis; otherwise, over SNAP_LATTICE_CAP
+ * entries, or with a step index of 2 ** 53 or more, the lattice is null
+ * with a warning. Runs on the JS thread.
  */
 export const getSnapLattice = ({
   axis,
@@ -119,14 +120,22 @@ export const getSnapLattice = ({
     // A scale's invert at the plot's edge can land a hair inside it.
     const first = Math.ceil((Math.min(v0, v1) - domainStart) / snap - 1e-9);
     const last = Math.floor((Math.max(v0, v1) - domainStart) / snap + 1e-9);
-    if (last - first + 1 > SNAP_LATTICE_CAP) {
+    // Past 2 ** 53 a step's index no longer counts up by one.
+    if (!Number.isSafeInteger(first) || !Number.isSafeInteger(last)) {
+      return {
+        lattice: null,
+        warning: `snap.${axis} is too small a step (${snap}) this far from the domain start; snapping is off on ${axis}. Use a larger step.`,
+      };
+    }
+    const count = last - first + 1;
+    if (count > SNAP_LATTICE_CAP) {
       return {
         lattice: null,
         warning: `snap.${axis} gives more than ${SNAP_LATTICE_CAP} snap points (step ${snap}); snapping is off on ${axis}.`,
       };
     }
-    for (let j = first; j <= last; j++) {
-      const fraction = toFraction(scale(domainStart + j * snap));
+    for (let k = 0; k < count; k++) {
+      const fraction = toFraction(scale(domainStart + (first + k) * snap));
       if (Number.isFinite(fraction)) fractions.push(fraction);
     }
   }

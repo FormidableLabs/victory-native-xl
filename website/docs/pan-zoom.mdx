@@ -561,7 +561,9 @@ are off by default:
   range. Snapping never changes the zoom, and a bound
   wins over it, so a view pushed against a bound stays there. It needs the
   pan on that axis, and turns off (with a warning in development) when an
-  axis would have more than 10,000 snap points.
+  axis would have more than 10,000 snap points, or when the step is too
+  small to count from the domain start exactly (2<sup>53</sup> or more
+  steps away).
 
 When a gesture ends past a bound with the rubber band, the spring-back runs
 first and there is no glide or snap. Otherwise momentum runs, then the snap.

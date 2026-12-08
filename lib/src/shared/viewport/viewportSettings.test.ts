@@ -173,6 +173,67 @@ describe("getSnapLattice", () => {
   });
 });
 
+describe("getSnapLattice far from the domain start", () => {
+  /**
+   * A linear x scale over the domain 0..2 ** 54 that shows `units` data
+   * units from `origin` across a 400 px plot from x = 50. It throws once it
+   * has placed more points than any lattice can have.
+   */
+  const farScale = (origin: number, units: number) => {
+    let calls = 0;
+    const place = (value: number) => {
+      calls++;
+      if (calls > 2 * SNAP_LATTICE_CAP) throw new Error("the lattice runs on");
+      return 50 + ((value - origin) / units) * 400;
+    };
+    return Object.assign(place, {
+      domain: () => [0, 2 ** 54],
+      invert: (position: number) => origin + ((position - 50) / 400) * units,
+    });
+  };
+  const base = {
+    axis: "x" as const,
+    panned: true,
+    categorical: false,
+    categoryPositions: () => [],
+    bandStep: undefined,
+    positions: () => [50, 450],
+    bounds: [0, 1] as [number, number],
+    start: 50,
+    size: 400,
+  };
+
+  it("snaps a narrow window far from the domain start", () => {
+    const { lattice } = getSnapLattice({
+      ...base,
+      snap: 1,
+      scale: farScale(1e6, 8),
+    });
+    expect(lattice).toHaveLength(9);
+    lattice!.forEach((value, i) => expect(value).toBeCloseTo(i / 8, 12));
+  });
+
+  it("is off, with a warning, where the step's index is too large to count", () => {
+    const { lattice, warning } = getSnapLattice({
+      ...base,
+      snap: 1,
+      scale: farScale(2 ** 53, 8),
+    });
+    expect(lattice).toBeNull();
+    expect(warning).toEqual(expect.any(String));
+  });
+
+  it("is off, with a warning, where the step's index overflows", () => {
+    const { lattice, warning } = getSnapLattice({
+      ...base,
+      snap: 1e-300,
+      scale: farScale(1e10, 8),
+    });
+    expect(lattice).toBeNull();
+    expect(warning).toEqual(expect.any(String));
+  });
+});
+
 describe("sameViewportSettings", () => {
   it("compares by value, lattices included", () => {
     const a = getViewportSettings({ momentum: true }).settings;
