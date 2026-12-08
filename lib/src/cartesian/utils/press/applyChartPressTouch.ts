@@ -86,6 +86,7 @@ export const getChartPressIndexAt = (
   return getClosestDatumIndex({
     orientation: ctx.orientation,
     categoryPositions: ctx.categoryPositions,
+    categoryOrder: ctx.categoryOrder,
     touchX: x,
     touchY: y,
   });

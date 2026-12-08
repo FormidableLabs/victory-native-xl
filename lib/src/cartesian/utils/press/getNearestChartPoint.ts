@@ -34,6 +34,58 @@ const searchCategory = (
 };
 
 /**
+ * The index of the finite category nearest `touch`, or null when none is
+ * finite. A touch halfway between two categories goes to the later datum,
+ * and a repeated position to the first datum there. With the order known
+ * (`ascending` or `descending`, as `getPositionOrder` gives it) the search
+ * is a binary search; otherwise it scans every category.
+ */
+export const findClosestCategory = (
+  positions: readonly number[],
+  order: PositionOrder | undefined,
+  touch: number,
+): number | null => {
+  "worklet";
+  const n = positions.length;
+  if (order === "ascending" || order === "descending") {
+    const ascending = order === "ascending";
+    // The first finite category at or past `value`.
+    const firstAt = (value: number) => {
+      let index = searchCategory(positions, ascending, value);
+      while (index < n && !isFiniteNumber(positions[index])) index++;
+      return index;
+    };
+    const next = firstAt(touch);
+    let previous = next - 1;
+    while (previous >= 0 && !isFiniteNumber(positions[previous])) previous--;
+    const after = positions[next];
+    const before = positions[previous];
+    if (before === undefined) return after === undefined ? null : next;
+    if (
+      after === undefined ||
+      Math.abs(touch - before) < Math.abs(after - touch)
+    ) {
+      return firstAt(before);
+    }
+    return next;
+  }
+  let index: number | null = null;
+  let best = Infinity;
+  for (let d = 0; d < n; d++) {
+    const category = positions[d];
+    if (!isFiniteNumber(category)) continue;
+    const distance = Math.abs(touch - category);
+    const tie =
+      distance === best && index !== null && category !== positions[index];
+    if (distance < best || tie) {
+      best = distance;
+      index = d;
+    }
+  }
+  return index;
+};
+
+/**
  * The datum of the drawn point nearest a canvas point, in screen px: every
  * key's point at every datum whose
  * category and value positions are finite, measured with the zoom scale

@@ -157,6 +157,7 @@ const getShapeTapOptions = (
     fixed: options.fixedGeometry === true,
     maxDistance: options.tap.maxDistance,
     categoryPositions: ctx.categoryPositions,
+    categoryOrder: ctx.categoryOrder,
     dataOrder: ctx.dataOrder,
   };
 };
@@ -198,6 +199,7 @@ export const getChartTapHit = (
   const index = getClosestDatumIndex({
     orientation: ctx.orientation,
     categoryPositions: ctx.categoryPositions,
+    categoryOrder: ctx.categoryOrder,
     touchX: point.x,
     touchY: point.y,
   });

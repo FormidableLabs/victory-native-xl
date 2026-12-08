@@ -1,6 +1,7 @@
 import type { Matrix4 } from "react-native-skia";
 import type { CartesianChartOrientation, ChartTapTarget } from "../../../types";
-import { findClosestPoint } from "../../../utils/findClosestPoint";
+import type { PositionOrder } from "../data/getPositionOrder";
+import { findClosestCategory } from "./getNearestChartPoint";
 import { getTransformComponents } from "../../../utils/transform";
 import { type DataOrder, toSortedPosition } from "../data/dataOrder";
 
@@ -29,6 +30,8 @@ export type ChartShapeTapOptions = {
   maxDistance: number;
   /** Canvas positions of the category axis (`tData.ox`). */
   categoryPositions: readonly number[];
+  /** Whether those positions are sorted (`tData.categoryOrder`). */
+  categoryOrder?: PositionOrder;
   /** Maps a shape's `datum` to its sorted position. */
   dataOrder?: DataOrder;
 };
@@ -153,7 +156,11 @@ export const getChartShapeTapHit = (
       position !== undefined &&
       options.categoryPositions[position] === shape.anchor
         ? position
-        : findClosestPoint(options.categoryPositions, shape.anchor);
+        : findClosestCategory(
+            options.categoryPositions,
+            options.categoryOrder,
+            shape.anchor,
+          );
     if (datum === null) continue;
     if (
       distance === bestDistance &&

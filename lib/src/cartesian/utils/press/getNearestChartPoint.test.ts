@@ -88,6 +88,7 @@ describe("getNearestChartPoint", () => {
     expect(functions).toEqual([
       "isFiniteNumber",
       "searchCategory",
+      "findClosestCategory",
       "getNearestChartPoint",
     ]);
     for (const name of functions) {

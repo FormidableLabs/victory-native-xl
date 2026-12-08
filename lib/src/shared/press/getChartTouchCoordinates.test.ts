@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
-import { findClosestPoint } from "../../utils/findClosestPoint";
 import { identity4, setScale, setTranslate } from "../../utils/transform";
 import { getChartTouchCoordinates } from "./getChartTouchCoordinates";
 
@@ -68,23 +67,21 @@ describe("getChartTouchCoordinates", () => {
   });
 
   it("finds the intended data point when the chart is nested in an offset container", () => {
-    const points = [20, 60, 100, 140];
+    // The handler-relative x, not the screen x, is the plot's x.
     const touchPoint = getChartTouchCoordinates({
       touch: { x: 60, y: 40, absoluteX: 260, absoluteY: 320 },
     });
 
-    expect(findClosestPoint(points, touchPoint.x)).toBe(1);
-    expect(findClosestPoint(points, 260)).not.toBe(1);
+    expect(touchPoint).toEqual({ x: 60, y: 40 });
   });
 
   it("finds the intended data point when the transformed handler is zoomed", () => {
-    const points = [20, 60, 100, 140];
+    // The handler-relative x, not the screen x, is the plot's x.
     const touchPoint = getChartTouchCoordinates({
       touch: { x: 60, y: 40, absoluteX: 120, absoluteY: 160 },
     });
 
-    expect(findClosestPoint(points, touchPoint.x)).toBe(1);
-    expect(findClosestPoint(points, 120)).not.toBe(1);
+    expect(touchPoint).toEqual({ x: 60, y: 40 });
   });
 
   it("does not return NaN for invalid touch coordinates", () => {
