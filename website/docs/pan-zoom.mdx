@@ -302,10 +302,13 @@ How follow mode behaves:
   in pixels, so unless both the padding and the plot width match, a chart
   maps the shared view to other x values, and its view drifts away from
   its newest data over time.
-- Follow mode works on a vertical chart with a numeric or date x, on a
-  linear, `"time"` or `"utc"` x scale. On other charts the state works as a
-  plain transform state. A `follow` field on a state that you build yourself
-  is ignored.
+- Follow mode works on a vertical chart whose x axis places values by
+  number: a numeric x on a linear x scale, or a date or numeric x on a
+  `"time"` or `"utc"` x scale. Dates without a time scale, and numbers
+  stored as strings, are categories, so a chart with them ignores follow
+  mode and prints a development warning. On such charts the state works as
+  a plain transform state. A `follow` field on a state that you build
+  yourself is ignored.
 - The x scale never moves, so x in pixels grows with the data. After about
   10,000 spans (about 28 hours with a 10-second span), Skia's 32-bit floats
   can make the line wobble by part of a pixel. To start a new x range,

@@ -64,7 +64,8 @@ export const isChartFollowInternal = (
  * chart never jumps when a sample arrives. A pan or a pinch pauses follow
  * mode. `resume` eases back to the live edge at the current zoom;
  * `resetViewport` goes back there at the width of `span`. Works on a
- * vertical chart with a numeric or date x on a linear, time or utc scale.
+ * vertical chart with a numeric x on a linear scale, or a date or numeric x
+ * on a time or utc scale; other charts ignore it.
  *
  * Pass `state` to the chart's `transformState`. `isFollowing` is React
  * state, for a "Back to live" button; it changes only when follow mode

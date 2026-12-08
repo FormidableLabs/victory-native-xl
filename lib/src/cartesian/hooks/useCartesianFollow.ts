@@ -1,9 +1,16 @@
 import * as React from "react";
-import type { ViewportInput } from "../../types";
+import type {
+  AxisScaleType,
+  ChartScaleFactory,
+  ViewportInput,
+  XAxisScaleType,
+} from "../../types";
+import { useWarnOnce } from "../../shared/press/usePressMachine";
 import {
   type ChartFollow,
   isChartFollowInternal,
 } from "../../shared/viewport/useChartFollowState";
+import { isTemporalValue } from "../utils/scales/timeScale";
 
 /** The newest x: the largest finite x in the data, or undefined for none. */
 const newestX = <RawData extends Record<string, unknown>>(
@@ -17,6 +24,31 @@ const newestX = <RawData extends Record<string, unknown>>(
   }
   return newest === -Infinity ? undefined : newest;
 };
+
+/**
+ * Whether the x axis places every x by its number: numbers on a linear
+ * axis, or dates and numbers on a time or utc axis. `xAxis.scale` wins over
+ * the deprecated `axisScales.xAxisScale`, as it does for the chart's scale.
+ */
+const placesXByNumber = <RawData extends Record<string, unknown>>(
+  data: readonly RawData[],
+  xKey: keyof RawData,
+  scale: XAxisScaleType | ChartScaleFactory | undefined,
+  legacyScale: AxisScaleType | undefined,
+) => {
+  if (typeof scale === "function") return false;
+  const kind = scale ?? legacyScale ?? "linear";
+  if (kind === "linear") {
+    return data.every((row) => typeof row[xKey] === "number");
+  }
+  if (kind === "time" || kind === "utc") {
+    return data.every((row) => isTemporalValue(row[xKey]));
+  }
+  return false;
+};
+
+const IGNORED_FOLLOW_WARNING =
+  'CartesianChart: follow mode needs a vertical chart whose x axis places values by number: numbers on a linear x scale, or dates and numbers on a "time" or "utc" x scale. This chart ignores follow mode, so its view does not move with the data. For dates, set `xAxis.scale` to "time" or "utc".';
 
 /** What the chart's viewport needs to move a follow by. */
 export type CartesianFollow = {
@@ -32,9 +64,10 @@ export type CartesianFollow = {
  * `[anchor - span, anchor]` in place of `viewport.x`. The anchor is the
  * first newest x minus the delay, the same for every chart on the state, and
  * it never changes after that, so new data never rescales x: only the window
- * moves. Numeric and time x on a linear, time or utc x scale of a vertical
- * chart; elsewhere, and on a `follow` built by hand, follow mode does
- * nothing.
+ * moves. Only on a vertical chart whose x axis places values by number
+ * (placesXByNumber); any other chart ignores follow mode with a development
+ * warning and never claims the anchor. On a `follow` built by hand, follow
+ * mode does nothing.
  */
 export const useCartesianFollow = <RawData extends Record<string, unknown>>({
   follow,
@@ -43,14 +76,17 @@ export const useCartesianFollow = <RawData extends Record<string, unknown>>({
   viewport,
   orientation,
   xScale,
+  legacyXScale,
 }: {
   follow: ChartFollow | undefined;
   data: readonly RawData[];
   xKey: keyof RawData;
   viewport: ViewportInput | undefined;
   orientation: "vertical" | "horizontal";
-  /** The `xAxis.scale` prop: the window maps x linearly. */
-  xScale: unknown;
+  /** The `xAxis.scale` prop. */
+  xScale: XAxisScaleType | ChartScaleFactory | undefined;
+  /** The deprecated `axisOptions.axisScales.xAxisScale`. */
+  legacyXScale: AxisScaleType | undefined;
 }): {
   viewport: ViewportInput | undefined;
   follow: CartesianFollow | null;
@@ -60,16 +96,20 @@ export const useCartesianFollow = <RawData extends Record<string, unknown>>({
   const internal =
     follow !== undefined && isChartFollowInternal(follow) ? follow : null;
   const span = internal?.span;
+  const hasFollow = internal !== null;
+  const eligible = React.useMemo(
+    () =>
+      hasFollow &&
+      orientation === "vertical" &&
+      placesXByNumber(data, xKey, xScale, legacyXScale),
+    [hasFollow, orientation, data, xKey, xScale, legacyXScale],
+  );
+  const warn = useWarnOnce();
+  React.useEffect(() => {
+    if (hasFollow && !eligible) warn(IGNORED_FOLLOW_WARNING);
+  }, [hasFollow, eligible, warn]);
   const valid =
-    internal !== null &&
-    orientation === "vertical" &&
-    (xScale === undefined ||
-      xScale === "linear" ||
-      xScale === "time" ||
-      xScale === "utc") &&
-    span !== undefined &&
-    span > 0 &&
-    Number.isFinite(span);
+    eligible && span !== undefined && span > 0 && Number.isFinite(span);
   const newest = React.useMemo(
     () => (valid ? newestX(data, xKey) : undefined),
     [valid, data, xKey],

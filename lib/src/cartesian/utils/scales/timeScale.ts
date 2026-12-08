@@ -25,7 +25,7 @@ export const widenTimeDomain = (
   return [start.getTime(), end.getTime()];
 };
 
-const isTemporalValue = (value: unknown) =>
+export const isTemporalValue = (value: unknown) =>
   value instanceof Date
     ? !Number.isNaN(value.getTime())
     : typeof value === "number" && Number.isFinite(value);

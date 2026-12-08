@@ -213,6 +213,7 @@ function CartesianChartContent<
     viewport,
     orientation,
     xScale: xAxis?.scale,
+    legacyXScale: axisScales?.xAxisScale,
   });
 
   const xScaleProp = xAxis?.scale;

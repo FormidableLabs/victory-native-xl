@@ -430,7 +430,7 @@ const data = [
 - **UI thread values are numbers:** press state `x.value`, each point's `xValue` in `points`, `xScale`, `xTicks` and `onScaleChange` domains hold epoch milliseconds. Keep them as numbers inside worklets, and read a date on the JS thread with `new Date(ms)` (for example after `scheduleOnRN` from `react-native-worklets`). Start the press state with a number too, for example `useChartPressState({ x: 0, y: { price: 0 } })`.
 - **Orientation:** time scales apply to vertical charts. On a horizontal chart `"time"` and `"utc"` are ignored with a development warning.
 
-A `Date` column without a time scale still works: points keep index spacing and input order, labels receive the `Date`, and press values are epoch milliseconds. Mixing `Date`s and numbers in one x column is meant for time scales; without one, a column with any `Date` labels every value as a `Date`.
+A `Date` column without a time scale still works: points keep index spacing and input order, labels receive the `Date`, and press values are epoch milliseconds. Mixing `Date`s and numbers in one x column is meant for time scales; without one, a column with any `Date` labels every value as a `Date`. [Follow mode](../pan-zoom.mdx#streaming-data) needs a time scale for dates.
 
 ### Aligning charts
 
