@@ -177,9 +177,11 @@ export const transformInputData = <
     : -1;
   const isTemporal = timeScale !== null && nonTemporalIndex === -1;
 
-  // Determine if xKey data is numerical
-  const isNumericalData =
-    isTemporal || data.every((datum) => typeof datum[xKey] === "number");
+  // Determine if xKey data is numerical. Under a time scale that is only
+  // when the column is temporal; otherwise it keeps index spacing.
+  const isNumericalData = timeScale
+    ? isTemporal
+    : data.every((datum) => typeof datum[xKey] === "number");
   // and sort a copy if it is (a Date compares by its ms)
   let toData: number[] | undefined;
   if (isNumericalData) {

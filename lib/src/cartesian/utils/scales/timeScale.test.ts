@@ -142,6 +142,19 @@ describe("time and utc x scales", () => {
       expect(result.ix[1]).toBeNaN();
     });
 
+    it.each([Infinity, Number.NaN])(
+      "keeps index spacing and input order for epoch ms with %s",
+      (bad) => {
+        const result = transform([JAN_11, bad, JAN_1], { scale: "utc" });
+
+        expect(result.isNumericalData).toBe(false);
+        expect(result.nonTemporalIndex).toBe(1);
+        expect(result.ix).toEqual([JAN_11, bad, JAN_1]);
+        expect(result.ox).toEqual([0, 250, 500]);
+        expect(result.xTicksNormalized).toEqual([0, 1, 2]);
+      },
+    );
+
     it("treats a string column under utc as categorical", () => {
       const result = transform(["a", "b"], { scale: "utc" });
 

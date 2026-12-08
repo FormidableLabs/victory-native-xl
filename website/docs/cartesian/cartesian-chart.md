@@ -26,7 +26,7 @@ The example below shows a basic use of the `CartesianChart`: it charts the `lowT
 
 An array of objects to be used as data points for the chart. A readonly array works too. Rows written `as const` give literal x types, which a press state from `useChartPressState` does not match; with a `chartPressState`, type the rows instead (`const DATA: readonly Row[] = …`).
 
-With numeric x, or x on a time scale, the chart draws a copy sorted by x; it never changes `data`. Every index the chart takes or reports (`matchedIndex`, `select`, `initialSelectedIndex`, `onSelectionChange`, and a mark's `datumIndex`) is an index into `data`, in your order. The `points` in the render function are in x order.
+With numeric x, or x on a time scale whose values are all valid, the chart draws a copy sorted by x; it never changes `data`. Every index the chart takes or reports (`matchedIndex`, `select`, `initialSelectedIndex`, `onSelectionChange`, and a mark's `datumIndex`) is an index into `data`, in your order. The `points` in the render function are in x order.
 
 ### `xKey` (required)
 
@@ -424,7 +424,7 @@ const data = [
 ```
 
 - **`"utc"` or `"time"`:** `"utc"` puts ticks on UTC calendar boundaries and shows the same chart on every device. `"time"` uses the device's time zone, so ticks fall on local midnights and follow summer time changes; use it when the dates are local days.
-- **Columns:** the x column may hold `Date`s or epoch milliseconds (numbers). Every value must be a valid `Date` or a finite number; otherwise the axis is not a time axis (it keeps index spacing, as without a scale) and a development warning names the first bad value. The data is sorted by time, and a single point spans a day each side.
+- **Columns:** the x column may hold `Date`s or epoch milliseconds (numbers). Every value must be a valid `Date` or a finite number; otherwise the axis is not a time axis (x values keep their input order and index spacing, as a `Date` column does without a scale) and a development warning names the first bad value. The data is sorted by time, and a single point spans a day each side.
 - **Inputs:** `domain.x`, `viewport.x`, `xAxis.tickValues` and `transformConfig.panBounds.x` accept `Date`s as well as numbers. `domain.x`, `viewport.x` and `transformConfig.panBounds.x` are compared by value, so writing `new Date(…)` inline in them does not reset the chart on re-render.
 - **Labels:** without a `formatXLabel`, ticks are labeled with the time scale's default format, which names the largest calendar boundary each tick starts: "2026" on a new year, "March" on a new month, "Mar 08" on a Sunday, "Fri 02" on another day, "06 PM" on an hour. The same function measures and draws the labels. `formatXLabel` and `labelRenderer` receive a `Date` for a `Date` column and the number for an epoch-ms column.
 - **UI thread values are numbers:** press state `x.value`, each point's `xValue` in `points`, `xScale`, `xTicks` and `onScaleChange` domains hold epoch milliseconds. Keep them as numbers inside worklets, and read a date on the JS thread with `new Date(ms)` (for example after `scheduleOnRN` from `react-native-worklets`). Start the press state with a number too, for example `useChartPressState({ x: 0, y: { price: 0 } })`.
