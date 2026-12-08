@@ -787,6 +787,7 @@ For the ticks a log axis draws, see [Log axes draw fewer ticks](#log-axes-draw-f
 
 - A log axis whose domain or `viewport` has an end at 0, or ends of different signs, now draws: the end that is not positive is replaced by the smallest positive value the axis holds below the other end (else a tenth of the other end; with no positive end the axis uses `[1, 10]`), with a development warning. A log y axis whose ends are both negative now draws too. A log y axis with 0 in its data now spans its positive values; in 44.x it fell back to `[1, 10]`.
 - A horizontal chart with a log value axis and no `domain.x` now draws; in 44.x its domain included 0 and nothing drew. A press on a `HorizontalStackedBar` on a log value axis reports the segment under the finger as `yIndex`; in 44.x it read the axis as linear and could name a later segment.
+- A single value on a log axis spans a decade either side of it and keeps its sign, on x as on y. In 44.x a single x value spanned one unit either side.
 
 ### Bars
 
@@ -795,12 +796,15 @@ For the ticks a log axis draws, see [Log axes draw fewer ticks](#log-axes-draw-f
 - **Inline props:** an inline `roundedCorners` object, and inline `points` and `colors` on `StackedBar` and `HorizontalStackedBar`, no longer rebuild bar paths or restart their animation on every render.
 - **Labels:** `Bar` and `HorizontalBar` draw their labels over their bars. A label inside its bar (a `"bottom"` label, or a `"top"` label on a negative bar) was hidden in 44.x; give it a `color` that contrasts with the bar. `"left"` and `"right"` labels on `Bar` center their text on the bar's middle, halfway between the value end and the bar's base (held inside the plot), as on `HorizontalBar`. In 44.x the text's baseline sat on a middle taken between the value end and the plot bottom, plus half the plot's distance from the top of the canvas. On every chart the text moves down a third of its font size, because it is now centered on the middle. The middle itself moves on charts whose plot starts below the top of the canvas (for example with `padding.top`), and on charts whose bars do not start at the plot bottom (a value domain that crosses 0 or lies below 0, or an inverted domain).
 - **Later y axis:** see [Bars on a later y axis start at that axis's 0](#bars-on-a-later-y-axis-start-at-that-axiss-0).
+- **Repeated labels:** `StackedBar` and `HorizontalStackedBar` stack each row of `data` on its own. In 44.x two rows with the same label merged into one stack, so their segments were drawn at the wrong heights.
 
 ### Areas
 
 - `StackedArea` applies `connectMissingData`. A missing value between two present values of a layer takes the value on the straight line between them, and the layers above sit on it. 44.x ignored the prop. To restore the 44.x result, remove the prop.
 - `StackedArea` stacks correctly across missing values: a missing value in a lower layer adds no height, so the layers above no longer jump to the top of the chart.
 - An inline `areaOptions` function, and inline `points` and `colors` arrays, no longer rebuild the `StackedArea` paths or restart their animation on every render.
+- `StackedArea` adds the layers' values, so stacks are right on a log or other nonlinear y scale. On a linear scale with `y0` at the value 0, nothing changes. Points you build in canvas coordinates still stack by height.
+- `AreaRange` breaks cleanly where either edge has no value. In 44.x a gap in one edge filled the chart above the band. Its lower edge now follows the curve as an area's baseline does, so a band with a step or smooth `curveType` draws differently from 44.x.
 
 ### Press
 
@@ -830,6 +834,7 @@ For the ticks a log axis draws, see [Log axes draw fewer ticks](#log-axes-draw-f
 ### Smaller fixes
 
 - The `points` render argument is enumerable: `Object.keys(points)` lists the `yKeys`.
+- A `NaN` or infinite y value is a gap and no longer makes the y domain fall back to the empty-data domain, which drew the valid values outside the plot.
 - `BarGroup` accepts one `BarGroup.Bar` child and conditional children. Its type took only an array of elements; it now takes the same children as `HorizontalBarGroup`.
 - When new data arrives during an `animate` animation, the next animation starts from the path on screen. It no longer jumps to the old target first.
 - `monotoneX` lines and areas with a repeated point animate instead of snapping. Their paths have one command per point, so saved SVG strings of such paths change.
