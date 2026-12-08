@@ -394,8 +394,8 @@ function CartesianChartContent<
     }
   }, [chartBounds, onChartBoundsRef]);
 
-  // Report the rescaled scales when their domain, range or outputs change
-  // by value. The refs hold the last reported (rescaled) scales, the same
+  // Report the rescaled scales when their domain, range, outputs or default
+  // ticks change by value. The refs hold the last reported (rescaled) scales, the same
   // thing compared, so an unchanged transform does not report again.
   const onScaleRef = useFunctionRef(onScaleChange);
   React.useEffect(() => {

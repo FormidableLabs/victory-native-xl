@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { scaleLinear, scaleSqrt } from "d3-scale";
+import { scaleLinear, scaleLog, scaleSqrt } from "d3-scale";
 import { isSameScale } from "./isSameScale";
 
 describe("isSameScale", () => {
@@ -29,5 +29,12 @@ describe("isSameScale", () => {
     const a = scaleLinear().domain([0, 10]).range([0, 100]);
     const b = scaleSqrt().domain([0, 10]).range([0, 100]);
     expect(isSameScale(a, b)).toBe(false);
+  });
+
+  it("is false for scales that place values alike but tick differently", () => {
+    const a = scaleLog().base(10).domain([1, 64]).range([200, 0]);
+    const b = scaleLog().base(2).domain([1, 64]).range([200, 0]);
+    expect(isSameScale(a, b)).toBe(false);
+    expect(isSameScale(a, a.copy())).toBe(true);
   });
 });
