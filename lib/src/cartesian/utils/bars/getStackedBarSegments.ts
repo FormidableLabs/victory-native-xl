@@ -1,5 +1,5 @@
 import type { InputFieldType, PointsArray } from "../../../types";
-import { getPointDataIndex } from "../data/pointDatum";
+import { getPointDataIndex, getPointDatum } from "../data/pointDatum";
 
 type Point = PointsArray[number];
 
@@ -51,6 +51,14 @@ type CategoryStack = {
 export const getStackedBarSegments = (
   points: PointsArray[],
 ): StackedBarSegment[] => {
+  // Each row the chart plots is its own stack, also when rows share a
+  // label: the press finds segments within a row too. Points built by hand
+  // have no row, so when any layer has such points, every layer stacks by
+  // label.
+  const byRow = points.every(
+    (layer) => layer.length === 0 || getPointDatum(layer[0]) !== undefined,
+  );
+  const stacksByRow = new Map<number, CategoryStack>();
   const stacksByCategory = new Map<InputFieldType, CategoryStack>();
   const segments: StackedBarSegment[] = [];
 
@@ -60,7 +68,11 @@ export const getStackedBarSegments = (
       const datumIndex = getPointDataIndex(point, position);
 
       const categoryKey = point.xValue;
-      const stack = getCategoryStack(stacksByCategory, categoryKey);
+      const row = byRow ? getPointDatum(point) : undefined;
+      const stack =
+        row === undefined
+          ? getStack(stacksByCategory, categoryKey)
+          : getStack(stacksByRow, row);
       const value = getFiniteValue(point.yValue);
 
       if (value === 0) {
@@ -109,13 +121,15 @@ export const getStackedBarSegments = (
     });
   });
 
-  stacksByCategory.forEach(({ positiveSegments, negativeSegments }) => {
-    const positiveEnd = positiveSegments.at(-1);
-    const negativeEnd = negativeSegments.at(-1);
+  for (const stacks of [stacksByRow, stacksByCategory]) {
+    stacks.forEach(({ positiveSegments, negativeSegments }) => {
+      const positiveEnd = positiveSegments.at(-1);
+      const negativeEnd = negativeSegments.at(-1);
 
-    if (positiveEnd) positiveEnd.isEnd = true;
-    if (negativeEnd) negativeEnd.isEnd = true;
-  });
+      if (positiveEnd) positiveEnd.isEnd = true;
+      if (negativeEnd) negativeEnd.isEnd = true;
+    });
+  }
 
   return segments;
 };
@@ -154,11 +168,11 @@ export const getHorizontalStackedBarOptionsContext = (
   };
 };
 
-const getCategoryStack = (
-  stacksByCategory: Map<InputFieldType, CategoryStack>,
-  categoryKey: InputFieldType,
+const getStack = <Key>(
+  stacks: Map<Key, CategoryStack>,
+  key: Key,
 ): CategoryStack => {
-  const stack = stacksByCategory.get(categoryKey);
+  const stack = stacks.get(key);
 
   if (stack) return stack;
 
@@ -168,7 +182,7 @@ const getCategoryStack = (
     positiveSegments: [],
     negativeSegments: [],
   };
-  stacksByCategory.set(categoryKey, nextStack);
+  stacks.set(key, nextStack);
 
   return nextStack;
 };
