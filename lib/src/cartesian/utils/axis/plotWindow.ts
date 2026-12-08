@@ -178,7 +178,7 @@ export const getCategoryStrideTicks = (
  * `measured` is the list the axis measures its labels from: `staticTicks`,
  * or after a re-stride the rendered ticks inside `window`, or
  * `staticTicks` when none is inside it (the layout reserved space from
- * `staticTicks`).
+ * `staticTicks`). With `tickCount` 0 and no `stride` there are no ticks.
  */
 export const getAnchoredCategoryTicks = ({
   categoryCount,
@@ -202,6 +202,13 @@ export const getAnchoredCategoryTicks = ({
   staticWindow: readonly [number, number];
   window: readonly [number, number];
 }): { ticks: number[]; measured: number[] } => {
+  // `tickCount: 0` hides the axis's ticks; an empty static list then means
+  // none, not a window with no category in it. A fitted axis (with
+  // `stride`) passes its static list's length, which is 0 when the window
+  // holds no labelled category; its labels were not hidden.
+  if (!(tickCount > 0) && knownStride === undefined) {
+    return { ticks: [], measured: [] };
+  }
   const covered = getCoveredWindow(window);
   const staticSpan = Math.abs(staticWindow[1] - staticWindow[0]);
   const span = Math.abs(window[1] - window[0]);
