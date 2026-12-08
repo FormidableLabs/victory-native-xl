@@ -136,14 +136,15 @@ export const isPointInSlice = (
 };
 
 /**
- * The polar tap hit: the data index of the slice whose drawn shape contains
- * `point` (canvas coordinates, already inverted through the chart transform) in
- * the topmost layer that has one, or -1. The hole, pad gaps, rounded-off
- * corners and the outside miss. As for the press, only slices with a positive,
- * finite value and sweep can be hit, so zero-value slices (which draw nothing)
- * never are; hittable slices in one layer never overlap.
+ * The slice whose drawn shape contains `point` (canvas coordinates, already
+ * inverted through the chart transform) in the topmost layer that has one:
+ * its layer's index in `layers` and its data index, or -1 for both. The
+ * hole, pad gaps, rounded-off corners and the outside miss. As for the
+ * press, only slices with a positive, finite value and sweep can be hit, so
+ * zero-value slices (which draw nothing) never are; hittable slices in one
+ * layer never overlap.
  */
-export const getPolarTapHit = (
+export const getPolarDrawnHit = (
   point: { x: number; y: number },
   layers: readonly PolarHitLayer[],
 ) => {
@@ -160,8 +161,19 @@ export const getPolarTapHit = (
       const width = s * (slice.end - slice.start);
       if (!(width > 0) || !Number.isFinite(width)) continue;
       if (!(slice.value > 0) || !Number.isFinite(slice.value)) continue;
-      if (isPointInSlice(point, slice.geometry)) return i;
+      if (isPointInSlice(point, slice.geometry)) {
+        return { layerIndex: l, matchedIndex: i };
+      }
     }
   }
-  return -1;
+  return { layerIndex: -1, matchedIndex: -1 };
+};
+
+/** The polar tap hit: the data index of `getPolarDrawnHit`'s slice, or -1. */
+export const getPolarTapHit = (
+  point: { x: number; y: number },
+  layers: readonly PolarHitLayer[],
+) => {
+  "worklet";
+  return getPolarDrawnHit(point, layers).matchedIndex;
 };

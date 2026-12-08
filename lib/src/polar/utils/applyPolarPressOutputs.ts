@@ -10,7 +10,13 @@ import {
   type PressModel,
   type PressPoint,
 } from "../../shared/press/reduceChartPress";
-import { getPolarPressHit, type PolarHitLayer } from "./getPolarPressHit";
+import {
+  getPolarLayerHit,
+  getPolarPressHit,
+  type PolarHitLayer,
+  type PolarPressHit,
+} from "./getPolarPressHit";
+import { getPolarDrawnHit } from "./getPolarTapHit";
 import { type PolarPressState, resetPolarPressState } from "./polarPressState";
 
 export type PolarPressContext = {
@@ -18,6 +24,22 @@ export type PolarPressContext = {
   layers: readonly PolarHitLayer[];
   /** The chart's pan/zoom matrix; pointers are inverted through it. */
   transform: Matrix4 | undefined;
+};
+
+/** Write a press hit into the press state. */
+const writePolarHit = (
+  state: PolarPressState,
+  hit: PolarPressHit,
+  ctx: PolarPressContext,
+) => {
+  "worklet";
+  const slice = ctx.layers[hit.layerIndex]?.slices[hit.matchedIndex];
+  state.matchedIndex.value = hit.matchedIndex;
+  state.value.value = slice ? slice.value : 0;
+  state.angle.value = hit.angle;
+  state.radius.value = hit.radius;
+  state.centroid.x.value = hit.centroid.x;
+  state.centroid.y.value = hit.centroid.y;
 };
 
 /**
@@ -34,14 +56,37 @@ export const applyPolarPressAtPointer = (
     touch: pointer,
     transform: ctx.transform,
   });
-  const hit = getPolarPressHit(point, ctx.layers);
-  const slice = ctx.layers[hit.layerIndex]?.slices[hit.matchedIndex];
-  state.matchedIndex.value = hit.matchedIndex;
-  state.value.value = slice ? slice.value : 0;
-  state.angle.value = hit.angle;
-  state.radius.value = hit.radius;
-  state.centroid.x.value = hit.centroid.x;
-  state.centroid.y.value = hit.centroid.y;
+  writePolarHit(state, getPolarPressHit(point, ctx.layers), ctx);
+};
+
+/**
+ * Run the hover hit at a container-space pointer: the slice drawn under it,
+ * as a tap hits it, with the pointer's angle and distance from that slice's
+ * pie. Off every slice it falls back to the press hit.
+ */
+const applyPolarHoverAtPointer = (
+  state: PolarPressState,
+  pointer: PressPoint,
+  ctx: PolarPressContext,
+) => {
+  "worklet";
+  const point = getChartTouchCoordinates({
+    touch: pointer,
+    transform: ctx.transform,
+  });
+  const drawn = getPolarDrawnHit(point, ctx.layers);
+  writePolarHit(
+    state,
+    drawn.matchedIndex === -1
+      ? getPolarPressHit(point, ctx.layers)
+      : getPolarLayerHit(
+          point,
+          ctx.layers,
+          drawn.layerIndex,
+          drawn.matchedIndex,
+        ),
+    ctx,
+  );
 };
 
 /**
@@ -135,7 +180,7 @@ export const applyPolarPressOutputs = (
       const pointer = model.hover;
       if (pointer) {
         if (!state.isActive.value) state.isActive.value = true;
-        applyPolarPressAtPointer(state, pointer, ctx);
+        applyPolarHoverAtPointer(state, pointer, ctx);
       }
     }
 

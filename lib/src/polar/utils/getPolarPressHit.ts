@@ -132,6 +132,62 @@ const getMatchedSlice = (layer: PolarHitLayer, theta: number) => {
 };
 
 /**
+ * The press hit for `point` on the layer at `layerIndex`: the pointer's
+ * angle and distance from that layer's centre, and the slice `slice` (by
+ * default the one under the pointer's angle) with its centroid.
+ */
+export const getPolarLayerHit = (
+  point: { x: number; y: number },
+  layers: readonly PolarHitLayer[],
+  layerIndex: number,
+  slice?: number,
+): PolarPressHit => {
+  "worklet";
+
+  const layer = layers[layerIndex];
+  if (!layer) {
+    return {
+      layerIndex: -1,
+      matchedIndex: -1,
+      angle: 0,
+      radius: 0,
+      centroid: { x: 0, y: 0 },
+    };
+  }
+
+  const dx = point.x - layer.cx;
+  const dy = point.y - layer.cy;
+  // At the exact centre the angle is 0; atan2 of signed zeros would give 180.
+  const angle =
+    dx === 0 && dy === 0 ? 0 : mod360((Math.atan2(dy, dx) * 180) / Math.PI);
+  const radius = Math.hypot(dx, dy);
+  const matchedIndex = slice ?? getMatchedSlice(layer, angle);
+  const matched = layer.slices[matchedIndex];
+  if (!matched) {
+    return {
+      layerIndex,
+      matchedIndex: -1,
+      angle,
+      radius,
+      centroid: { x: 0, y: 0 },
+    };
+  }
+
+  const middle = (((matched.start + matched.end) / 2) * Math.PI) / 180;
+  const centroidRadius = (layer.innerRadius + layer.outerRadius) / 2;
+  return {
+    layerIndex,
+    matchedIndex,
+    angle,
+    radius,
+    centroid: {
+      x: layer.cx + centroidRadius * Math.cos(middle),
+      y: layer.cy + centroidRadius * Math.sin(middle),
+    },
+  };
+};
+
+/**
  * The polar press hit for a pointer in canvas coordinates (already inverted
  * through the chart transform): the nearest layer by radius, then the slice
  * under the pointer's angle. The radius never rejects a match, so the hole,
@@ -164,45 +220,5 @@ export const getPolarPressHit = (
     }
   }
 
-  const layer = layers[layerIndex];
-  if (!layer) {
-    return {
-      layerIndex: -1,
-      matchedIndex: -1,
-      angle: 0,
-      radius: 0,
-      centroid: { x: 0, y: 0 },
-    };
-  }
-
-  const dx = point.x - layer.cx;
-  const dy = point.y - layer.cy;
-  // At the exact centre the angle is 0; atan2 of signed zeros would give 180.
-  const angle =
-    dx === 0 && dy === 0 ? 0 : mod360((Math.atan2(dy, dx) * 180) / Math.PI);
-  const radius = Math.hypot(dx, dy);
-  const matchedIndex = getMatchedSlice(layer, angle);
-  const slice = layer.slices[matchedIndex];
-  if (!slice) {
-    return {
-      layerIndex,
-      matchedIndex: -1,
-      angle,
-      radius,
-      centroid: { x: 0, y: 0 },
-    };
-  }
-
-  const middle = (((slice.start + slice.end) / 2) * Math.PI) / 180;
-  const centroidRadius = (layer.innerRadius + layer.outerRadius) / 2;
-  return {
-    layerIndex,
-    matchedIndex,
-    angle,
-    radius,
-    centroid: {
-      x: layer.cx + centroidRadius * Math.cos(middle),
-      y: layer.cy + centroidRadius * Math.sin(middle),
-    },
-  };
+  return getPolarLayerHit(point, layers, layerIndex);
 };

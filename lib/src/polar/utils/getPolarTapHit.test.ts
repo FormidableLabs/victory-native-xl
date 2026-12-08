@@ -62,6 +62,7 @@ describe("getPolarTapHit", () => {
       "mod360",
       "isCutByCorner",
       "isPointInSlice",
+      "getPolarDrawnHit",
       "getPolarTapHit",
     ]);
     for (const name of functions) {
