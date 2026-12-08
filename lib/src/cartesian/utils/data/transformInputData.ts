@@ -202,10 +202,11 @@ export const transformInputData = <
     isNumericalData && typeof val === "number" ? val : i,
   );
 
+  const isLogX = getAxisScaleFamily(xScaleType) === "log";
   const widenX = (value: number) =>
     isTemporal && timeScale
       ? widenTimeDomain(timeScale, value)
-      : widenByOne(value);
+      : (isLogX && getSingleValueLogDomain(value)) || widenByOne(value);
   let singleX = NaN;
   let xInputBounds = getXScaleInputBounds({
     isNumericalData,

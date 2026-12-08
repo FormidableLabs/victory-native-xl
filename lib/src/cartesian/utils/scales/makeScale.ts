@@ -66,13 +66,24 @@ export const getPaddedRange = (
   return [r0 + direction * start, r1 - direction * end];
 };
 
+/** The smallest positive normal double: below it, values lose precision. */
+const MIN_NORMAL = 2 ** -1022;
+
 /**
  * The single-value domain a scale that cannot place 0 takes, as the log y
- * preset does: a decade either side of a positive value, in ascending order.
+ * preset does: a decade either side of a value other than 0, with its sign,
+ * in ascending order. Null when a decade either side is not a normal finite
+ * number.
  */
 export const getSingleValueLogDomain = (
   value: number,
-): [number, number] | null => (value > 0 ? [value / 10, value * 10] : null);
+): [number, number] | null => {
+  const ends: [number, number] = [value / 10, value * 10];
+  if (!(Math.abs(ends[0]) >= MIN_NORMAL) || !Number.isFinite(ends[1])) {
+    return null;
+  }
+  return value > 0 ? ends : [ends[1], ends[0]];
+};
 
 /**
  * The first of `candidates` the axis's scale can place, or `null`.

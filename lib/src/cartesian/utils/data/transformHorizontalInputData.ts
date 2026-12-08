@@ -224,7 +224,9 @@ export const transformHorizontalInputData = <
     empty: isLogFamily ? [1, 10] : [-1, 1],
     widen: (value) => {
       singleValue = value;
-      return widenByOne(value);
+      return (
+        (isLogFamily && getSingleValueLogDomain(value)) || widenByOne(value)
+      );
     },
   });
   if (isLogFamily) {

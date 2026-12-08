@@ -202,4 +202,37 @@ describe.each(SCALES)("log fallback, %s", (_name, scale) => {
     expect(yAxes[0].yScale.domain()).toEqual([10, 1]);
     expect(scaleWarnings).toEqual([expect.stringMatching(LOG_WARNING)]);
   });
+
+  it("a single negative x near 0 keeps its sign and draws inside the plot", () => {
+    const { xScale, ox, scaleWarnings } = vertical({ x: scale }, [
+      { x: -0.5, y: 1 },
+    ]);
+
+    expect(xScale.domain()).toEqual([-5, -0.05]);
+    expect(ox[0]).toBeCloseTo(150, 9);
+    expect(scaleWarnings).toEqual([]);
+  });
+
+  it("a single negative value on a horizontal value axis keeps its sign", () => {
+    const { xScale, y, scaleWarnings } = horizontal(scale, [-0.5, -0.5]);
+
+    expect(xScale.domain()).toEqual([-5, -0.05]);
+    expect(y.v!.o[0]).toBeCloseTo(150, 9);
+    expect(scaleWarnings).toEqual([]);
+  });
+
+  it("a constant negative y series runs the same way as a changing one", () => {
+    const domainOf = (ys: number[]) =>
+      vertical(
+        { y: scale },
+        ys.map((y, x) => ({ x, y })),
+      ).yAxes[0].yScale.domain();
+    const [constantTop = 0, constantBottom = 0] = domainOf([-10, -10]);
+    const [changingTop = 0, changingBottom = 0] = domainOf([-10, -20]);
+
+    expect([constantTop, constantBottom]).toEqual([-1, -100]);
+    expect(Math.sign(constantTop - constantBottom)).toBe(
+      Math.sign(changingTop - changingBottom),
+    );
+  });
 });
