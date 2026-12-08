@@ -41,7 +41,7 @@ The `pointsArray` argument: an array of `PointsArrays` that comes from the field
 
 ### `y0`
 
-A `number` that indicates where the "bottom" of the area path should run. This number should be in _canvas coordinates_. Each layer's height is measured from `y0`, so pass the canvas y of the value `0`.
+A `number` that indicates where the "bottom" of the area path should run. This number should be in _canvas coordinates_. The bottom layer starts at `y0`, so pass the canvas y of the value `0` (`chartBounds.bottom` on a log y axis, which cannot place 0). Chart points stack by value; points you build in canvas coordinates stack by their heights above `y0`, as for [`StackedArea`](./stacked-area.md#points).
 
 ### `curveType`
 

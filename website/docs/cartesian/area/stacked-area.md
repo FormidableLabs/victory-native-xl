@@ -21,7 +21,9 @@ The [example app](https://github.com/FormidableLabs/victory-native-xl/tree/main/
 
 An array of `PointsArrays` that comes from the fields of the `points` object, as illustrated in the example above. You need to specify each key; you can't just do `points={[...points]}`.
 
-The first array is the bottom layer. Each layer sits on the layers below it: give each key its own value, not a running total. A missing value adds no height at its index and breaks only its own layer, unless [`connectMissingData`](#connectmissingdata) bridges it.
+The first array is the bottom layer. Each layer sits on the layers below it: give each key its own value, not a running total. The chart adds the values, so the top of a layer is at the sum of its value and the values below it, on any y scale (for example a log or square-root axis). A missing value adds nothing at its index and breaks only its own layer, unless [`connectMissingData`](#connectmissingdata) bridges it.
+
+Points you build yourself in canvas coordinates, instead of taking them from `points`, stack by their canvas heights above `y0`. That is right on a linear y scale only.
 
 The chart computes its y domain from each key on its own, not from the stacked total. Set `domain.y` on `CartesianChart` so that it holds the total, as in the example above.
 
@@ -29,7 +31,7 @@ The chart computes its y domain from each key on its own, not from the stacked t
 
 A `number` that indicates where the "bottom" of the area path should run. This number should be in _canvas coordinates_.
 
-Each layer's height is measured from `y0`, so pass the canvas y of the value `0`: `chartBounds.bottom` when the y domain starts at 0, as in the example above, or `yScale(0)`.
+The bottom layer starts at `y0`, so pass the canvas y of the value `0`: `chartBounds.bottom` when the y domain starts at 0, as in the example above, or `yScale(0)`. A log y axis cannot place 0: pass `chartBounds.bottom`.
 
 ### `animate`
 

@@ -5,6 +5,11 @@ import { type CurveType } from "../utils/marks/curves";
 import { addAreaToPathBuilder } from "../utils/marks/chartPaths";
 import { isSameElements, useStableValue } from "../../hooks/useStableValue";
 import {
+  useOptionalCartesianChartContext,
+  useOptionalCartesianYScales,
+} from "../contexts/CartesianChartContext";
+import { getYScaleOfPoints } from "../utils/data/pointYAxis";
+import {
   getStackedAreaRuns,
   type StackedAreaPoint,
 } from "../utils/marks/getStackedAreaRuns";
@@ -78,27 +83,36 @@ export const useStackedAreaPaths = ({
   // identity) so the paths are not rebuilt on every render.
   const pointsArray = useStableValue(pointsArrayProp, isSameElements);
   const colors = useStableValue(colorsProp, isSameElements);
+  // Chart points stack by value on the scale of the axis that placed them.
+  const orientation = useOptionalCartesianChartContext()?.orientation;
+  const yScales = useOptionalCartesianYScales();
+  const yScale =
+    orientation === "vertical" && yScales
+      ? getYScaleOfPoints(pointsArray[0], yScales)
+      : undefined;
   const layers = React.useMemo(
     () =>
-      getStackedAreaRuns(pointsArray, y0, connectMissingData).map((runs) => {
-        const hasPoints = runs.some((run) => run.length > 0);
-        const builder = Skia.PathBuilder.Make();
-        for (const run of runs) {
-          // The bottom of each run is the top of the layers below it.
-          addAreaToPathBuilder(
-            builder,
-            run,
-            run.map((point) => point.y0),
-            curveType,
-          );
-        }
-        return {
-          path: builder.detach(),
-          lowestY: hasPoints ? maxOf(runs, (point) => point.y0) : y0,
-          highestY: hasPoints ? maxOf(runs, (point) => point.y) : 0,
-        };
-      }),
-    [pointsArray, y0, curveType, connectMissingData],
+      getStackedAreaRuns(pointsArray, y0, connectMissingData, yScale).map(
+        (runs) => {
+          const hasPoints = runs.some((run) => run.length > 0);
+          const builder = Skia.PathBuilder.Make();
+          for (const run of runs) {
+            // The bottom of each run is the top of the layers below it.
+            addAreaToPathBuilder(
+              builder,
+              run,
+              run.map((point) => point.y0),
+              curveType,
+            );
+          }
+          return {
+            path: builder.detach(),
+            lowestY: hasPoints ? maxOf(runs, (point) => point.y0) : y0,
+            highestY: hasPoints ? maxOf(runs, (point) => point.y) : 0,
+          };
+        },
+      ),
+    [pointsArray, y0, curveType, connectMissingData, yScale],
   );
 
   // An inline `areaOptions` is a new function on every render. Calling it

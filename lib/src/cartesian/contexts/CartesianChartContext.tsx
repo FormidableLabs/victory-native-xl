@@ -64,6 +64,21 @@ export const useCartesianChartContext = () => {
 };
 
 /**
+ * Every y axis's scale, as `useCartesianYScales` gives it, or undefined
+ * outside a chart.
+ */
+export const useOptionalCartesianYScales = (): YScales | undefined => {
+  const context = useOptionalCartesianChartContext();
+  const yScales = useContext(CartesianYScalesContext);
+  const yScale = context?.yScale;
+  const fallback = useMemo(
+    () => (yScale ? ([yScale] as const) : undefined),
+    [yScale],
+  );
+  return yScales ?? fallback;
+};
+
+/**
  * Every y axis's scale, in `yAxis` order; `[yScale]` without a list.
  * Pass it to `getYScaleOfPoints` for the scale of a mark's points.
  */
