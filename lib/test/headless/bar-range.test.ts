@@ -167,6 +167,30 @@ describe("a range bar spans its two values", () => {
   }
 });
 
+describe("range bars without a drawable upper end", () => {
+  for (const mark of MARKS) {
+    it(`${mark}: draw no label for that bar and label its neighbour`, async () => {
+      const formatted: unknown[] = [];
+      const { scene } = await render(
+        mark,
+        {
+          logValueAxis: true,
+          labels: mark === "HorizontalBar" ? "left" : "top",
+          formatLabel: (value) => {
+            formatted.push(value);
+            return String(value);
+          },
+        },
+        "logUnplacedUpper",
+      );
+      expect(formatted).toEqual([40]);
+      expect(scene.texts[LABEL_COLORS[0]!]?.map(([text]) => text)).toEqual([
+        "40",
+      ]);
+    });
+  }
+});
+
 describe("vertical range-bar labels measure from the bar", () => {
   for (const position of ["bottom", "left", "right"] as const) {
     it(`Bar: ${position} labels sit at the bar's lower edge or midpoint`, async () => {

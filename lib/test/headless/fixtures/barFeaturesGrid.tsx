@@ -46,6 +46,8 @@ export const BAR_DATA = {
   mixed: rows([12, -7, 0, null, 25, -18], [5, 9, -3, 14, null, 0]),
   // Values for a log value axis (all positive).
   log: rows([3, 40, 700, 12], [8, 150, 90, 2000]),
+  // On a log value axis, the first row's upper end cannot be placed.
+  logUnplacedUpper: rows([-1, 40], [2, 8]),
 } as const;
 export type BarDataId = keyof typeof BAR_DATA;
 

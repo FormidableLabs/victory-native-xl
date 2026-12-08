@@ -1,9 +1,10 @@
 import type { PointsArray } from "../../../types";
 
 /**
- * The value-axis pixel of a range bar's lower end, or null when the datum
- * draws no bar (no lower point, or a null or unplaceable lower value). The
- * value pixel is `y` on vertical charts and `x` on horizontal ones.
+ * The value-axis pixel of a range bar's end, or null when the datum draws no
+ * bar (no point, or a null or unplaceable value). Used for the lower end and,
+ * for labels, the upper end too. The value pixel is `y` on vertical charts
+ * and `x` on horizontal ones.
  */
 export const getRangeBarBasePx = (
   lower: PointsArray[number] | undefined,

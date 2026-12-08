@@ -94,8 +94,12 @@ export const BarGraphLabels = ({
     const labelBaselineY = horizontal ? undefined : baselinePx;
     let rangeLowerY: number | undefined;
     if (lowerPoints) {
-      const lowerPx = getRangeBarBasePx(lower, horizontal ? "x" : "y");
-      if (lowerPx === null || typeof yValue !== "number") return null;
+      // A range bar draws only when both its ends can be placed.
+      const valueAxis = horizontal ? "x" : "y";
+      const lowerPx = getRangeBarBasePx(lower, valueAxis);
+      if (lowerPx === null || getRangeBarBasePx(point, valueAxis) === null) {
+        return null;
+      }
       if (horizontal) labelBaselineX = lowerPx;
       else rangeLowerY = lowerPx;
     }
