@@ -9,6 +9,10 @@ import {
 import { isChartFollowInternal } from "../../src/shared/viewport/useChartFollowState";
 import { verticalChart } from "./utils/chartElement";
 import { mountHeadless } from "./utils/mountHeadless";
+import {
+  __enableReactions,
+  __flushReactions,
+} from "./stubs/react-native-reanimated";
 
 // Follow mode moves an x window by number. A chart whose x axis places
 // values by index (dates without a time scale, numeric-looking strings) or
@@ -210,5 +214,111 @@ describe("follow mode on an x axis that does not place values by number", () => 
     expect(anchorOf(seen)).toBe(day(3).getTime());
     expect(followWarnings(warn)).toHaveLength(0);
     await chart.unmount();
+  });
+});
+
+describe("a shared follow state whose first chart stops following", () => {
+  let callbacks: ((timestamp: number) => void)[] = [];
+  let now = 0;
+  const frames = (count: number) => {
+    for (let i = 0; i < count; i++) {
+      const due = callbacks;
+      callbacks = [];
+      now += 16;
+      due.forEach((callback) => callback(now));
+      __flushReactions();
+    }
+  };
+  let warn: ReturnType<typeof vi.spyOn>;
+  beforeEach(() => {
+    __enableReactions(true);
+    callbacks = [];
+    now = 0;
+    vi.stubGlobal(
+      "requestAnimationFrame",
+      (callback: (timestamp: number) => void) => callbacks.push(callback),
+    );
+    warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+  });
+  afterEach(() => {
+    __enableReactions(false);
+    vi.unstubAllGlobals();
+    warn.mockRestore();
+  });
+
+  const numbers = (count: number): Row[] =>
+    Array.from({ length: count }, (_, i) => ({ x: i, y: i % 3 }));
+
+  it("follows the other chart's new data", async () => {
+    const first = { data: numbers(11), seen: newSeen() };
+    const second = { data: numbers(11), seen: newSeen() };
+    const chart = await mountHeadless(createElement(Shared, { first, second }));
+    await chart.flushEffects();
+    frames(5);
+    expect(anchorOf(second.seen)).toBe(10);
+    expect(second.seen.state!.window.get().x[1]).toBeCloseTo(1, 6);
+
+    // The first chart becomes categorical, then the second streams a point
+    // every 100 ms.
+    const categorical = {
+      data: ["a", "b", "c"].map((x, i) => ({ x, y: i })),
+      seen: first.seen,
+    };
+    for (let count = 11; count <= 21; count++) {
+      await chart.rerender(
+        createElement(Shared, {
+          first: categorical,
+          second: { data: numbers(count), seen: second.seen },
+        }),
+      );
+      await chart.flushEffects();
+      frames(6);
+    }
+    frames(60);
+
+    // The base is x 0 to 10, so x 20 is at 2 of the plot. The view runs a
+    // little behind the newest point.
+    expect(anchorOf(second.seen)).toBe(10);
+    expect(second.seen.state!.window.get().x[1]).toBeGreaterThan(1.7);
+    await chart.unmount();
+  });
+
+  it("moves to the other chart's data when that data has stopped changing", async () => {
+    // Both charts stream; the first is the source, so the view follows its
+    // newest x, 10 behind the second's.
+    const first = { data: numbers(11), seen: newSeen() };
+    const second = { data: numbers(21), seen: newSeen() };
+    const chart = await mountHeadless(createElement(Shared, { first, second }));
+    await chart.flushEffects();
+    let latest = second;
+    for (let count = 12; count <= 16; count++) {
+      latest = { data: numbers(count + 10), seen: second.seen };
+      await chart.rerender(
+        createElement(Shared, {
+          first: { data: numbers(count), seen: first.seen },
+          second: latest,
+        }),
+      );
+      await chart.flushEffects();
+      frames(6);
+    }
+    frames(60);
+    expect(second.seen.state!.window.get().x[1]).toBeLessThan(1.6);
+
+    // The first chart becomes categorical; the second's data stays as it is.
+    await chart.rerender(
+      createElement(Shared, {
+        first: {
+          data: ["a", "b", "c"].map((x, i) => ({ x, y: i })),
+          seen: first.seen,
+        },
+        second: latest,
+      }),
+    );
+    await chart.flushEffects();
+    frames(60);
+
+    // x 25 is at 2.5 of the plot.
+    expect(second.seen.state!.window.get().x[1]).toBeGreaterThan(2.2);
   });
 });

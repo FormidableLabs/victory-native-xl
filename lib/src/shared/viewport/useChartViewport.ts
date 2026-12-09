@@ -185,9 +185,10 @@ export const useChartViewport = ({
   /** Receives the layout the viewport applies, together with the matrix. */
   appliedLayout?: SharedValue<ViewportLayout | null>;
   /**
-   * Whether the chart can follow its data (a vertical Cartesian chart with
-   * a numeric or date x). Only then does it read and write the state's
-   * `follow.following`.
+   * Whether the chart can follow its data (a vertical Cartesian chart whose
+   * x axis places values by number). Only then does it read and write the
+   * state's `follow.following`; a chart that cannot follow any more stops
+   * being the group's follow source, so another chart's data moves the view.
    */
   canFollow?: boolean;
 }): {

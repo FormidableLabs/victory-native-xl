@@ -52,7 +52,14 @@ export type ViewportChart = {
    * back by then, so the reference chart does not change under it.
    */
   gone: boolean;
+  /**
+   * The chart's last follow data, while it can follow, so that another
+   * chart can take over as the source without waiting for new data.
+   */
+  follow: FollowDataEvent | null;
 };
+
+type FollowDataEvent = Extract<ViewportEvent, { type: "FOLLOW_DATA" }>;
 
 /**
  * The one viewport of a transformState, whatever the number of charts that
@@ -94,7 +101,8 @@ export type ViewportGroup = {
   kept: Matrix4 | null;
   /**
    * The chart whose follow data the model moves by: the reference chart,
-   * or the first chart that sends some while the reference sends none.
+   * or the first chart that sends some while the reference sends none. A
+   * chart that steps when it cannot follow stops being the source.
    */
   followFrom: string | null;
 };
@@ -162,8 +170,8 @@ export type ViewportGroupInput = {
   matrix: Matrix4;
   /**
    * The transformState's `follow.following` as it is now, or undefined
-   * without follow mode. A value the model does not hold is a request to
-   * follow or to stop.
+   * without follow mode or when this chart cannot follow. A value the model
+   * does not hold is a request to follow or to stop.
    */
   following?: boolean;
 };
@@ -516,6 +524,7 @@ export const stepViewportGroup = (
             pinchScale: model.pinchScale,
             touches: 0,
             gone: false,
+            follow: null,
           }
         : published
           ? { ...slot, layout, constraints, settings: input.settings }
@@ -629,11 +638,47 @@ export const stepViewportGroup = (
     group.followFrom !== null && ids.includes(group.followFrom)
       ? group.followFrom
       : null;
+  // A chart that cannot follow any more (for example, its x axis now places
+  // values by index) keeps its place but stops being the source, so another
+  // chart's data moves the view.
+  if (id !== null && input.following === undefined && followFrom === id) {
+    followFrom = null;
+  }
+  const sent = id === null ? undefined : charts[id];
+  if (id !== null && sent !== undefined) {
+    const stored =
+      input.following === undefined
+        ? null
+        : event?.type === "FOLLOW_DATA"
+          ? event
+          : sent.follow;
+    if (stored !== sent.follow) {
+      charts = { ...charts, [id]: { ...sent, follow: stored } };
+    }
+  }
   if (toModel?.type === "FOLLOW_DATA" && id !== null) {
     if (id === reference || followFrom === null || followFrom === id) {
       followFrom = id;
     } else {
       toModel = null;
+    }
+  }
+  // No source (it stopped following or left): the reference chart's last
+  // data, or the first other chart's, moves the view from now on.
+  if (followFrom === null && toModel === null && !leaves) {
+    const lead = charts[reference];
+    if (lead !== undefined && lead.follow !== null && !lead.gone) {
+      followFrom = reference;
+      toModel = lead.follow;
+    } else {
+      for (const each of ids) {
+        const chart = charts[each];
+        if (chart !== undefined && chart.follow !== null && !chart.gone) {
+          followFrom = each;
+          toModel = chart.follow;
+          break;
+        }
+      }
     }
   }
   const following = input.following;
