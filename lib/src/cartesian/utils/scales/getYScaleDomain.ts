@@ -1,4 +1,5 @@
 import type { AxisScaleType } from "../../../types";
+import { getSingleValueLogDomain } from "./makeScale";
 
 export const getYScaleDomain = ({
   yMin,
@@ -11,13 +12,6 @@ export const getYScaleDomain = ({
 }): [number, number] => {
   const fallbackYScaleDomain: [number, number] =
     yAxisScale === "log" ? [10, 1] : [1, -1];
-  // Larger value first, as canvas y grows downward; a log axis spans a
-  // decade either side of the value, with its sign.
-  const singleValueYScaleDomain: [number, number] =
-    yAxisScale === "log"
-      ? [Math.max(yMax * 10, yMax / 10), Math.min(yMin * 10, yMin / 10)]
-      : [yMax + 1, yMin - 1];
-
   if (!Number.isFinite(yMin) || !Number.isFinite(yMax)) {
     return fallbackYScaleDomain;
   }
@@ -29,7 +23,10 @@ export const getYScaleDomain = ({
   }
 
   if (yMax === yMin) {
-    return singleValueYScaleDomain;
+    // Larger value first, as canvas y grows downward.
+    if (yAxisScale !== "log") return [yMax + 1, yMin - 1];
+    const domain = getSingleValueLogDomain(yMax);
+    return domain ? [domain[1], domain[0]] : fallbackYScaleDomain;
   }
 
   return [yMax, yMin];

@@ -72,17 +72,18 @@ const MIN_NORMAL = 2 ** -1022;
 /**
  * The single-value domain a scale that cannot place 0 takes, as the log y
  * preset does: a decade either side of a value other than 0, with its sign,
- * in ascending order. Null when a decade either side is not a normal finite
- * number.
+ * in ascending order. Where that decade is not a normal finite number, the
+ * domain ends at the value itself. Null when the value is not a normal
+ * finite number.
  */
 export const getSingleValueLogDomain = (
   value: number,
 ): [number, number] | null => {
-  const ends: [number, number] = [value / 10, value * 10];
-  if (!(Math.abs(ends[0]) >= MIN_NORMAL) || !Number.isFinite(ends[1])) {
-    return null;
-  }
-  return value > 0 ? ends : [ends[1], ends[0]];
+  const size = Math.abs(value);
+  if (!(size >= MIN_NORMAL) || !Number.isFinite(size)) return null;
+  const inner = size / 10 >= MIN_NORMAL ? size / 10 : size;
+  const outer = Number.isFinite(size * 10) ? size * 10 : size;
+  return value > 0 ? [inner, outer] : [-outer, -inner];
 };
 
 /**
@@ -100,7 +101,8 @@ const hasNice = (
 
 /**
  * Nices the ends of `inputBounds` that `isNice` selects (both, or one flag
- * per end in input order) and returns the others exactly as given.
+ * per end in input order) and returns the others exactly as given. An end
+ * that would nice to an infinite value keeps its value.
  */
 const niceDomain = (
   axisScale: AxisScaleInput,
@@ -117,8 +119,8 @@ const niceDomain = (
   scale.nice();
   const [nicedStart, nicedEnd] = domainEnds(scale);
   return [
-    niceStart ? nicedStart : inputBounds[0],
-    niceEnd ? nicedEnd : inputBounds[1],
+    niceStart && Number.isFinite(nicedStart) ? nicedStart : inputBounds[0],
+    niceEnd && Number.isFinite(nicedEnd) ? nicedEnd : inputBounds[1],
   ];
 };
 

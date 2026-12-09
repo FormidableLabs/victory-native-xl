@@ -221,6 +221,51 @@ describe.each(SCALES)("log fallback, %s", (_name, scale) => {
     expect(scaleWarnings).toEqual([]);
   });
 
+  it.each([-1e-307, 1e-307, -1e308, 1e308])(
+    "a single x of %s keeps a domain of its sign and draws inside the plot",
+    (value) => {
+      const { xScale, ox } = vertical({ x: scale }, [{ x: value, y: 1 }]);
+      const domain = xScale.domain();
+
+      expect(domain.every((end) => Number.isFinite(end))).toBe(true);
+      expect(domain.every((end) => Math.sign(end) === Math.sign(value))).toBe(
+        true,
+      );
+      expect(isInside(ox[0], [0, 300])).toBe(true);
+    },
+  );
+
+  it.each([-1e-307, 1e-307, -1e308, 1e308])(
+    "a single value of %s on a horizontal value axis draws inside the plot",
+    (value) => {
+      const { xScale, y } = horizontal(scale, [value]);
+      const domain = xScale.domain();
+
+      expect(domain.every((end) => Number.isFinite(end))).toBe(true);
+      expect(domain.every((end) => Math.sign(end) === Math.sign(value))).toBe(
+        true,
+      );
+      expect(isInside(y.v!.o[0], [0, 300])).toBe(true);
+    },
+  );
+
+  it.each([-1e-307, 1e-307, -1e308, 1e308, -1.5e308, 1.7e308])(
+    "a constant y of %s keeps a domain of its sign and draws inside the plot",
+    (value) => {
+      const { yAxes, y } = vertical({ y: scale }, [
+        { x: 0, y: value },
+        { x: 1, y: value },
+      ]);
+      const domain = yAxes[0].yScale.domain();
+
+      expect(domain.every((end) => Number.isFinite(end))).toBe(true);
+      expect(domain.every((end) => Math.sign(end) === Math.sign(value))).toBe(
+        true,
+      );
+      expect(isInside(y.y!.o[0], [0, 300])).toBe(true);
+    },
+  );
+
   it("a constant negative y series runs the same way as a changing one", () => {
     const domainOf = (ys: number[]) =>
       vertical(
