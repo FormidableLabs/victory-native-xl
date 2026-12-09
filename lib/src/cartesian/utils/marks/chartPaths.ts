@@ -254,11 +254,64 @@ export const buildAreaPath = (
 };
 
 /**
- * Builds the path of the band between `upper` and `lower`, paired by index.
- * Each run of pairs whose two points can be placed is filled between its own
- * two edges; the lower edge is drawn at the upper points' x. A pair with a
- * missing end is a gap, bridged on both edges when `connectMissingData` is
- * set.
+ * Appends the band between `top` and `bottom` to `builder` as a new closed
+ * contour: along `top`, then back along `bottom`, each at its own x values.
+ */
+const addBandToPathBuilder = (
+  builder: SkPathBuilder,
+  top: DefinedPoint[],
+  bottom: DefinedPoint[],
+  curveType: CurveType,
+) => {
+  "worklet";
+  const topCount = top.length;
+  const bottomCount = bottom.length;
+  if (topCount === 0 || bottomCount === 0) return;
+  if (!hasOnlyFinitePoints(top) || !hasOnlyFinitePoints(bottom)) return;
+
+  if (curveType === "linear" && USE_ADD_POLY) {
+    const outline: DefinedPoint[] = new Array(topCount + bottomCount);
+    for (let i = 0; i < topCount; i++) {
+      const point = top[i];
+      if (point === undefined) continue;
+      outline[i] = roundPoint(point.x, point.y);
+    }
+    for (let i = 0; i < bottomCount; i++) {
+      const point = bottom[i];
+      if (point === undefined) continue;
+      outline[topCount + bottomCount - 1 - i] = roundPoint(point.x, point.y);
+    }
+    builder.addPoly(outline, true);
+    return;
+  }
+
+  const x: number[] = new Array(topCount);
+  const y: number[] = new Array(topCount);
+  for (let i = 0; i < topCount; i++) {
+    const point = top[i];
+    if (point === undefined) continue;
+    x[i] = point.x;
+    y[i] = point.y;
+  }
+  const bottomX: number[] = new Array(bottomCount);
+  const bottomY: number[] = new Array(bottomCount);
+  for (let i = 0; i < bottomCount; i++) {
+    const point = bottom[i];
+    if (point === undefined) continue;
+    bottomX[bottomCount - 1 - i] = point.x;
+    bottomY[bottomCount - 1 - i] = point.y;
+  }
+  const sink = makeRoundingSink(builder);
+  drawCurve(sink, curveType, x, y, AREA_TOP);
+  drawCurve(sink, curveType, bottomX, bottomY, AREA_BOTTOM);
+};
+
+/**
+ * Builds the path of the band between `upper` and `lower`. Each edge keeps
+ * its own x values. The points are paired by index: a pair with a missing
+ * end is a gap in both edges. When one array is longer, its extra points
+ * join the last band; after a gap they have one edge and draw nothing. With
+ * `connectMissingData`, each edge leaves out only its own missing points.
  */
 export const buildAreaRangePath = (
   upper: PathPoint[],
@@ -268,20 +321,26 @@ export const buildAreaRangePath = (
   "worklet";
   const { curveType = "linear", connectMissingData = false } = options;
   const builder = Skia.PathBuilder.Make();
-  const count = Math.min(upper.length, lower.length);
-  let points: DefinedPoint[] = [];
-  let baseline: number[] = [];
-  for (let i = 0; i <= count; i++) {
-    const top = i < count ? upper[i] : undefined;
-    const bottom = i < count ? lower[i] : undefined;
-    if (top && bottom && isPlaceablePoint(top) && isPlaceablePoint(bottom)) {
-      points.push(top);
-      baseline.push(bottom.y);
-    } else if (i === count || !connectMissingData) {
-      addAreaToPathBuilder(builder, points, baseline, curveType);
-      points = [];
-      baseline = [];
+  const shared = Math.min(upper.length, lower.length);
+  const count = Math.max(upper.length, lower.length);
+  let top: DefinedPoint[] = [];
+  let bottom: DefinedPoint[] = [];
+  for (let i = 0; i < count; i++) {
+    const a = upper[i];
+    const b = lower[i];
+    const placedA = a !== undefined && isPlaceablePoint(a);
+    const placedB = b !== undefined && isPlaceablePoint(b);
+    // Past the end of the shorter array, a point has no partner.
+    const placed = i < shared ? placedA && placedB : placedA || placedB;
+    if (placed || connectMissingData) {
+      if (placedA) top.push(a);
+      if (placedB) bottom.push(b);
+    } else {
+      addBandToPathBuilder(builder, top, bottom, curveType);
+      top = [];
+      bottom = [];
     }
   }
+  addBandToPathBuilder(builder, top, bottom, curveType);
   return builder.detach();
 };

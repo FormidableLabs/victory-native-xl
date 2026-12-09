@@ -34,6 +34,8 @@ A `PointsArray` array that comes from a field of the `points` object exposed by 
 
 A `PointsArray` array that comes from a field of the `points` object exposed by the `children` render function of `CartesianChart`, for the lower bound.
 
+Each edge keeps its own x values, so the two arrays can have different x values and lengths. They are paired by index to find gaps: where either array has no value, the band breaks. When one array is longer, its extra points join the last band. If the shorter array ends in a gap, the extra points have only one edge and draw nothing.
+
 > It is used with `upperPoints` as an alternative to `points`
 
 ### `animate`
@@ -46,7 +48,7 @@ The `animate` prop takes [a `PathAnimationConfig` object](../../animated-paths.m
 
 ### `connectMissingData`
 
-[The `connectMissingData: boolean` value](./use-area-path.md#options) that indicates whether missing data should be interpolated for the resulting `Path`. If set to `true`, the output will be a single, connected area (even if there are missing data values). If set to `false`, if there is missing data values – the path will consist of multiple disconnected "parts".
+[The `connectMissingData: boolean` value](./use-area-path.md#options) that indicates whether missing data should be interpolated for the resulting `Path`. If set to `true`, the output will be a single, connected area (even if there are missing data values). If set to `false`, if there is missing data values – the path will consist of multiple disconnected "parts". With `upperPoints` and `lowerPoints`, each edge bridges only its own missing values.
 
 ### `children`
 
