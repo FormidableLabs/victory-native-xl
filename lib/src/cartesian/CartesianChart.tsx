@@ -395,22 +395,34 @@ function CartesianChartContent<
     }
   }, [chartBounds, onChartBoundsRef]);
 
-  // Report the rescaled scales when their domain, range, outputs or default
-  // ticks change by value. The refs hold the last reported (rescaled) scales, the same
-  // thing compared, so an unchanged transform does not report again.
+  // Report the rescaled scales when their domain, range, outputs or ticks
+  // (by default and at the axis's tick count) change by value. The refs
+  // hold the last reported (rescaled) scales, the same thing compared, so
+  // an unchanged transform does not report again.
   const onScaleRef = useFunctionRef(onScaleChange);
+  const xScaleTickCount = normalizedAxisProps.xAxis.tickCount;
+  const yScaleTickCount = normalizedAxisProps.yAxes[0].tickCount;
   React.useEffect(() => {
     const rescaledX = zoomX.rescaleX(xScale);
     const rescaledY = zoomY.rescaleY(primaryYScale);
     if (
-      !isSameScale(xScaleRef.current, rescaledX) ||
-      !isSameScale(yScaleRef.current, rescaledY)
+      !isSameScale(xScaleRef.current, rescaledX, xScaleTickCount) ||
+      !isSameScale(yScaleRef.current, rescaledY, yScaleTickCount)
     ) {
       xScaleRef.current = rescaledX;
       yScaleRef.current = rescaledY;
       onScaleRef.current?.(rescaledX, rescaledY);
     }
-  }, [onScaleChange, onScaleRef, xScale, zoomX, zoomY, primaryYScale]);
+  }, [
+    onScaleChange,
+    onScaleRef,
+    xScale,
+    zoomX,
+    zoomY,
+    primaryYScale,
+    xScaleTickCount,
+    yScaleTickCount,
+  ]);
 
   // The axes draw with the scales rescaled by the transform the chart
   // rendered for. The scales passed to onScaleChange are separate copies,
