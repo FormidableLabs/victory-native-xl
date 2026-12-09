@@ -8,7 +8,7 @@ import {
   useOptionalCartesianChartContext,
   useOptionalCartesianYScales,
 } from "../contexts/CartesianChartContext";
-import { getYScaleOfPoints } from "../utils/data/pointYAxis";
+import { getYScaleOfLayers } from "../utils/data/pointYAxis";
 import {
   getStackedAreaRuns,
   type StackedAreaPoint,
@@ -88,7 +88,7 @@ export const useStackedAreaPaths = ({
   const yScales = useOptionalCartesianYScales();
   const yScale =
     orientation === "vertical" && yScales
-      ? getYScaleOfPoints(pointsArray[0], yScales)
+      ? getYScaleOfLayers(pointsArray, yScales)
       : undefined;
   const layers = React.useMemo(
     () =>

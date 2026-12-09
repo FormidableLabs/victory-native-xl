@@ -14,7 +14,7 @@ import {
   useCartesianChartContext,
   useCartesianYScales,
 } from "../../contexts/CartesianChartContext";
-import { getYScaleOfPoints } from "../../utils/data/pointYAxis";
+import { getYScaleOfLayers } from "../../utils/data/pointYAxis";
 import { useCategoryBandStep } from "../../contexts/CategoryBandContext";
 import { isSameElements, useStableValue } from "../../../hooks/useStableValue";
 import {
@@ -85,9 +85,9 @@ export const useStackedBarPathsCore = <Context>({
   const points = useStableValue(pointsProp, isSameElements);
   const colors = useStableValue(colorsProp, isSameElements);
   const { xScale } = useCartesianChartContext();
-  // A vertical stack measures from the y axis of its first series.
+  // A vertical stack measures from the y axis of its first series with points.
   const yScales = useCartesianYScales();
-  const valueScale = vertical ? getYScaleOfPoints(points[0], yScales) : xScale;
+  const valueScale = vertical ? getYScaleOfLayers(points, yScales) : xScale;
   // In band mode the bar takes the band's thickness.
   const bandStep = useCategoryBandStep();
   const barWidth = getBarThickness({

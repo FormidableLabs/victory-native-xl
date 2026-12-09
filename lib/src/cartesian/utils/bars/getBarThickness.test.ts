@@ -93,15 +93,12 @@ describe("getBarThickness", () => {
     ).toBe(0);
   });
 
-  it("returns zero when the first stacked series is empty", () => {
-    expect(
-      getBarThickness({
-        points: [[], points],
-        axisStart: 20,
-        axisEnd: 220,
-        innerPadding: 0.25,
-      }),
-    ).toBe(0);
+  it("counts the bars of the first stacked series that has points", () => {
+    const args = { axisStart: 20, axisEnd: 220, innerPadding: 0.25 };
+    expect(getBarThickness({ ...args, points: [[], points] })).toBe(
+      getBarThickness({ ...args, points: [points] }),
+    );
+    expect(getBarThickness({ ...args, points: [[], []] })).toBe(0);
   });
 
   it("ignores non-positive barCount values", () => {

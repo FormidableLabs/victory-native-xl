@@ -29,7 +29,7 @@ Each segment of a `StackedBar` is a tap target for `tap.target` `"lane"` and `"m
 
 An array of `PointsArray` values that come from the fields of the `points` object, as illustrated in the example above, in the stack order (the first one sits next to 0). You need to specify each key; you can't just do `points={[...points]}`. List their keys first in `yKeys`, in the same order, so `yIndex` names the drawn segment.
 
-On a chart with several `yAxis` entries, the stack is in the units of the axis that places the first array's key (the last entry whose `yKeys` lists it). Stack keys from one axis. Points you build yourself lose that link and use the first axis. A press reads the stack for `yIndex` on the axis that places the first key in `yKeys`, so list the stack's keys first in `yKeys` too. It does not follow points you build yourself.
+On a chart with several `yAxis` entries, the stack is in the units of the axis that places the key of the first array that has points (the last entry whose `yKeys` lists it). Stack keys from one axis. Points you build yourself lose that link and use the first axis. A press reads the stack for `yIndex` on the axis that places the first key in `yKeys`, so list the stack's keys first in `yKeys` too. It does not follow points you build yourself.
 
 ### `chartBounds`
 

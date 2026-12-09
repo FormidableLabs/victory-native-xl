@@ -46,3 +46,16 @@ export const getYScaleOfPoints = (
   const axis = first === undefined ? undefined : yAxisByPoint.get(first);
   return (axis !== undefined && yScales[axis]) || yScales[0];
 };
+
+/**
+ * The y scale of the axis that placed the first layer that has points, as
+ * `getYScaleOfPoints`: an empty layer has no axis.
+ */
+export const getYScaleOfLayers = (
+  layers: readonly (readonly object[])[],
+  yScales: readonly [ChartScale, ...ChartScale[]],
+): ChartScale =>
+  getYScaleOfPoints(
+    layers.find((layer) => layer.length > 0),
+    yScales,
+  );

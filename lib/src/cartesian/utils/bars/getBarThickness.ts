@@ -11,6 +11,10 @@ export type GetBarThicknessArgs = {
   bandStep?: number;
 };
 
+const isLayers = (
+  points: PointsArray | PointsArray[],
+): points is PointsArray[] => Array.isArray(points[0]);
+
 export const getBarThickness = ({
   axisStart,
   axisEnd,
@@ -27,10 +31,10 @@ export const getBarThickness = ({
     return (1 - innerPadding) * bandStep;
   }
 
-  const pointsLength =
-    points.length > 0 && Array.isArray(points[0])
-      ? points[0].length
-      : points.length;
+  // Stacks count their bars from the first layer that has points.
+  const pointsLength = isLayers(points)
+    ? points.find((layer) => layer.length > 0)?.length ?? 0
+    : points.length;
   const axisLength = axisEnd - axisStart;
   const numerator = (1 - innerPadding) * axisLength;
   const denominator =

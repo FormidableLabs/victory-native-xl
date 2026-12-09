@@ -49,7 +49,7 @@ useStackedBarPaths({
 
 ### `points`
 
-The `points` argument is an _array_ of `PointsArray` arrays used to generate the bars' paths. On a chart with several `yAxis` entries, the stack is in the units of the axis that places the first array's key, as on [`StackedBar`](./stacked-bar.md#points).
+The `points` argument is an _array_ of `PointsArray` arrays used to generate the bars' paths. On a chart with several `yAxis` entries, the stack is in the units of the axis that places the key of the first array that has points, as on [`StackedBar`](./stacked-bar.md#points).
 
 ### `chartBounds`
 

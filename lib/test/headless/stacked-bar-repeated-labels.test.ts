@@ -234,3 +234,41 @@ describe("a stacked bar with one point built by hand", () => {
     expect(atB.y0).toBeCloseTo(y(22), 3);
   });
 });
+
+describe("a stacked bar on a second y axis", () => {
+  it.each([
+    ["alone", false],
+    ["after an empty layer", true],
+  ] as const)(
+    "measures from that axis and has a width (%s)",
+    async (_, leadingEmpty) => {
+      let topOf20 = NaN;
+      const scene = await recordSceneGraph(
+        verticalChart({
+          data: [{ label: "A", p: 0.5, s: 20 }],
+          xKey: "label",
+          yKeys: ["p", "s"],
+          yAxis: [
+            { yKeys: ["p"], domain: [0, 1] },
+            { yKeys: ["s"], domain: [0, 100] },
+          ],
+          explicitSize: SIZE,
+          headless: true,
+          children: ({ points, chartBounds, yScale }) => {
+            // Both axes span the same height: 20 of 100 is 0.2 of 1.
+            topOf20 = yScale(0.2);
+            return createElement(StackedBar, {
+              points: leadingEmpty ? [[], points.s] : [points.s],
+              chartBounds,
+              colors: leadingEmpty ? COLORS : [COLORS[1]!],
+            });
+          },
+        }),
+      );
+      const [bar] = getBarRects((scene.paths[COLORS[1]!] ?? []).join(" "));
+
+      expect(bar!.y0).toBeCloseTo(topOf20, 3);
+      expect(bar!.x1 - bar!.x0).toBeGreaterThan(0);
+    },
+  );
+});

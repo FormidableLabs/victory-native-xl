@@ -115,3 +115,39 @@ describe("StackedArea with one point built by hand", () => {
     expect(path.contains(probe.x, probe.y)).toBe(true);
   });
 });
+
+describe("StackedArea on a second y axis", () => {
+  it.each([
+    ["alone", false],
+    ["after an empty layer", true],
+  ] as const)(
+    "puts the top of a layer of 20 at that axis's 20 (%s)",
+    async (_, leadingEmpty) => {
+      let topOf20 = NaN;
+      const scene = await recordSceneGraph(
+        verticalChart({
+          data: [0, 1, 2].map((x) => ({ x, p: 0.5, s: 20 })),
+          xKey: "x",
+          yKeys: ["p", "s"],
+          yAxis: [
+            { yKeys: ["p"], domain: [0, 1] },
+            { yKeys: ["s"], domain: [0, 100] },
+          ],
+          explicitSize: { width: 320, height: 240 },
+          headless: true,
+          children: ({ points, yScale }) => {
+            // Both axes span the same height: 20 of 100 is 0.2 of 1.
+            topOf20 = yScale(0.2);
+            return createElement(StackedArea, {
+              points: leadingEmpty ? [[], points.s] : [points.s],
+              y0: yScale(0),
+              colors: leadingEmpty ? [LOW, HIGH] : [HIGH],
+            });
+          },
+        }),
+      );
+
+      expect(top(scene.rects[HIGH])).toBeCloseTo(topOf20, 3);
+    },
+  );
+});
