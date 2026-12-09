@@ -22,3 +22,9 @@ export const getPointDataIndex = (
   point: object | undefined,
   position: number,
 ) => getPointDatum(point) ?? position;
+
+/** Whether the chart built every point of every layer. */
+export const isEveryPointFromChart = (layers: readonly (readonly object[])[]) =>
+  layers.every((layer) =>
+    layer.every((point) => datumByPoint.get(point) !== undefined),
+  );

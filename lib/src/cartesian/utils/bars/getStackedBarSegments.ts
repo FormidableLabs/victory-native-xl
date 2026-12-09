@@ -1,5 +1,9 @@
 import type { InputFieldType, PointsArray } from "../../../types";
-import { getPointDataIndex, getPointDatum } from "../data/pointDatum";
+import {
+  getPointDataIndex,
+  getPointDatum,
+  isEveryPointFromChart,
+} from "../data/pointDatum";
 
 type Point = PointsArray[number];
 
@@ -53,11 +57,9 @@ export const getStackedBarSegments = (
 ): StackedBarSegment[] => {
   // Each row the chart plots is its own stack, also when rows share a
   // label: the press finds segments within a row too. Points built by hand
-  // have no row, so when any layer has such points, every layer stacks by
+  // have no row, so when any point is built by hand, every layer stacks by
   // label.
-  const byRow = points.every(
-    (layer) => layer.length === 0 || getPointDatum(layer[0]) !== undefined,
-  );
+  const byRow = isEveryPointFromChart(points);
   const stacksByRow = new Map<number, CategoryStack>();
   const stacksByCategory = new Map<InputFieldType, CategoryStack>();
   const segments: StackedBarSegment[] = [];

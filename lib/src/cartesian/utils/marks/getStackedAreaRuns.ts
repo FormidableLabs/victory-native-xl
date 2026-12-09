@@ -1,6 +1,6 @@
 import type { PointsArray } from "../../../types";
 import { isPlaceablePoint } from "../../../utils/cleanPointsArray";
-import { getPointDatum } from "../data/pointDatum";
+import { isEveryPointFromChart } from "../data/pointDatum";
 
 export type StackedAreaPoint = {
   x: number;
@@ -75,7 +75,7 @@ const getLayerValues = (
  * below it at the same data index, and a missing value adds nothing there. A
  * missing value only breaks its own layer's run.
  *
- * With `yScale`, and every layer made of points the chart builds, the stack
+ * With `yScale`, and every point of every layer built by the chart, the stack
  * adds data values: a layer's top is `yScale` at the sum of the values up to
  * it, so the stack is right on any y scale. Otherwise it adds canvas heights
  * measured from `y0`, which is right on a linear scale.
@@ -92,10 +92,7 @@ export const getStackedAreaRuns = (
   yScale?: (value: number) => number,
 ): StackedAreaPoint[][][] => {
   const inDataUnits =
-    yScale !== undefined &&
-    pointsArray.every(
-      (points) => points.length === 0 || getPointDatum(points[0]) !== undefined,
-    );
+    yScale !== undefined && isEveryPointFromChart(pointsArray);
   // What the layers below add up to at each index: data values or canvas
   // heights. Undefined where nothing is stacked yet.
   const stacked: (number | undefined)[] = [];

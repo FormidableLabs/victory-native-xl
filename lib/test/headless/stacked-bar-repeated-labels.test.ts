@@ -199,3 +199,38 @@ describe("a stacked bar with a layer built by hand", () => {
     expect(top!.y0).toBeCloseTo(y(11), 3);
   });
 });
+
+describe("a stacked bar with one point built by hand", () => {
+  it("stacks every row by label", async () => {
+    let y = (value: number) => value;
+    const scene = await recordSceneGraph(
+      verticalChart({
+        data: [
+          { label: "A", a: 1, b: 10 },
+          { label: "B", a: 2, b: 20 },
+        ],
+        xKey: "label",
+        yKeys: ["a", "b"],
+        domain: { y: DOMAIN },
+        explicitSize: SIZE,
+        headless: true,
+        children: ({ points, chartBounds, yScale }) => {
+          y = yScale;
+          return createElement(StackedBar, {
+            points: [
+              points.a,
+              points.b.map((point, i) => (i === 1 ? { ...point } : point)),
+            ],
+            chartBounds,
+            colors: COLORS,
+          });
+        },
+      }),
+    );
+    const tops = getBarRects((scene.paths[COLORS[1]!] ?? []).join(" "));
+    const atB = tops.reduce((a, b) => (b.x0 > a.x0 ? b : a));
+
+    expect(atB.y1).toBeCloseTo(y(2), 3);
+    expect(atB.y0).toBeCloseTo(y(22), 3);
+  });
+});

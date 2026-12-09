@@ -1,5 +1,6 @@
 import { createElement } from "react";
 import { scaleSqrt } from "d3-scale";
+import { Skia } from "react-native-skia";
 import { describe, expect, it } from "vitest";
 import { StackedArea } from "victory-native";
 import { verticalChart } from "./utils/chartElement";
@@ -73,4 +74,44 @@ describe("StackedArea on chart points", () => {
       }
     },
   );
+});
+
+describe("StackedArea with one point built by hand", () => {
+  it("keeps that point's own canvas y", async () => {
+    let probe = { x: NaN, y: NaN };
+    const scene = await recordSceneGraph(
+      verticalChart({
+        data: [0, 1, 2].map((x) => ({ x, a: 1, b: 1 })),
+        xKey: "x",
+        yKeys: ["a", "b"],
+        domain: { y: [0, 4] },
+        explicitSize: { width: 320, height: 240 },
+        headless: true,
+        children: ({ points, yScale }) => {
+          const raised = (yScale(1) - yScale(2)) / 2;
+          const second = points.b[1]!;
+          // Halfway up the raise, on the hand-built point's column.
+          probe = { x: second.x, y: yScale(2) - raised / 2 };
+          return createElement(StackedArea, {
+            points: [
+              points.a,
+              points.b.map((point, i) =>
+                i === 1 && typeof point.y === "number"
+                  ? { ...point, y: point.y - raised }
+                  : point,
+              ),
+            ],
+            y0: yScale(0),
+            colors: [LOW, HIGH],
+          });
+        },
+      }),
+    );
+    const path = Skia.Path.MakeFromSVGString(
+      (scene.paths[HIGH] ?? []).join(" "),
+    );
+    if (!path) throw new Error("The path did not parse.");
+
+    expect(path.contains(probe.x, probe.y)).toBe(true);
+  });
 });

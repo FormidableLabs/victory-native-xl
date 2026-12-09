@@ -23,7 +23,7 @@ An array of `PointsArrays` that comes from the fields of the `points` object, as
 
 The first array is the bottom layer. Each layer sits on the layers below it: give each key its own value, not a running total. The chart adds the values, so the top of a layer is at the sum of its value and the values below it, on any y scale (for example a log or square-root axis). A missing value adds nothing at its index and breaks only its own layer, unless [`connectMissingData`](#connectmissingdata) bridges it.
 
-Points you build yourself in canvas coordinates, instead of taking them from `points`, stack by their canvas heights above `y0`. That is right on a linear y scale only.
+When any point is one you build yourself in canvas coordinates, instead of taking it from `points`, the whole stack adds canvas heights above `y0`. That is right on a linear y scale only.
 
 The chart computes its y domain from each key on its own, not from the stacked total. Set `domain.y` on `CartesianChart` so that it holds the total, as in the example above.
 
