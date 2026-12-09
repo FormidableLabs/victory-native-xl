@@ -93,6 +93,8 @@ export const BarGraphLabels = ({
     let labelBaselineX = horizontal ? baselinePx ?? xScale(0) : 0;
     const labelBaselineY = horizontal ? undefined : baselinePx;
     let rangeLowerY: number | undefined;
+    // No bar is drawn where its category cannot be placed.
+    if (!Number.isFinite(horizontal ? point.y : x)) return null;
     if (lowerPoints) {
       // A range bar draws only when both its ends can be placed.
       const valueAxis = horizontal ? "x" : "y";

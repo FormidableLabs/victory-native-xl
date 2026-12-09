@@ -1,6 +1,8 @@
 import { scaleLinear } from "d3-scale";
 import fc from "fast-check";
+import { createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { Bar } from "victory-native";
 import { getFontGlyphWidth } from "../../src/utils/getFontGlyphWidth";
 import {
   BAR_DATA,
@@ -12,6 +14,7 @@ import {
   SERIES_COLORS,
 } from "./fixtures/barFeaturesGrid";
 import { getBarRects, getEndRadius } from "./utils/barRects";
+import { verticalChart } from "./utils/chartElement";
 import { loadTestFont } from "./utils/loadTestFont";
 import { recordSceneGraph } from "./utils/recordSceneGraph";
 
@@ -189,6 +192,42 @@ describe("range bars without a drawable upper end", () => {
       ]);
     });
   }
+});
+
+describe("bars at a category the log x axis cannot place", () => {
+  it.each([
+    ["a range bar", true],
+    ["a bar", false],
+  ] as const)("%s: formats no label for that bar", async (_, range) => {
+    const formatted: unknown[] = [];
+    await recordSceneGraph(
+      verticalChart({
+        data: [0, 1, 10].map((x) => ({ x, y: 30 + x, z: 10 })),
+        xKey: "x",
+        yKeys: ["y", "z"],
+        xAxis: { scale: "log" },
+        domain: { y: [0, 50] },
+        explicitSize: { width: 320, height: 240 },
+        headless: true,
+        children: ({ points, chartBounds }) =>
+          createElement(Bar, {
+            points: points.y,
+            lowerPoints: range ? points.z : undefined,
+            chartBounds,
+            labels: {
+              position: "top",
+              font,
+              color: LABEL_COLORS[0],
+              formatLabel: (value) => {
+                formatted.push(value);
+                return String(value);
+              },
+            },
+          }),
+      }),
+    );
+    expect(formatted).toEqual([31, 40]);
+  });
 });
 
 describe("vertical range-bar labels measure from the bar", () => {
