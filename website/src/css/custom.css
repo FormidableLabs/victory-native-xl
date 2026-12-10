@@ -179,8 +179,18 @@ html:not(.plugin-pages) ::selection {
   transition: opacity 0.2s ease-in-out;
 }
 
-.navbar__inner {
+/* The theme toggle draws in currentColor; in the drawer's top row the page
+   text colour is 1.2:1 on the navy. */
+.navbar__inner,
+.navbar-sidebar__brand {
   color: white;
+}
+
+/* The toggle's hover fill is emphasis-200, light grey in the light theme,
+   where the white icon on it is 1.2:1. */
+[data-theme="light"] .navbar__inner,
+[data-theme="light"] .navbar-sidebar__brand {
+  --ifm-color-emphasis-200: rgb(255 255 255 / 0.12);
 }
 
 /* In the drawer, the docs sidebar keeps the page colours: its links are
