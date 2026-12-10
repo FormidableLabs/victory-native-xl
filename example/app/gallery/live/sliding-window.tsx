@@ -34,7 +34,7 @@ export const meta = {
   chartType: "line",
   apis: ["CartesianChart", "Line", "useChartFollowState"],
   features: ["streaming", "sliding-window", "pan-zoom"],
-  themes: ["default", "apple", "material"],
+  themes: ["default", "soft", "tonal"],
   route: "/gallery/live/sliding-window",
 } as const satisfies GalleryMeta;
 

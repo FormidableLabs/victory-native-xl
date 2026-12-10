@@ -27,7 +27,7 @@ export const meta = {
   chartType: "kpi",
   apis: ["Area", "CartesianChart", "Line"],
   features: ["small-multiples"],
-  themes: ["default", "apple", "material"],
+  themes: ["default", "soft", "tonal"],
   route: "/gallery/health/today",
 } as const satisfies GalleryMeta;
 

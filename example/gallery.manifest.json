@@ -22,8 +22,8 @@
           ],
           "themes": [
             "default",
-            "apple",
-            "material"
+            "soft",
+            "tonal"
           ],
           "route": "/gallery/health/activity-split",
           "file": "example/app/gallery/health/activity-split.tsx"
@@ -45,8 +45,8 @@
           ],
           "themes": [
             "default",
-            "apple",
-            "material"
+            "soft",
+            "tonal"
           ],
           "route": "/gallery/health/heart-rate-day",
           "file": "example/app/gallery/health/heart-rate-day.tsx"
@@ -68,8 +68,8 @@
           ],
           "themes": [
             "default",
-            "apple",
-            "material"
+            "soft",
+            "tonal"
           ],
           "route": "/gallery/health/sleep-stages",
           "file": "example/app/gallery/health/sleep-stages.tsx"
@@ -91,8 +91,8 @@
           ],
           "themes": [
             "default",
-            "apple",
-            "material"
+            "soft",
+            "tonal"
           ],
           "route": "/gallery/health/steps-week",
           "file": "example/app/gallery/health/steps-week.tsx"
@@ -113,8 +113,8 @@
           ],
           "themes": [
             "default",
-            "apple",
-            "material"
+            "soft",
+            "tonal"
           ],
           "route": "/gallery/health/today",
           "file": "example/app/gallery/health/today.tsx"
@@ -135,8 +135,8 @@
           ],
           "themes": [
             "default",
-            "apple",
-            "material"
+            "soft",
+            "tonal"
           ],
           "route": "/gallery/health/workouts",
           "file": "example/app/gallery/health/workouts.tsx"
@@ -164,8 +164,8 @@
           ],
           "themes": [
             "default",
-            "apple",
-            "material"
+            "soft",
+            "tonal"
           ],
           "route": "/gallery/weather/hourly-forecast",
           "file": "example/app/gallery/weather/hourly-forecast.tsx"
@@ -185,8 +185,8 @@
           ],
           "themes": [
             "default",
-            "apple",
-            "material"
+            "soft",
+            "tonal"
           ],
           "route": "/gallery/weather/humidity-temperature",
           "file": "example/app/gallery/weather/humidity-temperature.tsx"
@@ -204,8 +204,8 @@
           "features": [],
           "themes": [
             "default",
-            "apple",
-            "material"
+            "soft",
+            "tonal"
           ],
           "route": "/gallery/weather/precipitation",
           "file": "example/app/gallery/weather/precipitation.tsx"
@@ -228,8 +228,8 @@
           ],
           "themes": [
             "default",
-            "apple",
-            "material"
+            "soft",
+            "tonal"
           ],
           "route": "/gallery/weather/temperature-year",
           "file": "example/app/gallery/weather/temperature-year.tsx"
@@ -258,8 +258,8 @@
           ],
           "themes": [
             "default",
-            "apple",
-            "material"
+            "soft",
+            "tonal"
           ],
           "route": "/gallery/live/heart-monitor",
           "file": "example/app/gallery/live/heart-monitor.tsx"
@@ -285,8 +285,8 @@
           ],
           "themes": [
             "default",
-            "apple",
-            "material"
+            "soft",
+            "tonal"
           ],
           "route": "/gallery/live/metrics-dashboard",
           "file": "example/app/gallery/live/metrics-dashboard.tsx"
@@ -314,8 +314,8 @@
           ],
           "themes": [
             "default",
-            "apple",
-            "material"
+            "soft",
+            "tonal"
           ],
           "route": "/gallery/live/price-ticker",
           "file": "example/app/gallery/live/price-ticker.tsx"
@@ -338,8 +338,8 @@
           ],
           "themes": [
             "default",
-            "apple",
-            "material"
+            "soft",
+            "tonal"
           ],
           "route": "/gallery/live/sliding-window",
           "file": "example/app/gallery/live/sliding-window.tsx"
@@ -369,8 +369,8 @@
           "features": [],
           "themes": [
             "default",
-            "apple",
-            "material"
+            "soft",
+            "tonal"
           ],
           "route": "/gallery/finance/chart-styles",
           "file": "example/app/gallery/finance/chart-styles.tsx"
@@ -393,8 +393,8 @@
           ],
           "themes": [
             "default",
-            "apple",
-            "material"
+            "soft",
+            "tonal"
           ],
           "route": "/gallery/finance/market-depth",
           "file": "example/app/gallery/finance/market-depth.tsx"
@@ -417,8 +417,8 @@
           ],
           "themes": [
             "default",
-            "apple",
-            "material"
+            "soft",
+            "tonal"
           ],
           "route": "/gallery/finance/portfolio",
           "file": "example/app/gallery/finance/portfolio.tsx"
@@ -440,8 +440,8 @@
           ],
           "themes": [
             "default",
-            "apple",
-            "material"
+            "soft",
+            "tonal"
           ],
           "route": "/gallery/finance/returns-histogram",
           "file": "example/app/gallery/finance/returns-histogram.tsx"
@@ -478,8 +478,8 @@
           ],
           "themes": [
             "default",
-            "apple",
-            "material"
+            "soft",
+            "tonal"
           ],
           "route": "/gallery/finance/trading-chart",
           "file": "example/app/gallery/finance/trading-chart.tsx"
@@ -506,8 +506,8 @@
           ],
           "themes": [
             "default",
-            "apple",
-            "material"
+            "soft",
+            "tonal"
           ],
           "route": "/gallery/animation/bars-grow",
           "file": "example/app/gallery/animation/bars-grow.tsx"
@@ -530,8 +530,8 @@
           ],
           "themes": [
             "default",
-            "apple",
-            "material"
+            "soft",
+            "tonal"
           ],
           "route": "/gallery/animation/data-morph",
           "file": "example/app/gallery/animation/data-morph.tsx"
@@ -551,8 +551,8 @@
           ],
           "themes": [
             "default",
-            "apple",
-            "material"
+            "soft",
+            "tonal"
           ],
           "route": "/gallery/animation/line-draw-on",
           "file": "example/app/gallery/animation/line-draw-on.tsx"
@@ -574,8 +574,8 @@
           ],
           "themes": [
             "default",
-            "apple",
-            "material"
+            "soft",
+            "tonal"
           ],
           "route": "/gallery/animation/shader",
           "file": "example/app/gallery/animation/shader.tsx"
@@ -595,8 +595,8 @@
           ],
           "themes": [
             "default",
-            "apple",
-            "material"
+            "soft",
+            "tonal"
           ],
           "route": "/gallery/animation/slices-sweep",
           "file": "example/app/gallery/animation/slices-sweep.tsx"
@@ -623,8 +623,8 @@
           ],
           "themes": [
             "default",
-            "apple",
-            "material"
+            "soft",
+            "tonal"
           ],
           "route": "/gallery/city/air-quality",
           "file": "example/app/gallery/city/air-quality.tsx"
@@ -646,8 +646,8 @@
           ],
           "themes": [
             "default",
-            "apple",
-            "material"
+            "soft",
+            "tonal"
           ],
           "route": "/gallery/city/commute-share",
           "file": "example/app/gallery/city/commute-share.tsx"
@@ -670,8 +670,8 @@
           ],
           "themes": [
             "default",
-            "apple",
-            "material"
+            "soft",
+            "tonal"
           ],
           "route": "/gallery/city/energy-mix",
           "file": "example/app/gallery/city/energy-mix.tsx"
@@ -691,8 +691,8 @@
           ],
           "themes": [
             "default",
-            "apple",
-            "material"
+            "soft",
+            "tonal"
           ],
           "route": "/gallery/city/ridership-targets",
           "file": "example/app/gallery/city/ridership-targets.tsx"
@@ -710,8 +710,8 @@
           "features": [],
           "themes": [
             "default",
-            "apple",
-            "material"
+            "soft",
+            "tonal"
           ],
           "route": "/gallery/city/service-hours",
           "file": "example/app/gallery/city/service-hours.tsx"
@@ -736,8 +736,8 @@
           ],
           "themes": [
             "default",
-            "apple",
-            "material"
+            "soft",
+            "tonal"
           ],
           "route": "/gallery/city/station-entries",
           "file": "example/app/gallery/city/station-entries.tsx"
@@ -759,8 +759,8 @@
           ],
           "themes": [
             "default",
-            "apple",
-            "material"
+            "soft",
+            "tonal"
           ],
           "route": "/gallery/city/traffic-heatmap",
           "file": "example/app/gallery/city/traffic-heatmap.tsx"
@@ -782,8 +782,8 @@
           ],
           "themes": [
             "default",
-            "apple",
-            "material"
+            "soft",
+            "tonal"
           ],
           "route": "/gallery/city/transit-modes",
           "file": "example/app/gallery/city/transit-modes.tsx"
@@ -801,8 +801,8 @@
           "features": [],
           "themes": [
             "default",
-            "apple",
-            "material"
+            "soft",
+            "tonal"
           ],
           "route": "/gallery/city/travel-times",
           "file": "example/app/gallery/city/travel-times.tsx"

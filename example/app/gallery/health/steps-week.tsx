@@ -37,7 +37,7 @@ export const meta = {
   chartType: "bar",
   apis: ["Bar", "CartesianChart", "useChartPressState"],
   features: ["press", "reference-line"],
-  themes: ["default", "apple", "material"],
+  themes: ["default", "soft", "tonal"],
   route: "/gallery/health/steps-week",
 } as const satisfies GalleryMeta;
 

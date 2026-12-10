@@ -1,5 +1,5 @@
 # Gallery smoke test: open the Gallery from home, switch the theme to
-# Apple-inspired dark, then open one example per section (Health, Weather,
+# Soft dark, then open one example per section (Health, Weather,
 # Live data) and check that the theme holds. The theme lives in memory only,
 # so every launch starts at Default: no cleanup is needed between runs.
 # Back is a platform step: the native-stack back button on iOS, the
@@ -19,24 +19,24 @@ steps:
       timeout: 15000
   - await: { idle: true }
   - assert: { text: { in: { id: gallery-theme-button }, matches: '^Theme: Default, ' } }
-  - echo: Switch the theme to Apple-inspired, dark
+  - echo: Switch the theme to Soft, dark
   - tap: { id: gallery-theme-button }
-  - await: { visible: { id: gallery-theme-family-apple } }
+  - await: { visible: { id: gallery-theme-family-soft } }
   - await: { idle: true }
-  - tap: { id: gallery-theme-family-apple }
+  - tap: { id: gallery-theme-family-soft }
   - tap: { id: gallery-theme-appearance-dark }
-  - await: { text: { in: { id: gallery-theme-sheet }, matches: 'Apple-inspired, dark' } }
+  - await: { text: { in: { id: gallery-theme-sheet }, matches: 'Soft, dark' } }
   - tap: { id: gallery-theme-done }
   - await: { hidden: { id: gallery-theme-sheet } }
   - await: { idle: true }
-  - assert: { text: { in: { id: gallery-theme-button }, equals: "Theme: Apple-inspired, dark" } }
+  - assert: { text: { in: { id: gallery-theme-button }, equals: "Theme: Soft, dark" } }
   - echo: "Health: open Steps this week, keep the theme, go back"
   - tap: { id: gallery-card-health-steps-week }
   - await:
       visible: { text: Daily steps as rounded bars with a goal line }
       timeout: 10000
   - await: { idle: true }
-  - assert: { text: { in: { id: gallery-theme-button }, equals: "Theme: Apple-inspired, dark" } }
+  - assert: { text: { in: { id: gallery-theme-button }, equals: "Theme: Soft, dark" } }
   - assert: { visible: { text: Daily average } }
   - when: { platform: ios }
     steps:
@@ -57,7 +57,7 @@ steps:
       timeout: 10000
   - await: { idle: true }
   - assert: { visible: { text: Rain most likely at } }
-  - assert: { text: { in: { id: gallery-theme-button }, equals: "Theme: Apple-inspired, dark" } }
+  - assert: { text: { in: { id: gallery-theme-button }, equals: "Theme: Soft, dark" } }
   - when: { platform: ios }
     steps:
       - tap: { id: BackButton }
@@ -76,4 +76,4 @@ steps:
       visible: { id: sliding-window-pause }
       timeout: 10000
   - await: { idle: true }
-  - assert: { text: { in: { id: gallery-theme-button }, equals: "Theme: Apple-inspired, dark" } }
+  - assert: { text: { in: { id: gallery-theme-button }, equals: "Theme: Soft, dark" } }

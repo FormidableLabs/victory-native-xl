@@ -33,7 +33,7 @@ export const meta = {
   chartType: "bullet",
   apis: ["CartesianChart", "HorizontalBar"],
   features: ["reference-line"],
-  themes: ["default", "apple", "material"],
+  themes: ["default", "soft", "tonal"],
   route: "/gallery/city/ridership-targets",
 } as const satisfies GalleryMeta;
 

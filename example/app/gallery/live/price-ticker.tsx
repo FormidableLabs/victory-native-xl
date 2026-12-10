@@ -64,7 +64,7 @@ export const meta = {
     "useChartFollowState",
   ],
   features: ["streaming", "sliding-window", "reference-line", "set-viewport"],
-  themes: ["default", "apple", "material"],
+  themes: ["default", "soft", "tonal"],
   route: "/gallery/live/price-ticker",
 } as const satisfies GalleryMeta;
 

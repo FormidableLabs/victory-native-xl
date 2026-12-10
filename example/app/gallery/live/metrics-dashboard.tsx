@@ -37,7 +37,7 @@ export const meta = {
   chartType: "dashboard",
   apis: ["Area", "Bar", "CartesianChart", "Line", "useChartFollowState"],
   features: ["streaming", "sliding-window", "small-multiples", "synced-charts"],
-  themes: ["default", "apple", "material"],
+  themes: ["default", "soft", "tonal"],
   route: "/gallery/live/metrics-dashboard",
 } as const satisfies GalleryMeta;
 

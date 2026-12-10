@@ -38,7 +38,7 @@ export const meta = {
   chartType: "gauge",
   apis: ["Pie", "PolarChart"],
   features: ["animate"],
-  themes: ["default", "apple", "material"],
+  themes: ["default", "soft", "tonal"],
   route: "/gallery/city/air-quality",
 } as const satisfies GalleryMeta;
 

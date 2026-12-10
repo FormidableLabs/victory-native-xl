@@ -1,11 +1,9 @@
 /**
- * The six Gallery themes: Default, Apple-inspired and Material-inspired,
- * each in light and dark.
+ * The six Gallery themes: Default, Soft and Tonal, each in light and dark.
  *
- * "Inspired by" means tokens and idioms only: Apple-inspired uses
- * quiet axes, horizontal grid lines only, rounded bar ends and large
- * numeric callouts; Material-inspired uses M3-style colour roles, tonal
- * palettes and outlined surfaces. No trademarks, logos or platform assets.
+ * Soft uses grouped backgrounds, quiet axes, horizontal grid lines only,
+ * rounded bar ends and large numeric callouts; Tonal uses tonal surfaces
+ * from a purple seed, outlined cards and a framed plot.
  */
 import {
   familyNames,
@@ -123,12 +121,12 @@ const defaultDark: ChartTheme = {
   },
 };
 
-// Apple-inspired: grouped backgrounds, system-style colours, quiet axes,
+// Soft: grouped backgrounds, bright accent colours, quiet axes,
 // horizontal grid lines only, fully rounded bar ends.
-const appleLight: ChartTheme = {
-  family: "apple",
+const softLight: ChartTheme = {
+  family: "soft",
   scheme: "light",
-  name: familyNames.apple,
+  name: familyNames.soft,
   colors: {
     background: "#f2f2f7",
     surface: "#ffffff",
@@ -190,8 +188,8 @@ const appleLight: ChartTheme = {
   },
 };
 
-const appleDark: ChartTheme = {
-  ...appleLight,
+const softDark: ChartTheme = {
+  ...softLight,
   scheme: "dark",
   colors: {
     background: "#000000",
@@ -207,7 +205,7 @@ const appleDark: ChartTheme = {
     warning: "#ff9f0a",
   },
   chart: {
-    ...appleLight.chart,
+    ...softLight.chart,
     palette: {
       categorical: [
         "#0a84ff",
@@ -220,8 +218,8 @@ const appleDark: ChartTheme = {
       sequential: ["#0a2a52", "#0b4a8f", "#0a6bd6", "#0a84ff", "#7cbcff"],
       diverging: ["#0a84ff", "#0b4a8f", "#3a3a3c", "#7a2620", "#ff453a"],
     },
-    grid: { ...appleLight.chart.grid, color: "#38383a" },
-    axis: { ...appleLight.chart.axis, labelColor: "#98989f" },
+    grid: { ...softLight.chart.grid, color: "#38383a" },
+    axis: { ...softLight.chart.axis, labelColor: "#98989f" },
     frame: { color: "#38383a", width: 0 },
     tooltip: { background: "#2c2c2e", text: "#ffffff", border: "#48484a" },
     selection: {
@@ -233,12 +231,12 @@ const appleDark: ChartTheme = {
   },
 };
 
-// Material-inspired: M3-style colour roles from a purple seed, tonal
-// palettes, outlined surfaces, solid grid in both directions, an axis frame.
-const materialLight: ChartTheme = {
-  family: "material",
+// Tonal: colour roles and tonal palettes from a purple seed, outlined
+// surfaces, solid grid in both directions, an axis frame.
+const tonalLight: ChartTheme = {
+  family: "tonal",
   scheme: "light",
-  name: familyNames.material,
+  name: familyNames.tonal,
   colors: {
     background: "#fef7ff",
     surface: "#fef7ff",
@@ -305,8 +303,8 @@ const materialLight: ChartTheme = {
   },
 };
 
-const materialDark: ChartTheme = {
-  ...materialLight,
+const tonalDark: ChartTheme = {
+  ...tonalLight,
   scheme: "dark",
   colors: {
     background: "#141218",
@@ -322,7 +320,7 @@ const materialDark: ChartTheme = {
     warning: "#ffb870",
   },
   chart: {
-    ...materialLight.chart,
+    ...tonalLight.chart,
     palette: {
       categorical: [
         "#d0bcff",
@@ -335,9 +333,9 @@ const materialDark: ChartTheme = {
       sequential: ["#381e72", "#4f378b", "#7f67be", "#b69df8", "#eaddff"],
       diverging: ["#9ecaff", "#00497d", "#36343b", "#8c1d18", "#f2b8b5"],
     },
-    grid: { ...materialLight.chart.grid, color: "#36343b" },
+    grid: { ...tonalLight.chart.grid, color: "#36343b" },
     axis: {
-      ...materialLight.chart.axis,
+      ...tonalLight.chart.axis,
       labelColor: "#cac4d0",
       tickColor: "#938f99",
     },
@@ -354,8 +352,8 @@ const materialDark: ChartTheme = {
 
 export const themes: Record<ThemeFamily, Record<ColorScheme, ChartTheme>> = {
   default: { light: defaultLight, dark: defaultDark },
-  apple: { light: appleLight, dark: appleDark },
-  material: { light: materialLight, dark: materialDark },
+  soft: { light: softLight, dark: softDark },
+  tonal: { light: tonalLight, dark: tonalDark },
 };
 
 export const getTheme = (family: ThemeFamily, scheme: ColorScheme) =>

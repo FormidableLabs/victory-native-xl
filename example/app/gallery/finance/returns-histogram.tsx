@@ -49,7 +49,7 @@ export const meta = {
   chartType: "histogram",
   apis: ["Bar", "CartesianChart", "binData", "useChartPressState"],
   features: ["press"],
-  themes: ["default", "apple", "material"],
+  themes: ["default", "soft", "tonal"],
   route: "/gallery/finance/returns-histogram",
 } as const satisfies GalleryMeta;
 

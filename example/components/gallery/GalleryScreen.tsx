@@ -52,7 +52,7 @@ export function GalleryScreen({
   );
 }
 
-/** A themed card: filled on Apple-inspired, outlined elsewhere. */
+/** A themed card: filled on Soft, outlined elsewhere. */
 export function GalleryCard({
   title,
   subtitle,

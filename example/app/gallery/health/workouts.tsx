@@ -30,7 +30,7 @@ export const meta = {
   chartType: "scatter",
   apis: ["CartesianChart", "Scatter", "useChartPressState"],
   features: ["press"],
-  themes: ["default", "apple", "material"],
+  themes: ["default", "soft", "tonal"],
   route: "/gallery/health/workouts",
 } as const satisfies GalleryMeta;
 

@@ -22,7 +22,7 @@ import { Text } from "../components/Text";
 const GALLERY_ENTRY: ChartRoute = {
   title: "Gallery",
   description:
-    "Themed, copyable examples: health, weather, live data, finance, city and transport, and animation. Switch between Default, Apple-inspired and Material-inspired themes.",
+    "Themed, copyable examples: health, weather, live data, finance, city and transport, and animation. Switch between the Default, Soft and Tonal themes.",
   path: "/gallery",
 };
 

@@ -42,7 +42,7 @@ export const meta = {
   chartType: "heatmap",
   apis: ["CartesianChart", "StackedBar", "useChartPressState"],
   features: ["selection", "hit-target"],
-  themes: ["default", "apple", "material"],
+  themes: ["default", "soft", "tonal"],
   route: "/gallery/city/traffic-heatmap",
 } as const satisfies GalleryMeta;
 

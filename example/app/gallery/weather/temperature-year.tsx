@@ -40,7 +40,7 @@ export const meta = {
   chartType: "area-range",
   apis: ["AreaRange", "CartesianChart", "Line", "useChartPressState"],
   features: ["press", "time-axis"],
-  themes: ["default", "apple", "material"],
+  themes: ["default", "soft", "tonal"],
   route: "/gallery/weather/temperature-year",
 } as const satisfies GalleryMeta;
 

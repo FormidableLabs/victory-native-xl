@@ -12,7 +12,7 @@ Open any example in the tables below to run it live on its own page, from the sa
 
 1. Start the example app from the repository root: `yarn workspace example ios`, `yarn workspace example android` or `yarn workspace example web`.
 2. On the home screen, open **Gallery**.
-3. Use **Theme** in the header to switch between the Default, Apple-inspired and Material-inspired themes, in light or dark.
+3. Use **Theme** in the header to switch between the Default, Soft and Tonal themes, in light or dark.
 
 Every example's header comment says which APIs it uses and why. The themes are example code in `example/design/`; they are not part of `victory-native`.
 

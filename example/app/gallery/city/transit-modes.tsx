@@ -40,7 +40,7 @@ export const meta = {
   chartType: "bar-group",
   apis: ["BarGroup", "CartesianChart", "useChartPressState"],
   features: ["selection", "hit-target"],
-  themes: ["default", "apple", "material"],
+  themes: ["default", "soft", "tonal"],
   route: "/gallery/city/transit-modes",
 } as const satisfies GalleryMeta;
 

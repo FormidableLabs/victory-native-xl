@@ -34,7 +34,7 @@ export const meta = {
   chartType: "bar",
   apis: ["Bar", "CartesianChart"],
   features: ["animate"],
-  themes: ["default", "apple", "material"],
+  themes: ["default", "soft", "tonal"],
   route: "/gallery/animation/bars-grow",
 } as const satisfies GalleryMeta;
 

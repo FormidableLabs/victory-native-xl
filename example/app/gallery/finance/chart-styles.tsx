@@ -65,7 +65,7 @@ export const meta = {
     "getCandlestickGeometry",
   ],
   features: [],
-  themes: ["default", "apple", "material"],
+  themes: ["default", "soft", "tonal"],
   route: "/gallery/finance/chart-styles",
 } as const satisfies GalleryMeta;
 

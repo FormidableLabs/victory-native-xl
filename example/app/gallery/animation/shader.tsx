@@ -43,7 +43,7 @@ export const meta = {
   chartType: "area",
   apis: ["Area", "CartesianChart", "Line"],
   features: ["animate", "shader"],
-  themes: ["default", "apple", "material"],
+  themes: ["default", "soft", "tonal"],
   route: "/gallery/animation/shader",
 } as const satisfies GalleryMeta;
 

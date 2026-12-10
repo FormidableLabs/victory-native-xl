@@ -49,7 +49,7 @@ export const meta = {
   chartType: "step-line",
   apis: ["Area", "CartesianChart", "Line", "useChartPressState"],
   features: ["press", "reference-line"],
-  themes: ["default", "apple", "material"],
+  themes: ["default", "soft", "tonal"],
   route: "/gallery/finance/market-depth",
 } as const satisfies GalleryMeta;
 

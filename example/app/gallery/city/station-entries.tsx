@@ -54,7 +54,7 @@ export const meta = {
     "useChartTransformState",
   ],
   features: ["log-scale", "pan-zoom", "snap", "rubber-band"],
-  themes: ["default", "apple", "material"],
+  themes: ["default", "soft", "tonal"],
   route: "/gallery/city/station-entries",
 } as const satisfies GalleryMeta;
 

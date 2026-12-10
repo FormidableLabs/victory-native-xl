@@ -30,7 +30,7 @@ export const meta = {
   chartType: "line",
   apis: ["CartesianChart", "Line"],
   features: ["dual-y-axes"],
-  themes: ["default", "apple", "material"],
+  themes: ["default", "soft", "tonal"],
   route: "/gallery/weather/humidity-temperature",
 } as const satisfies GalleryMeta;
 

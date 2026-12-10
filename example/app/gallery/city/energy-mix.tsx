@@ -44,7 +44,7 @@ export const meta = {
   chartType: "stacked-area",
   apis: ["CartesianChart", "StackedArea", "useChartPressState"],
   features: ["press", "selection", "select-on-release"],
-  themes: ["default", "apple", "material"],
+  themes: ["default", "soft", "tonal"],
   route: "/gallery/city/energy-mix",
 } as const satisfies GalleryMeta;
 

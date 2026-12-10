@@ -41,7 +41,7 @@ export const meta = {
   chartType: "area-range",
   apis: ["AreaRange", "CartesianChart", "Line", "useChartPressState"],
   features: ["press"],
-  themes: ["default", "apple", "material"],
+  themes: ["default", "soft", "tonal"],
   route: "/gallery/health/heart-rate-day",
 } as const satisfies GalleryMeta;
 

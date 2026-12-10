@@ -39,7 +39,7 @@ export const meta = {
   chartType: "line",
   apis: ["CartesianChart", "Line"],
   features: ["animate"],
-  themes: ["default", "apple", "material"],
+  themes: ["default", "soft", "tonal"],
   route: "/gallery/animation/line-draw-on",
 } as const satisfies GalleryMeta;
 

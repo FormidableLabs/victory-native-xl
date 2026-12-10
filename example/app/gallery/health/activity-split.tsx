@@ -27,7 +27,7 @@ export const meta = {
   chartType: "donut",
   apis: ["Pie", "PolarChart", "usePolarPressState"],
   features: ["selection"],
-  themes: ["default", "apple", "material"],
+  themes: ["default", "soft", "tonal"],
   route: "/gallery/health/activity-split",
 } as const satisfies GalleryMeta;
 

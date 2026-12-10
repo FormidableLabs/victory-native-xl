@@ -31,7 +31,7 @@ export const meta = {
   chartType: "dot-plot",
   apis: ["CartesianChart", "Scatter"],
   features: [],
-  themes: ["default", "apple", "material"],
+  themes: ["default", "soft", "tonal"],
   route: "/gallery/city/travel-times",
 } as const satisfies GalleryMeta;
 

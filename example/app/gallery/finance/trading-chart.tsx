@@ -112,7 +112,7 @@ export const meta = {
     "indicators",
     "hover",
   ],
-  themes: ["default", "apple", "material"],
+  themes: ["default", "soft", "tonal"],
   route: "/gallery/finance/trading-chart",
 } as const satisfies GalleryMeta;
 

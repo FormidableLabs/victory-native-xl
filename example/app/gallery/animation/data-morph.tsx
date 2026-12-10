@@ -42,7 +42,7 @@ export const meta = {
   chartType: "area",
   apis: ["Area", "Bar", "CartesianChart", "Line"],
   features: ["animate", "data-morph"],
-  themes: ["default", "apple", "material"],
+  themes: ["default", "soft", "tonal"],
   route: "/gallery/animation/data-morph",
 } as const satisfies GalleryMeta;
 

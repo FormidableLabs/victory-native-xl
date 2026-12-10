@@ -33,7 +33,7 @@ export const meta = {
   chartType: "range-bar",
   apis: ["CartesianChart", "HorizontalBar"],
   features: [],
-  themes: ["default", "apple", "material"],
+  themes: ["default", "soft", "tonal"],
   route: "/gallery/city/service-hours",
 } as const satisfies GalleryMeta;
 

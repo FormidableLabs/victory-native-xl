@@ -35,7 +35,7 @@ export const meta = {
   chartType: "horizontal-bar",
   apis: ["CartesianChart", "HorizontalBar", "useChartPressState"],
   features: ["selection", "hit-target"],
-  themes: ["default", "apple", "material"],
+  themes: ["default", "soft", "tonal"],
   route: "/gallery/city/commute-share",
 } as const satisfies GalleryMeta;
 

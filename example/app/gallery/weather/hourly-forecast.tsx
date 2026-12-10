@@ -35,7 +35,7 @@ export const meta = {
   chartType: "step-line",
   apis: ["CartesianChart", "Line", "useChartPressState"],
   features: ["press"],
-  themes: ["default", "apple", "material"],
+  themes: ["default", "soft", "tonal"],
   route: "/gallery/weather/hourly-forecast",
 } as const satisfies GalleryMeta;
 

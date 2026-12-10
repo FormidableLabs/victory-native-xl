@@ -1,8 +1,8 @@
 /**
- * Holds the Gallery's theme choice: a family (Default, Apple-inspired,
- * Material-inspired) and an appearance (system, light or dark). The
- * system light/dark setting is the default. The choice lives in memory
- * only, so every launch starts from the same state.
+ * Holds the Gallery's theme choice: a family (Default, Soft, Tonal) and
+ * an appearance (system, light or dark). The system light/dark setting is
+ * the default. The choice lives in memory only, so every launch starts
+ * from the same state.
  */
 import * as React from "react";
 import { useColorScheme } from "react-native";

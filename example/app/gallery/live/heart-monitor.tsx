@@ -48,7 +48,7 @@ export const meta = {
   chartType: "line",
   apis: ["CartesianChart", "ChartBounds", "PathPoint", "buildLinePath"],
   features: ["streaming"],
-  themes: ["default", "apple", "material"],
+  themes: ["default", "soft", "tonal"],
   route: "/gallery/live/heart-monitor",
 } as const satisfies GalleryMeta;
 

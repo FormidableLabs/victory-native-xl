@@ -29,7 +29,7 @@ export const meta = {
   chartType: "bar",
   apis: ["Bar", "CartesianChart"],
   features: [],
-  themes: ["default", "apple", "material"],
+  themes: ["default", "soft", "tonal"],
   route: "/gallery/weather/precipitation",
 } as const satisfies GalleryMeta;
 

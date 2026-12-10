@@ -30,7 +30,7 @@ export const meta = {
   chartType: "stacked-bar",
   apis: ["CartesianChart", "StackedBar", "useChartPressState"],
   features: ["press", "selection"],
-  themes: ["default", "apple", "material"],
+  themes: ["default", "soft", "tonal"],
   route: "/gallery/health/sleep-stages",
 } as const satisfies GalleryMeta;
 

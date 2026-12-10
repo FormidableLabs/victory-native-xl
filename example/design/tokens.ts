@@ -8,7 +8,7 @@
 import type { TextStyle } from "react-native";
 import type { CurveType } from "victory-native";
 
-export type ThemeFamily = "default" | "apple" | "material";
+export type ThemeFamily = "default" | "soft" | "tonal";
 export type ColorScheme = "light" | "dark";
 
 /** Semantic colour roles for the screen around a chart. */
@@ -96,7 +96,7 @@ export type ChartTokens = {
 export type ChartTheme = {
   family: ThemeFamily;
   scheme: ColorScheme;
-  /** Display name, for example "Apple-inspired". */
+  /** Display name, for example "Soft". */
   name: string;
   colors: ColorRoles;
   type: TypeScale;
@@ -111,12 +111,12 @@ export const space = { xs: 4, s: 8, m: 12, l: 16, xl: 24 } as const;
 
 export const themeFamilies: readonly ThemeFamily[] = [
   "default",
-  "apple",
-  "material",
+  "soft",
+  "tonal",
 ];
 
 export const familyNames: Record<ThemeFamily, string> = {
   default: "Default",
-  apple: "Apple-inspired",
-  material: "Material-inspired",
+  soft: "Soft",
+  tonal: "Tonal",
 };

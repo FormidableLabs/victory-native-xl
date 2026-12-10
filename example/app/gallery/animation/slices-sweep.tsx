@@ -31,7 +31,7 @@ export const meta = {
   chartType: "donut",
   apis: ["Pie", "PolarChart"],
   features: ["animate"],
-  themes: ["default", "apple", "material"],
+  themes: ["default", "soft", "tonal"],
   route: "/gallery/animation/slices-sweep",
 } as const satisfies GalleryMeta;
 
