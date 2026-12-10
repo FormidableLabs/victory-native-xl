@@ -97,11 +97,7 @@
   --ifm-table-stripe-background: transparent;
   --ifm-navbar-height: 60px;
   --ifm-navbar-background-color: var(--vn-navy);
-  --ifm-navbar-link-color: rgb(255 255 255 / 0.78);
-  --ifm-navbar-link-hover-color: #ffffff;
-  /* Red on the navy bar is 4.4:1; the active link is white instead. */
-  --ifm-navbar-link-active-color: #ffffff;
-  --ifm-navbar-shadow: none;
+  --ifm-navbar-link-color: #ffffff;
   --ifm-menu-color: var(--vn-text-secondary);
   --ifm-menu-color-active: var(--vn-ink);
   --ifm-menu-color-background-active: var(--vn-fill);
@@ -109,9 +105,10 @@
   --ifm-menu-link-padding-vertical: 6px;
   --ifm-menu-link-padding-horizontal: 12px;
   --ifm-footer-background-color: var(--vn-navy);
-  --ifm-footer-padding-vertical: var(--vn-space-5);
+  --ifm-footer-padding-vertical: 1rem;
   /* A tint takes syntax colors under 4.5:1; a bar marks the line instead. */
   --docusaurus-highlighted-code-line-bg: transparent;
+  --banner-bg: var(--ifm-color-gray-100);
 }
 
 /* Neutral greys around the #242526 navbar: the page is Docusaurus' own
@@ -151,6 +148,7 @@ html[data-theme="dark"] {
   --ifm-background-surface-color: var(--vn-bg);
   --ifm-navbar-background-color: #242526;
   --ifm-footer-background-color: #242526;
+  --banner-bg: var(--ifm-color-gray-800);
 }
 
 /* ---------- Base ---------- */
@@ -161,82 +159,40 @@ html {
   text-rendering: optimizeLegibility;
 }
 
-::selection {
+html:not(.plugin-pages) ::selection {
   background: rgb(224 65 38 / 0.2);
 }
 
 /* ---------- Navbar ---------- */
 
-[data-theme="dark"] .navbar {
-  border-bottom: 1px solid var(--vn-border);
+.header-github-link::before {
+  content: "";
+  width: 24px;
+  height: 24px;
+  display: flex;
+  background: url("data:image/svg+xml;charset=utf-8,%3Csvg fill='white' viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12'/%3E%3C/svg%3E")
+    no-repeat;
 }
 
-/* Icons in the bar (theme toggle, menu button) draw in currentColor. The
-   toggle's hover fill is emphasis-200, light grey in the light theme. */
-.navbar__inner,
-.navbar-sidebar__brand {
-  --ifm-color-emphasis-200: rgb(255 255 255 / 0.12);
-  color: #ffffff;
+.header-github-link:hover {
+  opacity: 0.75;
+  transition: opacity 0.2s ease-in-out;
 }
 
-/* White text alone does not mark the active link; the underline does.
-   Longhands, and a thickness no other rule shares: the minifier merges
-   equal declarations into earlier rules, where a shorthand resets them. */
-.navbar .navbar__link--active {
-  text-decoration-line: underline;
-  text-decoration-color: var(--vn-accent);
-  text-decoration-thickness: 0.125rem;
-  text-underline-offset: 8px;
+.navbar__inner {
+  color: white;
 }
 
-.navbar-sidebar {
+/* In the drawer, the docs sidebar keeps the page colours: its links are
+   under 4.5:1 on the navy. */
+.navbar-sidebar__item:nth-child(2) {
   background-color: var(--vn-bg);
 }
 
-/* The drawer's top row repeats the bar, so the white logo stays visible. */
-.navbar-sidebar__brand {
-  background-color: var(--ifm-navbar-background-color);
-}
-
-/* The close icon strokes in emphasis-600. */
-.navbar-sidebar__close {
-  --ifm-color-emphasis-600: #ffffff;
-}
-
-.navbar__title {
-  color: #ffffff;
-  font-size: 0.9375rem;
-  font-weight: 650;
-  letter-spacing: -0.01em;
-}
-
-.navbar__logo {
-  height: 30px;
-  margin-right: var(--vn-space-2);
-}
-
-.navbar__link {
-  font-size: 0.9375rem;
-  font-weight: 500;
-}
-
-.header-github-link {
-  display: flex;
-  align-items: center;
-}
-
-.header-github-link::before {
-  content: "";
-  width: 22px;
-  height: 22px;
-  display: flex;
-  background-color: currentColor;
-  -webkit-mask: var(--vn-github-icon) center / contain no-repeat;
-  mask: var(--vn-github-icon) center / contain no-repeat;
-}
-
-:root {
-  --vn-github-icon: url("data:image/svg+xml;charset=utf-8,%3Csvg viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12'/%3E%3C/svg%3E");
+/* The drawer's main menu keeps Infima's padding; the `.menu` padding below
+   is for the docs sidebar. */
+.navbar-sidebar__item.menu:first-child {
+  padding: 0.5rem !important;
 }
 
 /* ---------- Sidebar ---------- */
@@ -566,46 +522,50 @@ div.theme-doc-toc-desktop {
   font-size: 0.75rem;
 }
 
-.footer--dark {
-  --ifm-footer-background-color: var(--vn-navy);
-}
-
-[data-theme="dark"] .footer--dark {
-  --ifm-footer-background-color: #242526;
-  border-top: 1px solid var(--vn-border);
-}
-
-.footer {
-  --ifm-footer-link-color: rgb(255 255 255 / 0.72);
-  --ifm-footer-link-hover-color: #ffffff;
-  --ifm-footer-title-color: #ffffff;
-  padding-top: var(--vn-space-7);
-}
-
-.footer__title {
-  font-size: 0.75rem;
-  font-weight: 650;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
-.footer__item {
-  font-size: 0.875rem;
-}
-
-.footer__bottom {
-  margin-top: var(--vn-space-5);
-  padding-top: var(--vn-space-5);
-  border-top: 1px solid rgb(255 255 255 / 0.12);
-}
-
 .footer__bottom.text--center {
   display: flex;
   justify-content: space-between;
   align-items: center;
 }
 
+.footer__bottom.text--center a {
+  opacity: 1 !important;
+}
+
 .footer__copyright {
-  color: rgb(255 255 255 / 0.72);
-  font-size: 0.8125rem;
+  color: white;
+}
+
+/* ---------- Home page ---------- */
+
+/* The home page is part of the Nearform site: it keeps Infima's type,
+   links and code values instead of the docs theme above. */
+html.plugin-pages {
+  --ifm-font-family-base: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu,
+    Cantarell, "Noto Sans", sans-serif, BlinkMacSystemFont, "Segoe UI",
+    Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji",
+    "Segoe UI Symbol";
+  --ifm-heading-font-family: var(--ifm-font-family-base);
+  --ifm-font-family-monospace: SFMono-Regular, Menlo, Monaco, Consolas,
+    "Liberation Mono", "Courier New", monospace;
+  --ifm-font-color-base: var(--ifm-color-content);
+  --ifm-link-color: var(--ifm-color-primary);
+  --ifm-link-hover-color: var(--ifm-link-color);
+  --ifm-link-hover-decoration: underline;
+  --ifm-code-font-size: 95%;
+  --ifm-code-border-radius: 0.4rem;
+  --ifm-code-padding-horizontal: 0.1rem;
+  --ifm-code-padding-vertical: 0.1rem;
+}
+
+.hero-pattern {
+  background-image: url("/img/hero-background.svg");
+}
+
+.landing-banner {
+  background-color: var(--banner-bg);
+}
+
+.landing-banner-link {
+  color: var(--ifm-font-color-base);
 }

@@ -23,7 +23,6 @@ function codeTheme(
   };
 }
 
-const GITHUB = "https://github.com/FormidableLabs/victory-native-xl";
 const tagline =
   "A charting library for React Native with a focus on performance and customization.";
 
@@ -86,32 +85,15 @@ const config: Config = {
   ],
 
   themeConfig: {
-    colorMode: {
-      respectPrefersColorScheme: true,
-    },
     navbar: {
-      title: "Victory Native XL",
+      title: "VICTORY NATIVE XL",
       logo: {
-        alt: "Nearform",
+        alt: "Nearform Commerce",
         src: "img/nearform-logo-white.svg",
       },
       items: [
-        // Plain links: two `doc` items in one sidebar are both active on
-        // every docs page.
         {
-          to: "/docs/",
-          label: "Docs",
-          position: "left",
-          activeBaseRegex: "/docs/(?!gallery)",
-        },
-        {
-          to: "/docs/gallery",
-          label: "Gallery",
-          position: "left",
-          activeBaseRegex: "/docs/gallery",
-        },
-        {
-          href: GITHUB,
+          href: "https://github.com/FormidableLabs/victory-native-xl",
           className: "header-github-link",
           "aria-label": "GitHub Repository",
           position: "right",
@@ -119,7 +101,6 @@ const config: Config = {
       ],
     },
     footer: {
-      style: "dark",
       logo: {
         alt: "Nearform logo",
         src: "img/nearform-logo-white.svg",
@@ -127,33 +108,6 @@ const config: Config = {
         width: 100,
         height: 100,
       },
-      links: [
-        {
-          title: "Docs",
-          items: [
-            { label: "Getting started", to: "/docs/getting-started" },
-            { label: "Gallery", to: "/docs/gallery" },
-            { label: "Migrating to v45", to: "/docs/migrating-to-v45" },
-          ],
-        },
-        {
-          title: "Community",
-          items: [
-            { label: "GitHub", href: GITHUB },
-            { label: "Issues", href: `${GITHUB}/issues` },
-            { label: "Releases", href: `${GITHUB}/releases` },
-          ],
-        },
-        {
-          title: "More",
-          items: [
-            {
-              label: "Nearform open source",
-              href: "https://commerce.nearform.com/open-source",
-            },
-          ],
-        },
-      ],
       copyright: `Copyright © ${new Date().getFullYear()} Nearform`,
     },
     prism: {
