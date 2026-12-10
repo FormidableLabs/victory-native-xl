@@ -71,6 +71,7 @@ const config: Config = {
 
   plugins: [
     "./plugins/react-native-web.js",
+    "./plugins/gallery-pages.js",
     async function myPlugin() {
       return {
         name: "docusaurus-tailwindcss",

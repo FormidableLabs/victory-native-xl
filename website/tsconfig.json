@@ -15,12 +15,19 @@
       "react": ["./node_modules/@types/react"],
       "react/*": ["./node_modules/@types/react/*"],
       "react-native": ["./node_modules/react-native"],
+      // The Gallery's screen frame imports expo-router; the site maps it to
+      // a small web version (plugins/react-native-web.js).
+      "expo-router": ["./src/react-native-web/expo-router"],
       "react-native-skia": ["./node_modules/react-native-skia"],
       "react-native-skia/*": ["./node_modules/react-native-skia/*"],
       "react-native-reanimated": ["./node_modules/react-native-reanimated"],
       "react-native-worklets": ["./node_modules/react-native-worklets"],
-      "react-native-gesture-handler": ["./node_modules/react-native-gesture-handler"],
-      "react-native-gesture-handler/*": ["./node_modules/react-native-gesture-handler/*"],
+      "react-native-gesture-handler": [
+        "./node_modules/react-native-gesture-handler"
+      ],
+      "react-native-gesture-handler/*": [
+        "./node_modules/react-native-gesture-handler/*"
+      ],
       "d3-scale": ["./node_modules/@types/d3-scale"],
       "d3-shape": ["./node_modules/@types/d3-shape"],
       "d3-zoom": ["./node_modules/@types/d3-zoom"]

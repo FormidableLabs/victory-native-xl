@@ -32,6 +32,7 @@ const webpack = require("webpack");
 
 const siteDir = path.resolve(__dirname, "..");
 const libSrc = path.resolve(siteDir, "../lib/src");
+const galleryDir = path.resolve(siteDir, "../example/app/gallery");
 const siteModules = path.resolve(siteDir, "node_modules");
 const assetRegistry = path.join(
   siteModules,
@@ -114,6 +115,19 @@ module.exports = function reactNativeWebPlugin() {
             /react-native-web[\\/]dist[\\/]exports[\\/]Appearance[\\/]index\.js$/,
             path.resolve(siteDir, "src/react-native-web/Appearance.js"),
           ),
+          // Gallery examples on the docs site get the docs version of their
+          // screen frame (see src/react-native-web/GalleryScreen.tsx).
+          new webpack.NormalModuleReplacementPlugin(
+            /\/components\/gallery\/GalleryScreen$/,
+            (resource) => {
+              if (resource.context?.startsWith(galleryDir)) {
+                resource.request = path.resolve(
+                  siteDir,
+                  "src/react-native-web/GalleryScreen.tsx",
+                );
+              }
+            },
+          ),
           new webpack.DefinePlugin({
             ...(isServer ? {} : { process: { env: {} } }),
             __DEV__: "false",
@@ -129,8 +143,9 @@ module.exports = function reactNativeWebPlugin() {
             },
             {
               // `?live` gives an example's source text and a lazy loader;
-              // `?raw` gives the source text only.
-              resourceQuery: /^\?(live|raw)$/,
+              // `?raw` gives the source text only; `?lazy` gives the loader
+              // only.
+              resourceQuery: /^\?(live|raw|lazy)$/,
               use: [
                 { loader: path.resolve(__dirname, "live-example-loader.js") },
               ],
@@ -138,7 +153,7 @@ module.exports = function reactNativeWebPlugin() {
             {
               test: /\.[cm]?jsx?$/,
               include: transpiledPackagesPattern,
-              resourceQuery: { not: [/raw|live/] },
+              resourceQuery: { not: [/raw|live|lazy/] },
               // Docusaurus's Babel loader with babel.config.js, so the
               // worklets plugin also runs on these packages' worklets.
               use: utils.getJSLoader({
@@ -164,6 +179,12 @@ module.exports = function reactNativeWebPlugin() {
             "react-native/Libraries/Image/AssetRegistry$": assetRegistry,
             // Gesture Handler requires two Reanimated internals by their
             // source path; use the built copies, not a second module graph.
+            // The Gallery's screen frame sets the app's header title; the
+            // docs page has its own.
+            "expo-router$": path.resolve(
+              siteDir,
+              "src/react-native-web/expo-router.tsx",
+            ),
             "react-native-reanimated/src": path.join(
               siteModules,
               "react-native-reanimated/lib/module",
