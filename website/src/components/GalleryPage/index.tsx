@@ -6,8 +6,10 @@ import PaginatorNavLink from "@theme/PaginatorNavLink";
 import clsx from "clsx";
 import { Suspense, lazy, useId } from "react";
 import liveStyles from "../LiveExample/styles.module.css";
+import { apiDocsPath, chartTypeName } from "./apiDocs";
 import type { Load } from "./GalleryPreview";
 import styles from "./styles.module.css";
+import { webNote } from "./webNotes";
 
 const REPO = "https://github.com/FormidableLabs/victory-native-xl/blob/main";
 
@@ -57,6 +59,7 @@ export default function GalleryPage({
 }: Props) {
   const id = useId();
   const summaryId = `${id}-summary`;
+  const note = webNote(example.id);
 
   // Same name and description as the example's charts, which replace it.
   const placeholder = (
@@ -141,19 +144,31 @@ export default function GalleryPage({
                   </Suspense>
                 )}
               </BrowserOnly>
+              {note && (
+                <p className={clsx(liveStyles.notice, styles.notice)}>{note}</p>
+              )}
             </div>
 
             <dl className={styles.details}>
               <dt>Chart</dt>
-              <dd>{example.chartType}</dd>
+              <dd>{chartTypeName(example.chartType)}</dd>
               <dt>APIs</dt>
               <dd>
                 <ul className={styles.apis}>
-                  {example.apis.map((api) => (
-                    <li key={api}>
-                      <code>{api}</code>
-                    </li>
-                  ))}
+                  {example.apis.map((api) => {
+                    const docs = apiDocsPath(api);
+                    return (
+                      <li key={api}>
+                        {docs ? (
+                          <Link to={docs}>
+                            <code>{api}</code>
+                          </Link>
+                        ) : (
+                          <code>{api}</code>
+                        )}
+                      </li>
+                    );
+                  })}
                 </ul>
               </dd>
             </dl>

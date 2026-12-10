@@ -87,6 +87,13 @@
   list-style: none;
 }
 
+/* Linked APIs read as links: the link colour and an underline. */
+.apis a code {
+  color: var(--ifm-link-color);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .source a {
   font-weight: 600;
 }
