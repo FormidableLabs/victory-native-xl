@@ -44,6 +44,26 @@ export const createSkiaRoot = () => {
   return new SkiaSGRoot(skiaHeadless().getSkiaExports().Skia);
 };
 
+export type Scheduler = {
+  unstable_scheduleCallback: (
+    priority: number,
+    callback: () => void,
+  ) => unknown;
+  unstable_NormalPriority: number;
+  unstable_UserBlockingPriority: number;
+};
+
+/**
+ * The Scheduler that Skia's React renderer queues its renders and effects
+ * on. It is the copy that renderer's own `react-reconciler` loads, which can
+ * differ from the copy at the top of `node_modules`.
+ */
+export const skiaScheduler = (): Scheduler => {
+  const fromSkia = createRequire(require.resolve(`${SKIA}/sksg/Reconciler.js`));
+  const fromReconciler = createRequire(fromSkia.resolve("react-reconciler"));
+  return fromReconciler("scheduler");
+};
+
 type SkiaWeb = {
   LoadSkiaWeb: (opts: {
     locateFile: (file: string) => string;
