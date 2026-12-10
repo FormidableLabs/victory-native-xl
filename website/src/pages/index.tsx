@@ -1,5 +1,6 @@
 import React from "react";
 import useDocusaurusContext from "@docusaurus/useDocusaurusContext";
+import { useBaseUrlUtils } from "@docusaurus/useBaseUrl";
 import Layout from "@theme/Layout";
 
 import { LandingHero } from "../components/landing/landing-hero";
@@ -18,6 +19,7 @@ import {
 
 export default function Home(): React.JSX.Element {
   const { siteConfig } = useDocusaurusContext();
+  const { withBaseUrl } = useBaseUrlUtils();
   return (
     <Layout description={siteConfig.tagline}>
       <LandingHero
@@ -25,7 +27,7 @@ export default function Home(): React.JSX.Element {
         body={siteConfig.tagline}
         copyText="yarn add victory-native"
         navItems={[
-          { link: "/open-source/victory-native/docs", title: "Documentation" },
+          { link: withBaseUrl("/docs"), title: "Documentation" },
           {
             link: "https://github.com/FormidableLabs/victory-native-xl",
             title: "Github",
@@ -68,25 +70,25 @@ export default function Home(): React.JSX.Element {
             imgSrc: example1,
             alt: "Line",
             title: "Line",
-            link: "/open-source/victory-native/docs/cartesian/line/",
+            link: withBaseUrl("/docs/cartesian/line/"),
           },
           {
             imgSrc: example2,
             alt: "Area",
             title: "Area",
-            link: "/open-source/victory-native/docs/cartesian/area/",
+            link: withBaseUrl("/docs/cartesian/area/"),
           },
           {
             imgSrc: example3,
             alt: "Bar",
             title: "Bar",
-            link: "/open-source/victory-native/docs/cartesian/bar/",
+            link: withBaseUrl("/docs/cartesian/bar/"),
           },
           {
             imgSrc: example4,
             alt: "Pie",
             title: "Pie",
-            link: "/open-source/victory-native/docs/polar/pie/pie-charts",
+            link: withBaseUrl("/docs/polar/pie/pie-charts"),
           },
         ]}
       />
