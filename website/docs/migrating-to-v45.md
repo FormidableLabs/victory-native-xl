@@ -35,8 +35,8 @@ Full guide: https://commerce.nearform.com/open-source/victory-native/docs/migrat
 Read it if you can. If you cannot, the steps below are enough.
 
 Rules:
-- Change only code that uses victory-native, plus the peer upgrade in
-  Step 1.
+- Change only code that uses victory-native, plus the install and the
+  patches in Step 1.
 - Part A: make these code changes.
 - Part B: these are v45 changes to how charts look or behave. The new
   behaviour is the intended one, so the default is to keep it. For each
@@ -45,7 +45,10 @@ Rules:
   result, and apply the fix given for that item only if they choose to
   restore.
 - After the changes, run the TypeScript check and the tests, and fix what
-  v45 broke.
+  v45 broke. Tests that mock victory-native or Skia stay green when the
+  upgrade is broken, so they are not proof. Also run any image or
+  snapshot tests, and copy the old reference images before you update
+  them, so the developer can compare old and new.
 - End with a short report: files changed, and the Part B items found with
   what the developer chose.
 
@@ -54,13 +57,21 @@ react-native-reanimated >= 4.5.0, react-native-worklets >= 0.10.0 and
 react-native-gesture-handler >= 2.32.0 (or 3.x). These are the versions
 in Expo SDK 57, so an Expo app needs SDK 57 or newer. If the project is
 older, stop and tell the developer: upgrade React Native (or the Expo
-SDK) first, as its own change. Then set "victory-native" to "^45.0.0"
-in package.json and install.
+SDK) first, as its own change. Then find local patches of victory-native
+(a `patches/` folder, a Yarn `patch:` entry or pnpm
+`patchedDependencies`) and the postinstall that applies them. Read each
+patch, and remove it if v45 covers it (for example horizontal bars:
+`orientation="horizontal"`) or update it for v45. Set "victory-native"
+to "^45.0.0" in package.json and install. Then delete node_modules and
+install again from the lockfile (for example `npm ci`): a plain install
+can skip the postinstall and hide a patch that no longer applies.
 
 Step 2. Only if the project was on 43.x: a component rendered inside a
-chart that calls `useContext` on one of the app's own contexts now gets
-the context's default value. Add that context to the chart's `contexts`
-prop, for example `contexts={[ThemeContext]}`.
+chart (from its children or from `renderOutside`) that calls
+`useContext` on one of the app's own contexts now gets the context's
+default value. This includes calls through the app's own hooks, such as
+a `useTheme` that calls `useContext`. Add that context to the chart's
+`contexts` prop, for example `contexts={[ThemeContext]}`.
 
 Part A: code changes (search the project for each pattern)
 
@@ -104,7 +115,9 @@ A4. Transform state fields. Replace reads of `state.offset` or
     and
     `phase: makeMutable<"idle" | "gesturing" | "settling">("idle")`. A press
     state built by hand (not from `useChartPressState`) needs
-    `isSelected: makeMutable(false)`.
+    `isSelected: makeMutable(false)` only if the app passes it to
+    victory-native. Check the call sites first, and leave the app's own
+    gesture state alone.
 
 A5. Animations on `state.matrix`. Replace `withTiming`, `withSpring` or
     similar on `state.matrix.value` with
@@ -197,6 +210,11 @@ A14. Fonts changed in place. The chart keeps the measured width of each
     by identity. A new font on each render makes it rebuild its scales
     and points on each render.
 
+A15. Horizontal charts (`orientation="horizontal"`, also ones you made
+    from a patch). Keep every category as a data row, with `null` for
+    its missing values: the chart keeps that row's space and label. Do
+    not build the category list from only the rows that have values.
+
 Part B: behaviour changes (show each one found to the developer, and ask
 before you change it)
 
@@ -238,8 +256,9 @@ B7. A chart with no `yAxis` and no `axisOptions` no longer draws a y grid.
 B8. Explicit `tickValues` are all drawn when `tickCount` is not set. In
     44.x a list longer than 5 was thinned to 5 ticks. Look for `tickValues`
     with more than 5 entries and no `tickCount` (on `xAxis`, a `yAxis`
-    entry or `axisOptions`). Render-function `xTicks`/`yTicks` change the
-    same way. To restore: set `tickCount: 5`.
+    entry or `axisOptions`) in the props the chart really gets, also when
+    they are built from config or parsed data. Render-function
+    `xTicks`/`yTicks` change the same way. To restore: set `tickCount: 5`.
 B9. A later linear y axis, next to a linear first axis with evenly spaced
     ticks, with no `tickValues`, `domain`, `domain.y` or y `viewport`,
     labels round values at the shared grid lines. Its series can sit at a
@@ -551,7 +570,8 @@ const state: ChartTransformState = {
   }),
   phase: makeMutable<"idle" | "gesturing" | "settling">("idle"),
 };
-// A hand-built press state also needs isSelected: makeMutable(false).
+// A hand-built press state that you pass to a chart also needs
+// isSelected: makeMutable(false).
 ```
 
 ```tsx

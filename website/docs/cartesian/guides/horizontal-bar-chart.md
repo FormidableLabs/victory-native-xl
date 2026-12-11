@@ -22,6 +22,7 @@ Horizontal charts intentionally keep the normal Victory Native data-key contract
 - `domain.x`, `viewport.x`, and `domainPadding.left/right` apply to the numeric value axis.
 - `domainPadding.top/bottom` apply to vertical category spacing.
 - Positive values extend right from zero and negative values extend left from zero.
+- A row whose `yKeys` values are all `null` keeps its category's space and label. To show a category with no values, keep it as a data row with `null` values.
 
 Use a domain that includes zero when you want a stable baseline for positive and negative values:
 
