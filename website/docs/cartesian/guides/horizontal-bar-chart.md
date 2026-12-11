@@ -22,7 +22,9 @@ Horizontal charts intentionally keep the normal Victory Native data-key contract
 - `domain.x`, `viewport.x`, and `domainPadding.left/right` apply to the numeric value axis.
 - `domainPadding.top/bottom` apply to vertical category spacing.
 - Positive values extend right from zero and negative values extend left from zero.
+- Categories are placed in row order, one step apart. When every x value is a number, the rows are sorted by x first. A missing row leaves no gap: with rows for x values 1, 2 and 4, the bar for 4 sits right after the bar for 2. To keep the gap, add a row for 3 with `null` values. A vertical chart places numeric x values by value, so there the gap stays.
 - A row whose `yKeys` values are all `null` keeps its category's space and label. To show a category with no values, keep it as a data row with `null` values.
+- On the category axis, `tickValues` (in a `yAxis` entry) are row positions counted from 0, in that order, not x values. With rows for 1, 2 and 4, `tickValues: [0, 2]` labels 1 and 4.
 
 Use a domain that includes zero when you want a stable baseline for positive and negative values:
 
