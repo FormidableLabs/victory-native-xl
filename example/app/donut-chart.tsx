@@ -7,6 +7,9 @@ import { InfoCard } from "example/components/InfoCard";
 import { Button } from "example/components/Button";
 import { appColors } from "../consts/colors";
 import { descriptionForRoute } from "../consts/routes";
+import { createRandom } from "../data/seeded";
+
+const random = createRandom(113);
 
 function calculateGradientPoints(
   radius: number,
@@ -33,10 +36,10 @@ function calculateGradientPoints(
   return { startX, startY, endX, endY };
 }
 
-const randomNumber = () => Math.floor(Math.random() * (50 - 25 + 1)) + 125;
+const randomNumber = () => Math.floor(random() * (50 - 25 + 1)) + 125;
 function generateRandomColor(): string {
   // Generating a random number between 0 and 0xFFFFFF
-  const randomColor = Math.floor(Math.random() * 0xffffff);
+  const randomColor = Math.floor(random() * 0xffffff);
   // Converting the number to a hexadecimal string and padding with zeros
   return `#${randomColor.toString(16).padStart(6, "0")}`;
 }

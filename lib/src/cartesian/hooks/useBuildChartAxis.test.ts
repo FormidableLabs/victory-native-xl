@@ -75,4 +75,14 @@ describe("buildChartAxis", () => {
       lineWidth: 8,
     });
   });
+
+  it("keeps a null x tickValues from untyped callers", () => {
+    const normalized = buildChartAxis<Datum, "day", "sales">({
+      // @ts-expect-error the type rejects null; JS callers can still pass it
+      xAxis: { tickValues: null },
+      yKeys: ["sales"],
+    });
+
+    expect(normalized.xAxis.tickValues).toBeNull();
+  });
 });

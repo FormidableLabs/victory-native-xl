@@ -23,6 +23,9 @@ import { InfoCard } from "../components/InfoCard";
 import { InputSlider } from "../components/InputSlider";
 import { Text } from "../components/Text";
 import { descriptionForRoute } from "../consts/routes";
+import { createRandom } from "../data/seeded";
+
+const random = createRandom(117);
 
 type ChannelDatum = {
   category: string;
@@ -173,7 +176,7 @@ export default function HorizontalBarGroupPage(props: { segment: string }) {
               ]}
               frame={{ lineWidth: 0 }}
               chartPressState={press.state}
-              chartPressConfig={{ pan: { activateAfterLongPress: 0 } }}
+              chartPressConfig={{ pan: { activateAfterLongPress: 100 } }}
             >
               {({ points, chartBounds }) => (
                 <>
@@ -406,7 +409,7 @@ function TooltipPairChart({
           ]}
           frame={{ lineWidth: 0 }}
           chartPressState={state}
-          chartPressConfig={{ pan: { activateAfterLongPress: 0 } }}
+          chartPressConfig={{ pan: { activateAfterLongPress: 100 } }}
         >
           {({ points, chartBounds }) => (
             <>
@@ -601,7 +604,7 @@ function shuffleData(data: ChannelDatum[]) {
 }
 
 function offsetValue(value: number, amount: number) {
-  const offset = Math.round((Math.random() - 0.5) * amount * 2);
+  const offset = Math.round((random() - 0.5) * amount * 2);
   return Math.max(-40, Math.min(100, value + offset));
 }
 

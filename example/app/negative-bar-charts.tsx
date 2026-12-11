@@ -11,30 +11,33 @@ import { InfoCard } from "../components/InfoCard";
 import { Text } from "../components/Text";
 import { descriptionForRoute } from "../consts/routes";
 import { Checkbox } from "../components/Checkbox";
+import { createRandom } from "../data/seeded";
+
+const random = createRandom(122);
 
 const STACKED_DATA = (length: number = 5) =>
   Array.from({ length }, (_, index) => {
-    const y = Math.random() < 0.4 ? 0 : Math.floor(Math.random() * 9);
-    const z = Math.random() < 0.4 ? 0 : Math.floor(Math.random() * -9);
+    const y = random() < 0.4 ? 0 : Math.floor(random() * 9);
+    const z = random() < 0.4 ? 0 : Math.floor(random() * -9);
     return {
       x: index + 1,
-      y: y === 0 && z === 0 ? Math.floor(Math.random() * 9) : y,
-      z: z === 0 && y === 0 ? Math.floor(Math.random() * -9) : z,
+      y: y === 0 && z === 0 ? Math.floor(random() * 9) : y,
+      z: z === 0 && y === 0 ? Math.floor(random() * -9) : z,
     };
   });
 
 const GROUP_DATA = (length: number = 10) =>
   Array.from({ length }, (_, index) => ({
     x: index + 1,
-    y: Math.floor(Math.random() * 80) - 40,
-    z: Math.floor(Math.random() * 100) - 50,
-    w: Math.floor(Math.random() * 90) - 45,
+    y: Math.floor(random() * 80) - 40,
+    z: Math.floor(random() * 100) - 50,
+    w: Math.floor(random() * 90) - 45,
   }));
 
 const DATA = (length: number = 10) =>
   Array.from({ length }, (_, index) => ({
     month: index + 1,
-    listenCount: Math.floor(Math.random() * 801) - 300,
+    listenCount: Math.floor(random() * 801) - 300,
   }));
 
 export default function NegativeBarChartsPage(props: { segment: string }) {

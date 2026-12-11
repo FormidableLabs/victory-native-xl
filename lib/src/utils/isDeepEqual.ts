@@ -1,7 +1,7 @@
 const isList = (value: object): value is ArrayLike<unknown> =>
   Array.isArray(value) || (ArrayBuffer.isView(value) && "length" in value);
 
-const isPlainObject = (value: object) => {
+const isPlainObject = (value: object): value is Record<string, unknown> => {
   const prototype = Object.getPrototypeOf(value);
   return prototype === Object.prototype || prototype === null;
 };
@@ -35,17 +35,15 @@ export const isDeepEqual = (a: unknown, b: unknown): boolean => {
     return true;
   }
 
-  if (!isPlainObject(a)) return false;
+  // a and b share a prototype, so both are plain or neither is.
+  if (!isPlainObject(a) || !isPlainObject(b)) return false;
 
   const keys = Object.keys(a);
   if (keys.length !== Object.keys(b).length) return false;
   for (const key of keys) {
     if (
       !Object.prototype.hasOwnProperty.call(b, key) ||
-      !isDeepEqual(
-        (a as Record<string, unknown>)[key],
-        (b as Record<string, unknown>)[key],
-      )
+      !isDeepEqual(a[key], b[key])
     ) {
       return false;
     }

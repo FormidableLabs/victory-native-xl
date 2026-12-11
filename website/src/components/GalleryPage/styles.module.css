@@ -1,0 +1,150 @@
+.page {
+  padding-top: var(--vn-space-5);
+  padding-bottom: var(--vn-space-7);
+}
+
+.aside {
+  position: sticky;
+  top: calc(var(--ifm-navbar-height) + var(--vn-space-4));
+  align-self: flex-start;
+  max-height: calc(100vh - var(--ifm-navbar-height) - var(--vn-space-6));
+  overflow-y: auto;
+}
+
+.menu {
+  padding: 0;
+  font-size: 0.875rem;
+}
+
+.menuHome {
+  display: block;
+  padding: var(--vn-space-1) var(--ifm-menu-link-padding-horizontal);
+  color: var(--vn-text);
+  font-weight: 600;
+}
+
+.menuSection {
+  margin-top: var(--vn-space-3);
+}
+
+.menuSectionTitle {
+  display: block;
+  padding: var(--vn-space-1) var(--ifm-menu-link-padding-horizontal);
+  color: var(--vn-text-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.main {
+  min-width: 0;
+}
+
+.breadcrumbs {
+  margin-bottom: var(--vn-space-3);
+}
+
+.lead {
+  color: var(--vn-text-secondary);
+  font-size: 1.125rem;
+}
+
+.frame {
+  margin: var(--vn-space-5) 0;
+  border: 1px solid var(--vn-border);
+  border-radius: var(--vn-radius-l);
+  overflow: hidden;
+}
+
+.placeholder {
+  min-height: 400px;
+  border-radius: 0;
+}
+
+.details {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--vn-space-2) var(--vn-space-4);
+  margin: 0 0 var(--vn-space-4);
+}
+
+.details dt {
+  color: var(--vn-text-secondary);
+  font-weight: 600;
+}
+
+.details dd {
+  margin: 0;
+}
+
+.apis {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--vn-space-1) var(--vn-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Linked APIs read as links: the link colour and an underline. */
+.apis a code {
+  color: var(--ifm-link-color);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.source a {
+  font-weight: 600;
+}
+
+.source a::after {
+  content: " \2197";
+}
+
+/* The theme picker: native radios, drawn as the docs' segmented tabs. */
+.themes {
+  display: flex;
+  align-items: center;
+  gap: var(--vn-space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.themesLabel {
+  color: var(--vn-text-secondary);
+  font-size: 0.8125rem;
+  font-weight: 560;
+}
+
+.themeOption {
+  position: relative;
+  display: inline-flex;
+}
+
+.themeInput {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.themeInput:focus-visible + span {
+  outline: 2px solid var(--vn-focus);
+  outline-offset: 2px;
+}
+
+.notice {
+  padding: 0 var(--vn-space-4) var(--vn-space-2);
+}
+
+/* Below the docs' sidebar breakpoint the menu would push the example far
+   down; the breadcrumbs and the previous and next links stay. */
+@media (max-width: 996px) {
+  .aside {
+    display: none;
+  }
+}

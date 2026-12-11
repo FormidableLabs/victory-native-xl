@@ -1,9 +1,9 @@
 import * as React from "react";
-import { Path, type PathProps, type SkiaDefaultProps } from "react-native-skia";
+import { type PathProps, type SkiaDefaultProps } from "react-native-skia";
 import type { PointsArray } from "../../types";
 import { type LinePathOptions, useLinePath } from "../hooks/useLinePath";
-import { AnimatedPath } from "./AnimatedPath";
-import type { PathAnimationConfig } from "../../hooks/useAnimatedPath";
+import { MarkPath } from "./MarkPath";
+import type { PathAnimationConfig } from "../../shared/animation/useAnimatedPath";
 
 export type CartesianLinePathProps = {
   points: PointsArray;
@@ -38,10 +38,5 @@ export function Line({
     connectMissingData,
   });
 
-  return React.createElement(animate ? AnimatedPath : Path, {
-    path,
-    style: "stroke",
-    ...ops,
-    ...(Boolean(animate) && { animate }),
-  });
+  return <MarkPath path={path} style="stroke" {...ops} animate={animate} />;
 }

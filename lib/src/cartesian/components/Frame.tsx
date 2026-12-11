@@ -2,27 +2,21 @@ import React from "react";
 import { StyleSheet } from "react-native";
 import { Group, Line, Path, Skia, vec } from "react-native-skia";
 import type { FrameProps } from "../../types";
-export { FrameDefaults } from "../utils/axisDefaults";
+export { FrameDefaults } from "../utils/axis/axisDefaults";
 
+// The frame is the plot rect, chartBounds, with or without a viewport.
 export const Frame = ({
-  xScale,
-  yScale,
+  chartBounds,
   lineColor,
   lineWidth,
   linePathEffect,
 }: FrameProps) => {
-  const [x1 = 0, x2 = 0] = xScale.domain();
-  const [y1 = 0, y2 = 0] = yScale.domain();
+  const { left, top, right, bottom } = chartBounds;
 
   const boundingFrame = React.useMemo(() => {
     if (typeof lineWidth === "number") {
       const framePath = Skia.Path.Rect(
-        Skia.XYWHRect(
-          xScale(x1),
-          yScale(y1),
-          xScale(x2) - xScale(x1),
-          yScale(y2) - yScale(y1),
-        ),
+        Skia.XYWHRect(left, top, right - left, bottom - top),
       );
 
       return <Path key="full-frame" path={framePath} strokeWidth={lineWidth} />;
@@ -40,8 +34,8 @@ export const Frame = ({
         lines.push(
           <Line
             key="frame-top"
-            p1={vec(xScale(x1), yScale(y1))}
-            p2={vec(xScale(x2), yScale(y1))}
+            p1={vec(left, top)}
+            p2={vec(right, top)}
             strokeWidth={lineWidth.top}
           />,
         );
@@ -50,8 +44,8 @@ export const Frame = ({
         lines.push(
           <Line
             key="frame-right"
-            p1={vec(xScale(x2), yScale(y1))}
-            p2={vec(xScale(x2), yScale(y2))}
+            p1={vec(right, top)}
+            p2={vec(right, bottom)}
             strokeWidth={lineWidth.right}
           />,
         );
@@ -60,8 +54,8 @@ export const Frame = ({
         lines.push(
           <Line
             key="frame-bottom"
-            p1={vec(xScale(x2), yScale(y2))}
-            p2={vec(xScale(x1), yScale(y2))}
+            p1={vec(right, bottom)}
+            p2={vec(left, bottom)}
             strokeWidth={lineWidth.bottom}
           />,
         );
@@ -70,15 +64,15 @@ export const Frame = ({
         lines.push(
           <Line
             key="frame-left"
-            p1={vec(xScale(x1), yScale(y2))}
-            p2={vec(xScale(x1), yScale(y1))}
+            p1={vec(left, bottom)}
+            p2={vec(left, top)}
             strokeWidth={lineWidth.left}
           />,
         );
       }
       return lines;
     }
-  }, [x1, x2, xScale, y1, y2, yScale, lineWidth]);
+  }, [left, top, right, bottom, lineWidth]);
 
   if (typeof lineWidth === "number" && lineWidth <= 0) {
     return null;

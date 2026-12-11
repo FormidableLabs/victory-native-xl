@@ -1,16 +1,19 @@
 export const DEFAULT_TICK_COUNT = 5;
 
-function coerceNumArray<T>(collection: Array<T>) {
+function coerceNumArray(collection: readonly number[]) {
   return collection.map((item, idx) =>
-    Number.isNaN(Number(item)) ? idx : (item as number),
+    Number.isNaN(Number(item)) ? idx : item,
   );
 }
 
-const containsNonNumbers = (arr: unknown[] | undefined): boolean => {
+const containsNonNumbers = (arr: readonly unknown[] | undefined): boolean => {
   return Array.isArray(arr) && arr.some((t) => Number.isNaN(Number(t)));
 };
 
-export const downsampleTicks = (tickValues: number[], tickCount: number) => {
+export const downsampleTicks = (
+  tickValues: readonly number[],
+  tickCount: number,
+): readonly number[] => {
   if (containsNonNumbers(tickValues)) {
     // Throw Error here until we expand tickValues to accept string and date types, like Victory web
     throw new Error("TickValues array must only contain numbers.");
@@ -20,31 +23,34 @@ export const downsampleTicks = (tickValues: number[], tickCount: number) => {
     return [];
   }
 
-  if (!Array.isArray(tickValues) || tickValues.length <= tickCount) {
+  // Untyped input may not be an array; it comes back as it is.
+  const list: unknown = tickValues;
+  if (!Array.isArray(list) || tickValues.length <= tickCount) {
     return tickValues;
   }
 
   if (tickCount === 1) {
-    return [tickValues[0]!];
+    return tickValues.slice(0, 1);
   }
 
   const lastIndex = tickValues.length - 1;
   return Array.from({ length: tickCount }, (_, i) => {
     const tickIndex = Math.round((i * lastIndex) / (tickCount - 1));
-    return tickValues[tickIndex]!;
+    const tick = tickValues[tickIndex];
+    return tick === undefined ? NaN : tick;
   });
 };
 
-const getMinValue = (arr: Array<number>): number => {
+const getMinValue = (arr: readonly number[]): number => {
   return Math.min(...arr);
 };
 
-const getMaxValue = (arr: Array<number>): number => {
+const getMaxValue = (arr: readonly number[]): number => {
   return Math.max(...arr);
 };
 
 export const getDomainFromTicks = (
-  tickValues: number[] | undefined,
+  tickValues: readonly number[] | undefined,
 ): [number, number] | undefined => {
   // Check if undefined OR if its not an array of numbers
   if (!tickValues || tickValues.length === 0) return;

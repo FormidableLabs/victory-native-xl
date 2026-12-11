@@ -1,0 +1,5 @@
+---
+"victory-native": major
+---
+
+A vertical chart with non-numeric x values (strings, or `Date`s without a time scale), a `font` or `labelRenderer`, and no x `tickCount` or `tickValues` now draws as many category labels as fit the plot at an even stride, instead of 5. A week of days shows all 7, and long labels on a narrow chart show fewer than 5. The axis measures every label. When they do not all fit, it labels every Nth category counted from the first, with the smallest N that leaves 4 px between labels, so the gaps are even. Under `viewport.x`, N depends only on how many categories the plot shows, so a pan keeps the same categories labelled. Each label is centred on its category and kept inside the plot. A label pushed inside the plot at either end is hidden when it comes within 4 px of its neighbour, also during a live pan or zoom. A `tickCount` you set still picks that many labels, the first and last included. Rotated labels pack by their rotated size. The render-function `xTicks` hold the fitted ticks. **Migration:** set `tickCount: 5` on `xAxis` (or `axisOptions`) to keep the 44.x labels.

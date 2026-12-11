@@ -287,6 +287,13 @@ const StockArea = ({
       : appColors.error[colorPrefix];
   });
 
+  const windowFillColors = useDerivedValue(() => {
+    const color = isDeltaPositive.value
+      ? appColors.success[colorPrefix]
+      : appColors.error[colorPrefix];
+    return [color, `${color}33`];
+  });
+
   return (
     <>
       {/* Base */}
@@ -321,19 +328,7 @@ const StockArea = ({
             <LinearGradient
               start={vec(0, 0)}
               end={vec(top, bottom)}
-              colors={
-                !isWindowActive
-                  ? [appColors.tint, `${appColors.tint}33`]
-                  : isDeltaPositive.value
-                    ? [
-                        appColors.success[colorPrefix],
-                        `${appColors.success[colorPrefix]}33`,
-                      ]
-                    : [
-                        appColors.error[colorPrefix],
-                        `${appColors.error[colorPrefix]}33`,
-                      ]
-              }
+              colors={windowFillColors}
             />
           </Path>
           <Path
@@ -379,12 +374,15 @@ const ActiveValueIndicator = ({
   const activeValueDisplay = useDerivedValue(
     () => "$" + activeValue.value.toFixed(2),
   );
-  const activeValueWidth = useDerivedValue(
-    () =>
-      font
-        ?.getGlyphWidths?.(font.getGlyphIDs(activeValueDisplay.value))
-        .reduce((sum, value) => sum + value, 0) || 0,
-  );
+  const activeValueWidth = useDerivedValue(() => {
+    const widths =
+      font?.getGlyphWidths?.(font.getGlyphIDs(activeValueDisplay.value)) ?? [];
+    // A loop, not reduce(): React Compiler hoists a reducer that captures
+    // nothing to a module function, which the UI thread cannot call.
+    let width = 0;
+    for (const glyphWidth of widths) width += glyphWidth;
+    return width;
+  });
   const activeValueX = useDerivedValue(
     () => xPosition.value - activeValueWidth.value / 2,
   );

@@ -1,122 +1,46 @@
 import * as React from "react";
-import { Path, type PathProps, type SkPath } from "react-native-skia";
-import type { ChartBounds, PointsArray } from "../../types";
-import type { PathAnimationConfig } from "../../hooks/useAnimatedPath";
-import { AnimatedPath } from "./AnimatedPath";
-import { useHorizontalBarGroupPaths } from "../hooks/useHorizontalBarGroupPaths";
-import type { RoundedCorners } from "../../utils/createRoundedRectPath";
-import { useFunctionRef } from "../../hooks/useFunctionRef";
-import { useCartesianChartContext } from "../contexts/CartesianChartContext";
+import type { CustomizablePathProps, PointsArray } from "../../types";
+import type { PathAnimationConfig } from "../../shared/animation/useAnimatedPath";
+import { MarkPath } from "./MarkPath";
+import type { BarLabelConfig } from "./BarGraphLabels";
+import {
+  BarGroupCore,
+  type BarGroupBaseProps,
+  useBarGroupPath,
+} from "./bars/BarGroupCore";
 
-type HorizontalBarGroupProps = {
-  chartBounds: ChartBounds;
-  betweenGroupPadding?: number;
-  withinGroupPadding?: number;
-  roundedCorners?: RoundedCorners;
+type HorizontalBarGroupProps = BarGroupBaseProps & {
   children: React.ReactNode;
-  barWidth?: number;
-  barCount?: number;
-  onBarSizeChange?: (values: {
-    barWidth: number;
-    groupWidth: number;
-    gapWidth: number;
-  }) => void;
 };
 
-export function HorizontalBarGroup({
-  betweenGroupPadding = 0.25,
-  withinGroupPadding = 0.25,
-  chartBounds,
-  roundedCorners,
-  children,
-  onBarSizeChange,
-  barWidth: customBarWidth,
-  barCount,
-}: HorizontalBarGroupProps) {
-  const { orientation } = useCartesianChartContext();
-  const bars = [] as HorizontalBarGroupBarProps[];
-  React.Children.forEach(children, (child) => {
-    if (React.isValidElement(child)) {
-      if (child.type === HorizontalBarGroupBar) {
-        bars.push(child.props as HorizontalBarGroupBarProps);
-      }
-    }
-  });
-
-  const { paths, barWidth, groupWidth, gapWidth } = useHorizontalBarGroupPaths(
-    bars.map((bar) => bar.points),
-    chartBounds,
-    betweenGroupPadding,
-    withinGroupPadding,
-    roundedCorners,
-    customBarWidth,
-    barCount,
-  );
-
-  const onBarSizeChangeRef = useFunctionRef(onBarSizeChange);
-  React.useEffect(() => {
-    if (orientation !== "horizontal") return;
-    onBarSizeChangeRef.current?.({ barWidth, groupWidth, gapWidth });
-  }, [orientation, barWidth, gapWidth, groupWidth, onBarSizeChangeRef]);
-
-  if (orientation !== "horizontal") {
-    if (process.env.NODE_ENV !== "production") {
-      console.warn(
-        'HorizontalBarGroup must be rendered inside a CartesianChart with orientation="horizontal".',
-      );
-    }
-    return null;
-  }
-
-  const firstBar = bars[0];
-  if (!firstBar) return null;
-
+export function HorizontalBarGroup(props: HorizontalBarGroupProps) {
   return (
-    <>
-      {bars.map((props, i) =>
-        React.createElement(
-          HorizontalBarGroupBar as React.ComponentType<
-            React.PropsWithChildren<InternalHorizontalBarGroupBarProps>
-          >,
-          {
-            ...props,
-            __path: paths[i],
-            key: i,
-          },
-        ),
-      )}
-    </>
+    <BarGroupCore {...props} valueAxis="x" barType={HorizontalBarGroupBar} />
   );
 }
 HorizontalBarGroup.Bar = HorizontalBarGroupBar;
 
-type HorizontalBarGroupBarPathProps = Partial<
-  Pick<PathProps, "color" | "blendMode" | "opacity" | "antiAlias">
->;
-
 type HorizontalBarGroupBarProps = {
   points: PointsArray;
   animate?: PathAnimationConfig;
-} & HorizontalBarGroupBarPathProps;
+  /** Value labels on this child's bars; `HorizontalBarGroup` draws them. */
+  labels?: BarLabelConfig;
+} & CustomizablePathProps;
 
-type InternalHorizontalBarGroupBarProps = HorizontalBarGroupBarProps & {
-  __path?: SkPath;
-};
+function HorizontalBarGroupBar({
+  animate,
+  // `labels` is drawn by `HorizontalBarGroup`, not passed to the path.
+  labels: _labels,
+  ...rest
+}: React.PropsWithChildren<HorizontalBarGroupBarProps>) {
+  const path = useBarGroupPath();
+  if (!path) return null;
 
-function HorizontalBarGroupBar(
-  props: React.PropsWithChildren<HorizontalBarGroupBarProps>,
-) {
-  const { animate, __path, ...rest } =
-    props as React.PropsWithChildren<InternalHorizontalBarGroupBarProps>;
-  const PathComponent = animate ? AnimatedPath : Path;
-
-  if (!__path) return null;
-
-  return React.createElement(PathComponent, {
-    path: __path,
+  return React.createElement(MarkPath, {
+    path,
     style: "fill",
     color: "red",
     ...rest,
-    ...(Boolean(animate) && { animate }),
+    animate,
   });
 }

@@ -1,3 +1,4 @@
+import type { Matrix4 } from "react-native-skia";
 import { describe, expect, it } from "vitest";
 import {
   getTransformComponents,
@@ -58,7 +59,13 @@ describe("transform helpers", () => {
   });
 
   it("returns identity for non-invertible matrices", () => {
-    const zeroMatrix = Array(16).fill(0) as unknown as typeof identity4;
+    // prettier-ignore
+    const zeroMatrix: Matrix4 = [
+      0, 0, 0, 0,
+      0, 0, 0, 0,
+      0, 0, 0, 0,
+      0, 0, 0, 0,
+    ];
 
     expectMatrixCloseTo(invert4(zeroMatrix), identity4);
   });

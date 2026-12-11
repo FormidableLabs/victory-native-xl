@@ -1,9 +1,9 @@
 {
-  "include": ["src/**/*.ts"],
-  "exclude": ["src/**/*.test.ts"],
+  "include": ["src/**/*.ts", "src/**/*.tsx"],
+  "exclude": ["src/**/*.test.ts", "src/**/*.test.tsx"],
   "compilerOptions": {
     "target": "ES2016",
-    "jsx": "react-native",
+    "jsx": "react-jsx",
     "module": "CommonJS",
     "lib": ["ES2022"],
     "esModuleInterop": true,

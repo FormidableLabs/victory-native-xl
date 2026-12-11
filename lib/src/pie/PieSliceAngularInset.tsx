@@ -3,8 +3,8 @@ import { type Color, Path, type PathProps } from "react-native-skia";
 import { useSliceAngularInsetPathOnly } from "./hooks/useSliceAngularInsetPath";
 import { usePieSliceContext } from "./contexts/PieSliceContext";
 import type { PieSliceData } from "./PieSlice";
-import type { PathAnimationConfig } from "../hooks/useAnimatedPath";
-import { AnimatedPath } from "../cartesian/components/AnimatedPath";
+import type { PathAnimationConfig } from "../shared/animation/useAnimatedPath";
+import { AnimatedPath } from "../shared/animation/AnimatedPath";
 
 export type PieSliceAngularInsetData = {
   angularStrokeWidth: number;

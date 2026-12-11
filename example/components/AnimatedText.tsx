@@ -23,7 +23,7 @@ export function AnimatedText({ text, ...rest }: AnimatedTextProps) {
   return (
     <AnimText
       {...rest}
-      // @ts-ignore
+      // @ts-expect-error TextInput types have no "text" prop; Reanimated sets the native text prop.
       animatedProps={animProps}
       editable={false}
     />

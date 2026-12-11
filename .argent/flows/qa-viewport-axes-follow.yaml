@@ -1,0 +1,38 @@
+# Axes follow the viewport (#538): a short pan moves the window with no React commit during the
+# pan (the axes follow on the UI thread) and exactly one when it ends (the
+# transform settles at gesture end), and a long pan regenerates the
+# ticks once the window leaves the covered range.
+# Run it on a development build. The commit counter uses React.Profiler,
+# which reports nothing in a Release build, so its commit checks fail there.
+steps:
+  - echo: Restart the example app. Expect the home screen
+  - launch: com.formidable.victorynativexldemo
+  - await:
+      visible: { text: Explore the Victory Native app }
+      timeout: 60000
+  - await: { idle: true }
+  - echo: Open Axis Rescaling Debug
+  - tool: open-url
+    args: { url: "foobar://axis-rescaling-debug" }
+  - await:
+      visible: { text: Rescaled Ticks }
+      timeout: 15000
+  - await: { idle: true }
+  - echo: Scroll the page from the fixed chart's Mark button (a scroll that starts on a chart pans that chart instead)
+  - swipe: { from: { id: axis-fixed-mark }, by: { y: -0.45 }, momentum: false, duration: 600 }
+  - scroll-to: { target: { id: axis-rescaled-reading } }
+  - await: { visible: { id: axis-rescaled-chart } }
+  - echo: Mark, then a short pan (a fifth of the screen) on the rescaled chart
+  - tap: { id: axis-rescaled-mark }
+  - await: { text: { in: { id: axis-rescaled-reading }, equals: marked } }
+  - swipe: { from: { id: axis-rescaled-chart }, by: { x: 0.2 }, momentum: false, duration: 600 }
+  - wait: 800
+  - tap: { id: axis-rescaled-read }
+  - await: { text: { in: { id: axis-rescaled-reading }, matches: '^window x -0\.[0-9]{3}\.\.0\.[0-9]{3}, commits since mark 1$' } }
+  - echo: A longer pan (another 0.45 of the screen, past half a window in total) regenerates the tick set
+  - tap: { id: axis-rescaled-mark }
+  - await: { text: { in: { id: axis-rescaled-reading }, equals: marked } }
+  - swipe: { from: { id: axis-rescaled-chart }, by: { x: 0.45 }, momentum: false, duration: 1200 }
+  - wait: 800
+  - tap: { id: axis-rescaled-read }
+  - await: { text: { in: { id: axis-rescaled-reading }, matches: '^window x -[0-9]\.[0-9]{3}\.\.[-0-9.]+, commits since mark [1-9]$' } }

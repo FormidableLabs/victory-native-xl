@@ -15,11 +15,14 @@ import inter from "../assets/inter-medium.ttf";
 import { Button } from "../components/Button";
 import { InputSegment } from "../components/InputSegment";
 import { Text } from "../components/Text";
+import { createRandom } from "../data/seeded";
+
+const random = createRandom(120);
 
 export default function MissingDataScreen() {
   const font = useFont(inter, 12);
   const [data, setData] = React.useState(DATA);
-  const [connectedData, setConnectedData] = React.useState(VALUES[1]!);
+  const [connectedData, setConnectedData] = React.useState(VALUES[1]);
   const { state, isActive } = useChartPressState({ x: 0, y: { y: 0 } });
 
   return (
@@ -145,14 +148,14 @@ export default function MissingDataScreen() {
   );
 }
 
-const VALUES = ["connected", "gap"];
+const VALUES: [string, string] = ["connected", "gap"];
 
 const SKIP = [7, 8, 15];
 const DATA = () =>
   Array.from({ length: 20 }, (_, i) => {
     return {
       x: i,
-      y: SKIP.includes(i) ? null : Math.random() * 100,
+      y: SKIP.includes(i) ? null : random() * 100,
     };
   });
 

@@ -2,7 +2,7 @@
 slug: /
 ---
 
-import ReactPlayer from "react-player/lazy";
+import introductionCityTemperatures from "@site/examples/introduction/IntroductionCityTemperatures.tsx?live";
 import barMp4 from "./img/bar-fps.mp4";
 import areaMp4 from "./img/area-fps.mp4";
 
@@ -10,30 +10,13 @@ import areaMp4 from "./img/area-fps.mp4";
 
 Victory Native (XL) is a from-scratch rewrite of Victory Native that favors flexibility, ease of use, and **performance**.
 
-<div className="flex flex-col pb-5 md:pb-10 items-center">
-  <div className="flex flex-col md:flex-row gap-5 items-center max-w-full">
-    <div className="rounded-md overflow-hidden border shadow aspect-[320/450]">
-      <ReactPlayer
-        width="100%"
-        height="100%"
-        playing={true}
-        loop={true}
-        controls={true}
-        url={areaMp4}
-      />
-    </div>
-    <div className="rounded-md overflow-hidden border shadow aspect-[350/390]">
-      <ReactPlayer
-        width="100%"
-        height="100%"
-        playing={true}
-        loop={true}
-        controls={true}
-        url={barMp4}
-      />
-    </div>
-  </div>
-</div>
+The chart below runs live on this page. Pick a city, and the line and area animate to the new data. Move the pointer over the chart, or press and hold, then drag, and the marker follows it through Reanimated shared values, not React state.
+
+<LiveExample
+  example={introductionCityTemperatures}
+  hint="Pick a city, then move the pointer over the chart, or press and hold, then drag."
+  gallery="weather/temperature-year"
+/>
 
 Under the hood it's using:
 
@@ -45,6 +28,41 @@ Under the hood it's using:
 Reanimated and Gesture Handler offer powerful, convenient, and performant ways to handle gestures and animate UI in React Native. React Native Skia ships the Skia rendering engine (the engine that powers Google Chrome's UI) with a friendly React Native wrapper, allowing developers to write incredibly sophisticated and performant graphics code.
 
 This toolset offers a foundation to build high-end data visualizations that can animate at over 100 FPS even on low-end devices.
+
+<div className="flex flex-col pb-5 md:pb-10 items-center">
+  <div className="flex flex-col md:flex-row gap-5 items-center max-w-full">
+    <div
+      className="rounded-md overflow-hidden border shadow aspect-[320/450]"
+      style={{ width: 320, maxWidth: "100%" }}
+    >
+      <video
+        src={areaMp4}
+        aria-label="An area chart animating on a phone at a high frame rate"
+        style={{ display: "block", width: "100%", height: "100%" }}
+        autoPlay
+        muted
+        loop
+        playsInline
+        controls
+      />
+    </div>
+    <div
+      className="rounded-md overflow-hidden border shadow aspect-[350/390]"
+      style={{ width: 350, maxWidth: "100%" }}
+    >
+      <video
+        src={barMp4}
+        aria-label="A bar chart animating on a phone at a high frame rate"
+        style={{ display: "block", width: "100%", height: "100%" }}
+        autoPlay
+        muted
+        loop
+        playsInline
+        controls
+      />
+    </div>
+  </div>
+</div>
 
 ## Why a rewrite?
 

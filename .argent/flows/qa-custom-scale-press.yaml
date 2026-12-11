@@ -1,0 +1,34 @@
+# Custom scales (#328): presses on a custom scale factory's value axis invert through
+# that scale. Both stacked sections use a sqrt value axis with segments
+# ending at 10, 40 and 100. Each marker sits on category B at value 30, in
+# the upper middle segment; a linear inverse of the same pixel reads about
+# 55, the top (vertical) or right (horizontal) segment. The readouts keep
+# the last press's yIndex after the finger lifts.
+steps:
+  - echo: Restart the example app. Expect the home screen
+  - launch: com.formidable.victorynativexldemo
+  - await:
+      visible: { text: Explore the Victory Native app }
+      timeout: 60000
+  - await: { idle: true }
+  - echo: Open Custom Scales. Expect the route's intro card
+  - tool: open-url
+    args: { url: "foobar://custom-scales" }
+  - await:
+      visible: { text: Debug fixture for custom scale factories }
+      timeout: 15000
+  - await: { idle: true }
+  - echo: Bring the vertical stacked chart on screen (scroll until the next section's heading shows). Expect its readout at none
+  - scroll-to: { target: { text: "Horizontal stacked bars, sqrt x" } }
+  - await: { visible: { id: custom-scales-stacked-target } }
+  - assert: { text: { in: { id: custom-scales-stacked-yindex }, equals: "Last press yIndex: none" } }
+  - echo: Long-press bar B at y = 30 (the stacked target, upper middle segment; a linear inverse reads about 55, the top segment). Expect yIndex 1
+  - long-press: { on: { id: custom-scales-stacked-target }, duration: 900 }
+  - await: { text: { in: { id: custom-scales-stacked-yindex }, equals: "Last press yIndex: 1" } }
+  - echo: Bring the horizontal stacked chart on screen (scroll until the next section's heading shows). Expect its readout still at none
+  - scroll-to: { target: { text: "Two y axes: linear left, sqrt right" } }
+  - await: { visible: { id: custom-scales-hstacked-target } }
+  - assert: { text: { in: { id: custom-scales-hstacked-yindex }, equals: "Last press yIndex: none" } }
+  - echo: Long-press row B at x = 30 (the horizontal target, right part of the middle segment; a linear inverse reads about 55, the right segment). Expect yIndex 1
+  - long-press: { on: { id: custom-scales-hstacked-target }, duration: 900 }
+  - await: { text: { in: { id: custom-scales-hstacked-yindex }, equals: "Last press yIndex: 1" } }

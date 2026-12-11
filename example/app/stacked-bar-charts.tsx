@@ -10,13 +10,16 @@ import { InputSlider } from "../components/InputSlider";
 import { Button } from "../components/Button";
 import { InfoCard } from "../components/InfoCard";
 import { descriptionForRoute } from "../consts/routes";
+import { createRandom } from "../data/seeded";
+
+const random = createRandom(131);
 
 const DATA = (length: number = 10) =>
   Array.from({ length }, (_, index) => ({
     month: index + 1,
-    listenCount: Math.floor(Math.random() * (100 - 50 + 1)) + 50,
-    favouriteCount: Math.floor(Math.random() * (100 - 50 + 1)) + 20,
-    sales: Math.floor(Math.random() * (100 - 50 + 1)) + 25,
+    listenCount: Math.floor(random() * (100 - 50 + 1)) + 50,
+    favouriteCount: Math.floor(random() * (100 - 50 + 1)) + 20,
+    sales: Math.floor(random() * (100 - 50 + 1)) + 25,
   }));
 
 export default function StackedBarChartPage(props: { segment: string }) {

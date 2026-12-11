@@ -4,6 +4,7 @@ import * as Reanimated from "react-native-reanimated";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   CartesianFixture,
+  LateTransformFixture,
   PolarFixture,
   TransformStateProbe,
   type ChartFeatures,
@@ -108,6 +109,7 @@ describe("gesture overlay", () => {
   const polarCases: [string, ChartFeatures, boolean][] = [
     ["no gestures", {}, false],
     ["a transform state", { transform: true }, true],
+    ["a press state", { press: true }, true],
   ];
 
   it.each(polarCases)(
@@ -119,6 +121,32 @@ describe("gesture overlay", () => {
       await root.unmount();
     },
   );
+});
+
+describe("animated reactions", () => {
+  const cases: [string, typeof CartesianFixture, ChartFeatures, boolean][] = [
+    [
+      "CartesianChart with a press state",
+      CartesianFixture,
+      { press: true },
+      true,
+    ],
+    ["PolarChart without gestures", PolarFixture, {}, false],
+    [
+      "PolarChart with a transform state",
+      PolarFixture,
+      { transform: true },
+      true,
+    ],
+    ["PolarChart with a press state", PolarFixture, { press: true }, true],
+  ];
+
+  it.each(cases)("%s", async (_name, Fixture, features, expected) => {
+    const root = await mount(createElement(Fixture, features));
+
+    expect(animatedReaction.mock.calls.length > 0).toBe(expected);
+    await root.unmount();
+  });
 });
 
 describe("useChartTransformState", () => {
@@ -135,5 +163,35 @@ describe("useChartTransformState", () => {
     expect(second.panActive).toBe(first.panActive);
     expect(second.zoomActive).toBe(first.zoomActive);
     await root.unmount();
+  });
+});
+
+describe("a transform state added together with a new plot", () => {
+  it("starts from the same window as a chart that had both from the start", async () => {
+    const windowOf = async (
+      steps: { withTransform: boolean; left: number }[],
+    ) => {
+      let state: { window: { value: unknown } } | undefined;
+      const onState = (next: typeof state) => {
+        state = next;
+      };
+      const root = createHostRoot();
+      for (const step of steps) {
+        await root.render(
+          createElement(LateTransformFixture, { ...step, onState }),
+        );
+      }
+      const window = state!.window.value;
+      await root.unmount();
+      return window;
+    };
+
+    const fresh = await windowOf([{ withTransform: true, left: 60 }]);
+    const late = await windowOf([
+      { withTransform: false, left: 0 },
+      { withTransform: true, left: 60 },
+    ]);
+
+    expect(late).toEqual(fresh);
   });
 });

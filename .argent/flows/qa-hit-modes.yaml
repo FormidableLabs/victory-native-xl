@@ -1,0 +1,56 @@
+# Hit modes on the scatter chart: hitMode
+# "nearest" taps the nearest drawn point of either series; maxDistance 12 px
+# makes a far tap miss and clear; tap.target "mark" selects a tap inside a
+# point. Each expected readout differs from the one before it, so a tap that
+# does not land fails the await.
+# Chart taps target the route's markers on the d3 square, a point far
+# from every datum and the d4 circle, so they fit any screen size.
+version: 1
+steps:
+  - echo: Restart the example app. Expect the home screen
+  - launch: com.formidable.victorynativexldemo
+  - await:
+      visible: { text: Explore the Victory Native app }
+      timeout: 60000
+  - await: { idle: true }
+  - echo: Open Hit Modes Debug. Expect hit mode category, tap target none
+  - tool: open-url
+    args: { url: "foobar://hit-modes-debug" }
+  - await:
+      visible: { id: hm-mode-category }
+      timeout: 15000
+  - await: { idle: true }
+  - echo: Switch to hit mode nearest
+  - tap: { id: hm-mode-nearest }
+  - await:
+      text:
+        in: { text: "hitMode=" }
+        contains: "hitMode=nearest tap.target=none maxDistance=default"
+  - echo: Tap the orange square of d3. Expect index 2, series b (yIndex 1)
+  - tap: { id: hm-scatter-target-d3b }
+  - await:
+      text:
+        in: { text: "scatter selected" }
+        equals: "scatter selected=true active=false index=2 yIndex=1 day=d3"
+  - echo: Set maxDistance to 12 px and tap far from every point. Expect a miss that clears
+  - tap: { id: hm-max-distance }
+  - await:
+      text:
+        in: { text: "hitMode=" }
+        contains: "maxDistance=12"
+  - tap: { id: hm-scatter-target-far }
+  - await:
+      text:
+        in: { text: "scatter selected" }
+        equals: "scatter selected=false active=false index=-1 yIndex=-1 day=-"
+  - echo: Switch to tap target mark and tap inside the blue d4 point. Expect index 3, series a
+  - tap: { id: hm-target-mark }
+  - await:
+      text:
+        in: { text: "hitMode=" }
+        contains: "tap.target=mark"
+  - tap: { id: hm-scatter-target-d4a }
+  - await:
+      text:
+        in: { text: "scatter selected" }
+        equals: "scatter selected=true active=false index=3 yIndex=0 day=d4"

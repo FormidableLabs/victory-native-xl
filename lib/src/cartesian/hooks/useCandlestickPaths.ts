@@ -6,14 +6,20 @@ import {
   type SkPath,
   type SkPathBuilder,
 } from "react-native-skia";
-import type { ChartBounds, PointsArray } from "../../types";
-import { getBarWidth } from "../utils/getBarWidth";
+import type {
+  ChartBounds,
+  CustomizablePathProps,
+  PointsArray,
+} from "../../types";
+import { useStableValue } from "../../hooks/useStableValue";
+import { useCategoryBandStep } from "../contexts/CategoryBandContext";
+import { getBarThickness } from "../utils/bars/getBarThickness";
 import {
   getCandlestickGeometry,
   type CandlestickGeometry,
   type CandlestickStatus,
-} from "../utils/getCandlestickGeometry";
-import { resolveCandlestickPathOptions } from "../utils/resolveCandlestickPathOptions";
+} from "../utils/marks/getCandlestickGeometry";
+import { resolveCandlestickPathOptions } from "../utils/marks/resolveCandlestickPathOptions";
 
 export type CandlestickColors = {
   positive?: Color;
@@ -21,9 +27,7 @@ export type CandlestickColors = {
   neutral?: Color;
 };
 
-export type CandlestickBodyPathOptions = Partial<
-  Pick<PathProps, "color" | "blendMode" | "opacity" | "antiAlias">
-> & {
+export type CandlestickBodyPathOptions = CustomizablePathProps & {
   children?: React.ReactNode;
 };
 
@@ -159,21 +163,30 @@ type CandlestickPathBuilders = {
   >;
 };
 
+const makeEmptyGroup = (
+  status: CandlestickStatus,
+  candleColors: CandlestickColors | undefined,
+  wickStrokeWidth: number,
+): CandlestickPathBuilders => {
+  const color = getStatusColor(status, candleColors);
+  return {
+    key: status,
+    status,
+    bodyBuilder: Skia.PathBuilder.Make(),
+    wickBuilder: Skia.PathBuilder.Make(),
+    bodyOptions: { color },
+    wickOptions: { color, strokeWidth: wickStrokeWidth },
+  };
+};
+
 const makeEmptyGroups = (
   candleColors?: CandlestickColors,
   wickStrokeWidth = 1,
-): CandlestickPathBuilders[] =>
-  (["positive", "negative", "neutral"] as const).map((status) => {
-    const color = getStatusColor(status, candleColors);
-    return {
-      key: status,
-      status,
-      bodyBuilder: Skia.PathBuilder.Make(),
-      wickBuilder: Skia.PathBuilder.Make(),
-      bodyOptions: { color },
-      wickOptions: { color, strokeWidth: wickStrokeWidth },
-    };
-  });
+): Record<CandlestickStatus, CandlestickPathBuilders> => ({
+  positive: makeEmptyGroup("positive", candleColors, wickStrokeWidth),
+  negative: makeEmptyGroup("negative", candleColors, wickStrokeWidth),
+  neutral: makeEmptyGroup("neutral", candleColors, wickStrokeWidth),
+});
 
 export const useCandlestickPaths = ({
   openPoints,
@@ -185,17 +198,21 @@ export const useCandlestickPaths = ({
   candleRatio = 0.6,
   candleCount,
   minBodyHeight = 1,
-  candleColors,
+  candleColors: candleColorsInput,
   wickStrokeWidth = 1,
   candleOptions,
 }: UseCandlestickPathsArgs): UseCandlestickPathsResult => {
+  const candleColors = useStableValue(candleColorsInput);
   const normalizedCandleRatio = clampCandleRatio(candleRatio);
-  const candleWidth = getBarWidth({
+  // In band mode a candle is candleRatio of a band.
+  const candleWidth = getBarThickness({
+    axisStart: chartBounds.left,
+    axisEnd: chartBounds.right,
     points: openPoints,
-    chartBounds,
     innerPadding: 1 - normalizedCandleRatio,
-    customBarWidth: customCandleWidth,
+    customBarThickness: customCandleWidth,
     barCount: candleCount,
+    bandStep: useCategoryBandStep(),
   });
 
   const geometry = React.useMemo(
@@ -248,14 +265,12 @@ export const useCandlestickPaths = ({
       };
     }
 
-    const groups = makeEmptyGroups(candleColors, wickStrokeWidth);
-    const groupByStatus = groups.reduce(
-      (acc, group) => {
-        acc[group.status] = group;
-        return acc;
-      },
-      {} as Record<CandlestickStatus, CandlestickPathBuilders>,
-    );
+    const groupByStatus = makeEmptyGroups(candleColors, wickStrokeWidth);
+    const groups = [
+      groupByStatus.positive,
+      groupByStatus.negative,
+      groupByStatus.neutral,
+    ];
 
     geometry.forEach((candle) => {
       const group = groupByStatus[candle.status];

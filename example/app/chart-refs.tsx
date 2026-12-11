@@ -18,8 +18,11 @@ import { useDarkMode } from "react-native-dark";
 import { Button } from "../components/Button";
 import inter from "../assets/inter-medium.ttf";
 import { appColors } from "../consts/colors";
+import { createRandom } from "../data/seeded";
 
-const randomNumber = () => Math.floor(Math.random() * (50 - 25 + 1)) + 25;
+const random = createRandom(107);
+
+const randomNumber = () => Math.floor(random() * (50 - 25 + 1)) + 25;
 const PROGRAMMATIC_TOUCH = { x: 180, y: 180 };
 
 const DATA = (numberPoints = 13) =>
@@ -54,7 +57,7 @@ export default function ChartRefsExample() {
   };
   const font = useFont(inter, 12);
   // Create chart press state for interactivity
-  const { state } = useChartPressState<{
+  const { state, isActive, isSelected } = useChartPressState<{
     x: number;
     y: Record<"sales", number>;
   }>({
@@ -82,8 +85,7 @@ export default function ChartRefsExample() {
   React.useEffect(() => {
     const timeout = setTimeout(() => {
       setLastAction("actions ref auto");
-      state.isActive.value = true;
-      actionRef.current?.handleTouch(
+      actionRef.current?.selectAt(
         state,
         PROGRAMMATIC_TOUCH.x,
         PROGRAMMATIC_TOUCH.y,
@@ -95,8 +97,7 @@ export default function ChartRefsExample() {
 
   const handleProgrammaticTouch = () => {
     setLastAction("chart ref");
-    state.isActive.value = true;
-    chartRef.current?.actions.handleTouch(
+    chartRef.current?.actions.selectAt(
       state,
       PROGRAMMATIC_TOUCH.x,
       PROGRAMMATIC_TOUCH.y,
@@ -105,8 +106,7 @@ export default function ChartRefsExample() {
 
   const handleActionsRefTouch = () => {
     setLastAction("actions ref");
-    state.isActive.value = true;
-    actionRef.current?.handleTouch(
+    actionRef.current?.selectAt(
       state,
       PROGRAMMATIC_TOUCH.x,
       PROGRAMMATIC_TOUCH.y,
@@ -169,10 +169,10 @@ export default function ChartRefsExample() {
             lineWidth: { grid: { x: 0, y: 2 }, frame: 0 },
             lineColor: {
               grid: {
-                x: colors.xLine!,
-                y: colors.yLine!,
+                x: colors.xLine,
+                y: colors.yLine,
               },
-              frame: colors.frameLine!,
+              frame: colors.frameLine,
             },
           }}
           chartPressState={state}
@@ -184,11 +184,13 @@ export default function ChartRefsExample() {
                 color={colors.stroke}
                 strokeWidth={2}
               />
-              <ToolTip
-                x={state.x.position}
-                y={state.y.sales.position}
-                color={colors.scatter}
-              />
+              {(isActive || isSelected) && (
+                <ToolTip
+                  x={state.x.position}
+                  y={state.y.sales.position}
+                  color={colors.scatter}
+                />
+              )}
             </>
           )}
         </CartesianChart>
@@ -231,7 +233,7 @@ export default function ChartRefsExample() {
           <Button onPress={handleAsyncSnapshot} title="Async Snapshot" />
         </View>
         <Text style={styles.debugLabel}>
-          Last action: {lastAction} | matchedIndex: {matchedIndex}
+          {`Last action: ${lastAction} | matchedIndex: ${matchedIndex} | selected: ${isSelected}`}
         </Text>
 
         {snapshotUri && (

@@ -13,17 +13,24 @@ import { Gesture } from "react-native-gesture-handler";
 import { InfoCard } from "example/components/InfoCard";
 import { appColors } from "../consts/colors";
 import inter from "../assets/inter-medium.ttf";
+import { createRandom } from "../data/seeded";
+
+const random = createRandom(110);
 
 export default function CustomGestureScreen() {
   const font = useFont(inter, 12);
-  const { state, isActive } = useChartPressState({ x: 0, y: { highTmp: 0 } });
+  const { state, isActive, isSelected } = useChartPressState({
+    x: 0,
+    y: { highTmp: 0 },
+  });
   const actions = useSharedValue<CartesianActionsHandle<typeof state> | null>(
     null,
   );
 
+  // selectAt selects the tapped point; the state ends inactive and
+  // selected.
   const tapGesture = Gesture.Tap().onStart((e) => {
-    state.isActive.value = true;
-    actions.value?.handleTouch(state, e.x, e.y);
+    actions.value?.selectAt(state, e.x, e.y);
   });
   const composed = Gesture.Race(tapGesture);
 
@@ -37,13 +44,14 @@ export default function CustomGestureScreen() {
           axisOptions={{
             font,
           }}
+          chartPressState={state}
           customGestures={composed}
           actionsRef={actions}
         >
           {({ points }) => (
             <>
               <Line points={points.highTmp} color="red" strokeWidth={3} />
-              {isActive && (
+              {(isActive || isSelected) && (
                 <ToolTip x={state.x.position} y={state.y.highTmp.position} />
               )}
             </>
@@ -67,7 +75,7 @@ function ToolTip({ x, y }: { x: SharedValue<number>; y: SharedValue<number> }) {
 
 const DATA = Array.from({ length: 31 }, (_, i) => ({
   day: i,
-  highTmp: 40 + 30 * Math.random(),
+  highTmp: 40 + 30 * random(),
 }));
 
 const styles = StyleSheet.create({

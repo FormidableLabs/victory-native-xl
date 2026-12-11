@@ -1,56 +1,12 @@
 import * as React from "react";
-import { Path, type Color } from "react-native-skia";
-import type { PropsWithChildren } from "react";
-import type { ChartBounds, PointsArray } from "../../types";
-import { AnimatedPath } from "./AnimatedPath";
-import { type PathAnimationConfig } from "../../hooks/useAnimatedPath";
-import {
-  useStackedBarPaths,
-  type StackedBarOptionsFn,
-  type StackedBarPath,
-} from "../hooks/useStackedBarPaths";
+import { type StackedBarOptionsFn } from "../hooks/useStackedBarPaths";
+import { getVerticalStackedBarOptionsContext } from "../utils/bars/getStackedBarSegments";
+import { StackedBarCore, type StackedBarProps } from "./bars/StackedBarCore";
 
-type CartesianStackedBarProps = {
-  points: PointsArray[];
-  chartBounds: ChartBounds;
-  innerPadding?: number;
-  animate?: PathAnimationConfig;
-  barWidth?: number;
-  barCount?: number;
-  colors?: Color[];
-  barOptions?: StackedBarOptionsFn;
-};
-const DEFAULT_COLORS = ["red", "orange", "blue", "green", "blue", "purple"];
-
-export const StackedBar = ({
-  points,
-  chartBounds,
-  animate,
-  innerPadding = 0.25,
-  barWidth,
-  barCount,
-  barOptions = () => ({}),
-  colors = DEFAULT_COLORS,
-}: PropsWithChildren<CartesianStackedBarProps>) => {
-  const paths = useStackedBarPaths({
-    points,
-    chartBounds,
-    innerPadding,
-    barWidth,
-    barCount,
-    barOptions,
-    colors,
-  });
-
-  return (
-    <>
-      {paths.map((p: StackedBarPath) => {
-        return React.createElement(animate ? AnimatedPath : Path, {
-          ...p,
-          style: "fill",
-          ...(Boolean(animate) && { animate }),
-        });
-      })}
-    </>
-  );
-};
+export const StackedBar = (props: StackedBarProps<StackedBarOptionsFn>) => (
+  <StackedBarCore
+    {...props}
+    valueAxis="y"
+    getOptionsContext={getVerticalStackedBarOptionsContext}
+  />
+);

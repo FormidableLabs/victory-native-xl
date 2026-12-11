@@ -65,6 +65,8 @@ const lineAndAreaChart = (curveType: CurveType) => (
     padding={12}
     explicitSize={{ width: WIDTH, height: HEIGHT }}
     headless
+    // The grid these goldens were drawn with.
+    yAxis={[{}]}
   >
     {({ points, chartBounds }) => (
       <>
@@ -128,6 +130,8 @@ const stackedAreaChart = (curveType: CurveType) => (
     padding={12}
     explicitSize={{ width: WIDTH, height: HEIGHT }}
     headless
+    // The grid these goldens were drawn with.
+    yAxis={[{}]}
   >
     {({ points, chartBounds }) => (
       <>

@@ -13,7 +13,7 @@ import { bench, describe } from "vitest";
 import {
   getPathAtProgress,
   makePathTransition,
-} from "../../src/hooks/pathTransition";
+} from "../../src/shared/animation/pathTransition";
 
 const SIZES = [12, 100, 1000, 5000];
 

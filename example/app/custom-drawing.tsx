@@ -11,10 +11,13 @@ import { InputSlider } from "../components/InputSlider";
 import { InputColor } from "../components/InputColor";
 import { InfoCard } from "../components/InfoCard";
 import { descriptionForRoute } from "../consts/routes";
+import { createRandom } from "../data/seeded";
+
+const random = createRandom(109);
 
 const DATA = Array.from({ length: 13 }, (_, index) => ({
   day: index + 1,
-  stars: Math.floor(Math.random() * (50 - 5 + 1)) + 5,
+  stars: Math.floor(random() * (50 - 5 + 1)) + 5,
 }));
 
 const calculateStarPoints = (

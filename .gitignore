@@ -40,3 +40,6 @@ lib/test/headless/**/*.diff.png
 *.tsbuildinfo
 .expo/README.md
 .expo/devices.json
+
+# Argent e2e recordings (local only)
+.argent/recordings/

@@ -1,23 +1,22 @@
-import ReactPlayer from "react-player/lazy";
-import lineMp4 from "./assets/line.mp4";
+import panZoomBasic from "@site/examples/pan-zoom/PanZoomBasic.tsx?live";
+import panZoomViewport from "@site/examples/pan-zoom/PanZoomViewport.tsx?live";
+import panZoomPress from "@site/examples/pan-zoom/PanZoomPress.tsx?live";
+import panZoomBounds from "@site/examples/pan-zoom/PanZoomBounds.tsx?live";
+import panZoomSynced from "@site/examples/pan-zoom/PanZoomSynced.tsx?live";
+import panZoomMomentum from "@site/examples/pan-zoom/PanZoomMomentum.tsx?live";
+import panZoomFollow from "@site/examples/pan-zoom/PanZoomFollow.tsx?live";
 
 # Pan/Zoom
 
 The `CartesianChart` and `PolarChart` components have opt-in support for "pan/zoom" gestures simply by using the `useChartTransformState` hook.
 
-<div className="flex justify-center mb-10">
-  <div className="rounded-md overflow-hidden border shadow">
-    <ReactPlayer
-      width={350}
-      height={(1096 / 764) * 350}
-      playing={true}
-      loop={true}
-      controls={true}
-      url={lineMp4}
-    />
-  </div>
-</div>
+Two words name one view. The _transform_ is the mechanism: `transformState`, `transformConfig` and the matrix the chart draws under. The _viewport_ is the part of the data the transform shows: the state's `window`, moved by `setViewport` and `resetViewport`. The `viewport` prop sets the unzoomed window, the one `resetViewport` returns to.
 
+<LiveExample
+  example={panZoomBasic}
+  hint="Drag to pan. Pinch to zoom: on a desktop browser, pinch needs a trackpad or a touch screen."
+  gallery="finance/trading-chart"
+/>
 
 ## useChartTransformState
 
@@ -43,12 +42,35 @@ The hook returns an object with a `state` property that contains:
   state: {
     panActive: SharedValue<boolean>; // Whether a pan gesture is currently active
     zoomActive: SharedValue<boolean>; // Whether a zoom gesture is currently active
-    origin: SharedValue<{ x: number; y: number }>; // The origin point for transformations
     matrix: SharedValue<Matrix4>; // The current transformation matrix
-    offset: SharedValue<Matrix4>; // The offset transformation matrix
-  };
+    window: SharedValue<{ x: [number, number]; y: [number, number] }>; // The visible part of the plot
+    phase: SharedValue<"idle" | "gesturing" | "settling">; // The gesture phase
+    origin: SharedValue<{ x: number; y: number }>; // Deprecated: no longer written
+    offset: SharedValue<Matrix4>; // Deprecated: no longer written
+    follow?: ChartFollow; // Set by useChartFollowState: see Streaming data
+  }
 }
 ```
+
+The state and every shared value in it are created once, so they are safe to
+use in dependency arrays and in reactions that outlive a re-render.
+
+- `window` is the visible part of the chart's plot on each axis, as fractions
+  of the unzoomed plot: `{ x: [0, 1], y: [0, 1] }` is no pan or zoom, and
+  `{ x: [0.25, 0.75], y: [0, 1] }` is the middle half of the x range, zoomed in
+  2x on x. Fractions run left to right and top to bottom. Treat it as read only.
+- `phase` is `"gesturing"` while a pan or a pinch is active, and
+  `"settling"` while the view moves on its own: momentum, a snap, a
+  rubber-band spring-back, an animated `setViewport` or `resetViewport`,
+  writes to `matrix` at rest, or while [follow mode](#streaming-data) is on. It returns to `"idle"` after a frame without a
+  change, and the axes, `useCartesianTransformContext` and `onScaleChange`
+  catch up with the view exactly then.
+- `matrix` is derived from `window` and the plot's size. It updates on the UI
+  thread every frame of a gesture. On a state that several charts share,
+  `window` is the same for every chart and `matrix` is the matrix of one of
+  them; see [Syncing charts](#syncing-charts).
+- `origin` and `offset` are deprecated. They are kept so existing code still
+  type-checks, but the chart no longer writes them.
 
 ### Basic Usage
 
@@ -58,27 +80,254 @@ To enable pan and zoom gestures on a chart, pass the transform state to the char
 import { CartesianChart, useChartTransformState } from "victory-native";
 
 function MyChart() {
-  const {state: transformState} = useChartTransformState({
+  const { state: transformState } = useChartTransformState({
     scaleX: 1.5, // Initial X-axis scale
     scaleY: 1.0, // Initial Y-axis scale
   });
 
-return (
-  <CartesianChart
+  return (
+    <CartesianChart
       transformState={transformState}
       // ... other props
     >
       {/* chart content */}
     </CartesianChart>
-  )
+  );
 }
 ```
 
-If no configuration is provided, the chart will initialize with a scale of 1.0 for both axes.
+If no configuration is provided, the chart will initialize with a scale of 1.0 for both axes. `scaleX` and `scaleY` scale the chart about the canvas origin.
+
+### How gestures move the chart
+
+Pan moves the chart content by exactly the distance your finger moves. Pinch
+zooms about the point between your fingers, so the data under your fingers stays
+under them, also after an earlier pan or zoom. Pan and pinch run at the same
+time: moving two fingers while pinching pans and zooms together.
+
+### Moving the view from code
+
+The chart's actions move the view in data units, so you do not build a
+matrix yourself:
+
+```tsx
+import { useRef } from "react";
+import {
+  CartesianChart,
+  useChartTransformState,
+  type CartesianChartRef,
+} from "victory-native";
+
+function MyChart({ data }) {
+  const { state } = useChartTransformState();
+  const chartRef = useRef<CartesianChartRef>(null);
+
+  const showLast30 = () =>
+    chartRef.current?.actions.setViewport(
+      { x: [data.length - 30, data.length - 1] },
+      { animate: true },
+    );
+  const reset = () =>
+    chartRef.current?.actions.resetViewport({ animate: true });
+
+  return (
+    <CartesianChart
+      ref={chartRef}
+      transformState={state}
+      // ... other props
+    />
+  );
+}
+```
+
+<LiveExample
+  example={panZoomViewport}
+  hint="Press a button to move the view. Drag to pan along x. Whole chart shows all the data again."
+  gallery="finance/trading-chart"
+/>
+
+- `setViewport(window, options?)` shows `window`, in the same units as
+  `transformConfig.panBounds`: data values through the chart's x and y scales
+  (so log scales work), `Date`s or epoch milliseconds on a date x axis, and
+  category indexes (0 for the first) on a category axis. An axis you leave
+  out keeps its window. `panBounds` and `zoomLimits` still apply, so a window
+  past them is pulled inside.
+- `x` and `y` are the screen axes, as in the `viewport` prop and `panBounds`. On
+  a horizontal chart the categories run along `y`, so pass them there as
+  indexes (0 for the first), also for a `Date` column. `y` takes numbers only:
+  a `Date` is accepted on `x` only.
+- With several y axes, `y` here and in `transformConfig.panBounds` is in the
+  units of the first y axis.
+- With `categoryLayout="band"`, an index is the center of its band, as in the
+  `viewport` prop. To show whole bands `i` to `j`, pass `[i - 0.5, j + 0.5]`.
+- `resetViewport(options?)` shows the unzoomed chart: the `viewport` prop's
+  window when it is set.
+- `options.animate` eases there: `true` takes 300 ms (ease-out cubic), and
+  `{ duration }` sets the time in ms. Without it the view moves at once.
+  A finger landing on the chart stops the animation where it is; during a
+  gesture both actions apply at once.
+- Both need a `transformState`, and do nothing (with a warning in
+  development) without one, or for a reversed or non-finite window.
+
+The actions are on `ref.actions` (React 19), and on `actionsRef` with or
+without a `chartPressState`; with a Reanimated shared value in `actionsRef`
+they can be called from a worklet. `PolarChart` has `resetViewport` on its
+`actionsRef`.
+
+### Writing the matrix yourself
+
+For anything the actions do not cover, you can still write `state.matrix`
+directly, for example from buttons:
+
+```ts
+state.matrix.value = setScale(setTranslate(state.matrix.value, 0, 0), 1);
+```
+
+To animate the view, use `setViewport` or `resetViewport` with `animate`
+(above): the chart eases the window itself. A Reanimated animation of the
+matrix, such as `withTiming` on `state.matrix`, does not animate the view
+correctly: Reanimated reads a 16-number array in its own layout, and its
+frames drop the matrix's translation, the last frame too. The chart shows
+each frame as written, so the view can end away from the target.
+
+The chart reads the new scale and translation back into its `window` and
+applies any `panBounds` and `zoomLimits` (below). A value inside the limits is
+kept as written; a value outside them is pulled back inside and written
+again, which stops a running animation of the matrix at the bound. A pan
+or pinch that moves the chart also takes over from a running animation. Only the scale and translation of the matrix are used. On a state
+that several charts share, the chart reads the write on the plot area of the
+first chart that has a layout; see [Syncing charts](#syncing-charts).
+
+## Streaming data
+
+`useChartFollowState` makes a transform state whose view follows a series as
+it grows. On every frame, on the UI thread, the view moves so that it shows
+`span` of x, with its right edge `delay` behind the newest x. A new sample
+never moves the view, so the chart scrolls smoothly between samples instead
+of jumping a whole step when a sample arrives.
+
+<LiveExample
+  example={panZoomFollow}
+  hint="Drag or pinch the chart to pause following. Press Back to live to go back to the newest reading."
+/>
+
+```tsx
+import { Button } from "react-native";
+import { CartesianChart, Line, useChartFollowState } from "victory-native";
+
+function LiveChart({ data, font }) {
+  const { state, isFollowing, resume } = useChartFollowState({
+    span: 60_000, // one minute: milliseconds on a date x axis
+    delay: 500,
+  });
+
+  return (
+    <>
+      <CartesianChart
+        data={data}
+        xKey="time"
+        yKeys={["value"]}
+        domain={{ y: [0, 100] }}
+        xAxis={{ font, enableRescaling: true }}
+        transformState={state}
+        transformConfig={{ pan: { dimensions: "x" } }}
+      >
+        {({ points }) => <Line points={points.value} color="#0a84ff" />}
+      </CartesianChart>
+      {isFollowing ? null : <Button title="Back to live" onPress={resume} />}
+    </>
+  );
+}
+```
+
+The hook takes:
+
+- `span` (required): how much of x the view shows, in data units of x
+  (milliseconds on a date x axis).
+- `delay` (default 0): how far behind the newest x the right edge runs, in
+  data units of x. The edge also stays about one sample behind that, so a
+  new point scrolls in instead of popping in at the edge. Raise `delay` when
+  samples arrive late or unevenly.
+
+It returns:
+
+- `state`: pass it to the chart's `transformState`. It has every field of
+  the `useChartTransformState` state, and `follow`.
+- `isFollowing`: React state for a "Back to live" button. It changes only
+  when follow mode pauses or resumes, not on each frame.
+- `pause()`: stop following. The view stays where it is.
+- `resume()`: ease back to the live edge in 300 ms, and follow again. The
+  live edge is where the right edge runs while it follows. The zoom stays
+  as it is.
+- `state.follow.following`: the same flag as a shared value, to read or set
+  from a worklet.
+
+How follow mode behaves:
+
+- A pan or a pinch pauses it, also one on y alone. A `setViewport` with `x`
+  and a write to `matrix` pause it too. A finger that only touches the chart
+  does not.
+- `resetViewport()` also resumes. Unlike `resume()`, it goes back to a
+  width of `span` and to the base y range. With `animate` it eases there;
+  without it, the view moves at once. During a pan or a pinch it moves at
+  once, and following starts again after the gesture. `resume()` during a
+  pan or a pinch does nothing.
+- A `setViewport` with only `y` keeps following, and eases y with
+  `animate`. Use it to fit a new y range without a jump.
+- The edge moves at the rate the data arrives, measured from the last
+  samples. It never moves back and never runs past the newest x. When data
+  stops, the edge slows down and stops.
+- When the edge falls more than a quarter of the view behind (after a gap
+  in the data), or the newest x goes back past it, the view eases to the
+  live edge in 300 ms.
+- The x range is set once, from the first data: from `newest - delay - span`
+  to `newest - delay`. Later data does not change the x scale, so the points
+  already drawn keep their places. The `viewport` prop's `x` is not used. A
+  new `span` changes the x scale, and the view moves at once.
+- `transformConfig.panBounds` limits gestures only. It does not hold a view
+  that follows.
+- The y domain still fits all the data on each commit, so the line moves up
+  and down when the range changes. Set `domain.y` or `viewport.y` to a fixed
+  range, or ease y with `setViewport({ y }, { animate: true })`.
+- Set `xAxis.enableRescaling` to `true`, as above. Without it the x ticks
+  stay where the first window had them, and they scroll out of the view.
+- While follow mode is on, `phase` stays `"settling"`, so the axes and
+  `onScaleChange` update in steps (see
+  [How often the transform reaches React](#how-often-the-transform-reaches-react)).
+- Drop the data you no longer need, so each update stays cheap. Points
+  outside the view are clipped.
+- Charts that share one follow state follow together, as in
+  [Syncing charts](#syncing-charts). The view moves by the data of the
+  first chart that can follow. Give them no x `domainPadding`: padding is
+  in pixels, so unless both the padding and the plot width match, a chart
+  maps the shared view to other x values, and its view drifts away from
+  its newest data over time.
+- Follow mode works on a vertical chart whose x axis places values by
+  number: a numeric x on a linear x scale, or a date or numeric x on a
+  `"time"` or `"utc"` x scale. Dates without a time scale, and numbers
+  stored as strings, are categories, so a chart with them ignores follow
+  mode and prints a development warning. On such charts the state works as
+  a plain transform state. A `follow` field on a state that you build
+  yourself is ignored.
+- The x scale never moves, so x in pixels grows with the data. After about
+  10,000 spans (about 28 hours with a 10-second span), Skia's 32-bit floats
+  can make the line wobble by part of a pixel. To start a new x range,
+  remount the component that calls the hook, for example with a new `key`.
 
 ## Transform Gesture Configuration
 
-You can customize the pan gesture behavior using the `transformConfig` prop:
+You can customize the pan gesture behavior using the `transformConfig` prop. A `CartesianChart` config declared outside JSX takes its type, `ChartTransformConfig`, so it needs no `as const` or cast. (`ChartTransformStateConfig` is the other type: the config of `useChartTransformState`. `PolarChart`'s `transformConfig` has its own shape.)
+
+```tsx
+import { type ChartTransformConfig } from "victory-native";
+
+const TRANSFORM_CONFIG: ChartTransformConfig = {
+  pan: { dimensions: "x" },
+  panBounds: { x: [0, 30] },
+};
+```
+
+The config also takes readonly arrays, in `panBounds` and in the pan and pinch options such as `activeOffsetX` and `dimensions`, so a config written `as const` works too. So do the chart's `viewport` and `domain` props, and the pan options of `chartPressConfig`.
 
 ```tsx
 <CartesianChart
@@ -93,10 +342,12 @@ You can customize the pan gesture behavior using the `transformConfig` prop:
 </CartesianChart>
 ```
 
-When a chart is inside a vertical `ScrollView`, `dimensions: "x"` only controls
-how the chart moves after pan activation. Use pan activation/failure offsets to
-let vertical scroll gestures pass through while still allowing horizontal chart
-panning:
+When a chart is inside a vertical `ScrollView`, a pan with `dimensions: "x"`
+lets vertical drags through: a one-finger drag that moves 10 px vertically
+fails the pan and scrolls the page, and one that moves 10 px horizontally pans
+the chart. A second finger keeps the pan, so a pinch that drifts vertically
+still zooms. A `"y"`-only pan does the same for horizontal drags. To use other
+distances, set the pan's activation and failure offsets:
 
 ```tsx
 <CartesianChart
@@ -114,6 +365,351 @@ panning:
 </CartesianChart>
 ```
 
+A chart can have both a press and a pan. Here the pan and pinch move x only, and a press starts only after a 150 ms hold (`chartPressConfig.pan.activateAfterLongPress`), so a quick drag pans and a hold reads a value:
+
+<LiveExample
+  example={panZoomPress}
+  hint="Drag sideways to pan. Press and hold, then drag, to read a value. On the web, a pinch does not zoom this chart, which has a press and an x-only pan."
+/>
+
+## Pan bounds and zoom limits
+
+By default a chart can be panned and zoomed without limit.
+`transformConfig.panBounds` limits how far it can be panned, and
+`transformConfig.zoomLimits` limits how far it can be zoomed:
+
+```tsx
+<CartesianChart
+  transformState={state}
+  transformConfig={{
+    panBounds: { x: "data" }, // pan no further than the first and last point
+    zoomLimits: { x: { min: 1, max: 8 } }, // zoom in up to 8x, never out past the full chart
+  }}
+>
+  {/* chart content */}
+</CartesianChart>
+```
+
+The chart below opens on the last 30 of 90 days with the `viewport` prop. The zoom limits are relative to that window: `min: 1 / 3` zooms out to three times its width, nearly all 90 days, and `max: 4` zooms in to about a week.
+
+<LiveExample
+  example={panZoomBounds}
+  hint="Drag right: the pan stops at the first day, and at the last day the other way. Pinch on a touch screen or trackpad: the zoom stops at about a week and at nearly all 90 days."
+  gallery="live/sliding-window"
+/>
+
+- `panBounds.x` and `panBounds.y` are either a range in that axis's data units (for
+  example `[0, 100]`, converted through the chart's x or y scale, so log scales
+  work too; with several y axes, `panBounds.y` uses the first y axis's scale) or
+  `"data"` for the extent of the plotted points. Bounds never move the
+  unzoomed chart: where they end inside the plot (for example
+  `"data"` with a wider `domain` or uneven `domainPadding`), a pan stops at
+  the edge of the unzoomed plot instead, so it always stops at whichever is
+  further out. Only a chart zoomed out past both (a `zoomLimits.x.min` or
+  `zoomLimits.y.min` below 1) is
+  centered on the bounds.
+- On a date x axis, `panBounds.x` takes `Date`s as well as numbers (epoch
+  milliseconds), and so does the chart's `viewport.x`, which sets the window
+  the chart opens on, for example
+  `viewport={{ x: [new Date(Date.UTC(2026, 2, 5)), new Date(Date.UTC(2026, 2, 12))] }}`.
+  Both are compared by value, so inline `new Date(…)` does not reset the
+  chart. See [Time scales](./cartesian/cartesian-chart.md#time-scales).
+- `zoomLimits.x` and `zoomLimits.y` take `min` and `max` scale factors relative to the
+  unzoomed chart. A pinch that reaches a limit stops there and keeps the point
+  under your fingers in place.
+- The chart compares `panBounds`, `zoomLimits` and `viewport` by value. To change one,
+  pass a new object: the chart does not see an object changed in place.
+- `overscroll` is `"clamp"` by default: a pan stops at a bound. With
+  `"rubberBand"` it goes past, resisted (see below).
+
+The limits apply to gestures and to direct writes to `state.matrix` alike, so
+a matrix written outside the bounds is pulled back inside them. `PolarChart`
+takes `zoomLimits` and `overscroll` as above, and one kind of bound:
+`panBounds: "canvas"` stops a pan at the canvas edges and centers a view zoomed
+out past the canvas.
+
+### Syncing charts
+
+One `transformState` may drive several charts, so they pan and zoom together.
+Give every synced chart the same `transformConfig`, and, for bounds in data
+units or `"data"`, the same data range.
+
+In this example a price line and a volume chart share one state, one
+`viewport` and one `transformConfig`. Both y axes have the same `labelWidth`,
+so the two plot areas are the same width and the days line up:
+
+<LiveExample
+  example={panZoomSynced}
+  hint="Drag either chart: both pan together. Pinch on a touch screen or trackpad to zoom both."
+  gallery="finance/trading-chart"
+/>
+
+The charts share one viewport: one `window`, in fractions of the plot area. A
+gesture on any of them moves it, and every chart shows that window on its own
+plot area. So the charts stay aligned when their plot areas differ, for
+example because their y axis labels have different widths. Charts with the
+same x or y domain show the same data range on that axis; charts with
+different domains show the same fraction of each. The pan bounds, zoom limits
+and `overscroll` are those of the chart that mounted first, even before it
+has a layout (until it has one, no bounds or zoom limits apply); when that chart unmounts, those of
+the next one apply. A chart that mounts later joins last. The limits of the other
+charts are not used. In development the chart warns once per
+`transformState` when any two measured charts ask for different limits; a
+chart that has no layout yet is not compared. With different limits, the view
+can move under a finger when the first chart unmounts, because the next
+chart's limits then apply. Momentum, snap and the pan dimensions are those of
+the chart that got the last gesture, `setViewport` or `resetViewport` call.
+A finger that lands or lifts without a pan or a pinch does not count.
+When that chart unmounts during a momentum glide, the glide goes on with the
+first chart's settings. A snap ease or a spring-back that is already running
+keeps its target.
+
+A pan moves every chart by the same fraction of its own plot: 40 px on a plot
+400 px wide is 50 px on a plot 500 px wide. A pinch keeps the content under
+the fingers on the chart you pinch; the other charts zoom about the same
+fraction of their own plots. A momentum glide keeps the speed of the release
+on the chart that was released. The 50 px/s start and 20 px/s stop
+thresholds of a glide are measured on the plot of the first chart that has a
+layout.
+
+`panBounds: "data"` follows the data of the chart that mounted first, and a
+bound holds at the same fraction of the plot on every chart. With a
+`domainPadding` in pixels, the same fraction is a slightly different data
+value on a chart of another width. `setViewport` called on any of the charts
+converts its window through that chart's own scales, so that chart shows the
+given range (within the first chart's pan bounds and zoom limits), and the
+other charts show the same fractions of their plots.
+
+`phase`, `panActive` and `zoomActive` describe the one viewport: they change
+once when a gesture starts on any of the charts and once when the last one
+ends, and `phase` stays `"settling"` until the view comes to rest. A finger
+landing on any of the charts stops a settle where it is, and a stopped
+spring-back resumes when the last finger lifts. A rubber-band overshoot shows
+on every chart. A chart that unmounts during a settle does not stop it while
+another chart still shows the state.
+
+`window` is the same for every chart: fractions of each chart's own plot
+area. `state.matrix` is the matrix of one chart only: the first chart, in
+mount order, that has a layout. Every other chart draws a matrix of its own,
+made from `window` and its plot area. In a child of a chart, read that
+chart's transform from `useCartesianTransformContext` or `onScaleChange`, not
+from `state.matrix`. To work out a chart's matrix yourself, use `window`
+(`{ x: [x0, x1], y: [y0, y1] }`) and that chart's `chartBounds`:
+
+```ts
+const width = chartBounds.right - chartBounds.left;
+const height = chartBounds.bottom - chartBounds.top;
+const kx = 1 / (x1 - x0);
+const ky = 1 / (y1 - y0);
+const tx = chartBounds.left * (1 - kx) - kx * x0 * width;
+const ty = chartBounds.top * (1 - ky) - ky * y0 * height;
+```
+
+When the chart that `state.matrix` is made for unmounts or loses its layout,
+the next chart with a layout takes its place; a chart mounted before it that
+gets its layout takes its place too. `window` stays and no chart
+moves on screen (unless the limits change with it, as above), but the chart
+writes `state.matrix` again for the new plot area, with no gesture. A write to `state.matrix` is read on the plot area it
+is made for at that moment, so a Reanimated animation on `state.matrix` that
+runs across the change jumps. On synced charts, move the view with
+`setViewport` or `resetViewport` and `animate`: they work in fractions.
+
+When every chart on a state unmounts and charts mount on it again, they show
+the window the state had, whichever of them gets its layout first. Two cases
+differ: a write to `state.matrix` made in between is read on the plot area of
+the first chart that gets a layout, and if the first chart now asks for other
+limits, the window moves into them.
+
+A `PolarChart` on a shared state uses its whole canvas as its plot area. With
+a cartesian chart on the same state, both show the same zoom, and the same pan
+as a fraction of each one's own area. The two have no data range in common.
+
+## Momentum, snapping and rubber band
+
+Three `transformConfig` options change what happens when a gesture ends. All
+are off by default:
+
+```tsx
+<CartesianChart
+  transformState={state}
+  transformConfig={{
+    panBounds: { x: "data" },
+    momentum: true, // or { deceleration: 0.995 }
+    overscroll: "rubberBand",
+    snap: { x: "category" }, // or a step in data units, e.g. { x: 24 * 60 * 60 * 1000 }
+  }}
+>
+  {/* chart content */}
+</CartesianChart>
+```
+
+- **`momentum`**: a pan released faster than 50 px/s keeps moving, slowing
+  down, until it drops below 20 px/s. `deceleration` is the share of the
+  speed kept per millisecond (default `0.998`, the iOS scroll view's). The
+  glide stops at a pan bound without bouncing, and a finger landing on the
+  chart stops it where it is.
+- **`overscroll: "rubberBand"`**: a pan can go past a bound, resisted more
+  the further it goes, and springs back over 300 ms when the fingers lift.
+  Zoom limits stay hard. It needs `panBounds` to have anything to resist.
+- **`snap`**: when the view comes to rest after a pan or a pinch (after
+  momentum, if any), its left edge (`x`) or top edge (`y`) eases over
+  250 ms onto the nearest snap point: each category with `"category"` (a
+  band's start in band layout, else the category's position), or every
+  multiple of a step in data units from the start of the scale's domain
+  (epoch milliseconds on a date axis). Without a `viewport` prop, that start
+  includes `domainPadding`; with one, it is the start of the data or of the
+  `domain` prop, without the padding. So a daily step,
+  `24 * 60 * 60 * 1000`, snaps to midnights only when that start is a
+  midnight, in UTC or in local time with no daylight-saving change in the
+  range. Snapping never changes the zoom, and a bound
+  wins over it, so a view pushed against a bound stays there. It needs the
+  pan on that axis, and turns off (with a warning in development) when an
+  axis would have more than 10,000 snap points, or when the step is too
+  small to count from the domain start exactly (2<sup>53</sup> or more
+  steps away).
+
+When a gesture ends past a bound with the rubber band, the spring-back runs
+first and there is no glide or snap. Otherwise momentum runs, then the snap.
+While any of them runs, `phase` is `"settling"`.
+
+The chart below shows eight weeks of daily bars, two weeks at a time. Its pan
+bounds are the first and last bands, and `snap: { x: 7 }` puts the left edge
+on the start of a week (in band layout the domain starts half a band before
+the first day):
+
+<LiveExample
+  example={panZoomMomentum}
+  hint="Drag sideways and let go while you still move. Turn momentum, rubberBand and snap on and off to compare."
+  gallery="city/station-entries"
+/>
+
+`PolarChart` takes `momentum` and `overscroll` (with `panBounds: "canvas"`), but
+not `snap`.
+
+## Mark size under zoom
+
+By default the chart draws its marks under the pan and zoom transform, so a
+zoom of ×2 also doubles every stroke width, point radius and corner radius.
+`transformConfig.geometry: "fixed"` keeps them the size you set:
+
+```tsx
+<CartesianChart
+  transformState={state}
+  transformConfig={{ geometry: "fixed" }} // default "scale"
+>
+  {({ points }) => (
+    <>
+      <Line points={points.high} color="red" strokeWidth={2} />
+      <Scatter points={points.high} radius={4} color="red" />
+    </>
+  )}
+</CartesianChart>
+```
+
+Under `"fixed"` each mark's position follows the pan and zoom as before, but
+the mark is drawn without the transform's scale. This holds when x and y zoom
+by different amounts too. What stays in screen pixels:
+
+- stroke widths and dashes of `Line`, `Area`, `StackedArea` and `AreaRange`;
+- point radii of `Scatter`, for every shape;
+- corner radii of `Bar`, `BarGroup`, `StackedBar`, `HorizontalBar`,
+  `HorizontalBarGroup` and `HorizontalStackedBar`;
+- `Candlestick`'s wick stroke width;
+- bar labels (`labels`): their font size and their distance from the bar.
+
+Bar widths and lengths and candle bodies still follow the zoom, since they
+show data. So do `minBarLength` and `minBodyHeight`, which are applied
+before the transform. Axis labels keep their size under both settings, as
+they are drawn outside the transform.
+
+Under `"fixed"`, a shader or gradient on a mark (for example a
+`LinearGradient` child) is placed in screen space, so it stays where it is
+while the marks pan through it. Under `"scale"` it moves and stretches with
+the marks. With no pan or zoom applied, `"fixed"` draws exactly what
+`"scale"` draws. `PolarChart` has no `geometry` option.
+
+`"fixed"` adds little to the UI thread. In our measurements (release builds
+on an iOS simulator and an Android emulator, during a pinch and a pan), the
+mean UI frame time under `"fixed"` was at most 1.2 ms longer than under
+`"scale"` for a 1,000-point `Line`, 1,000 star `Scatter` points and 300
+labelled bars. Bar labels cost more on the JS thread: with 300 labelled bars,
+each React commit took 2.3 to 2.8 times as long as under `"scale"`. For many
+labelled bars that re-render often, measure on your target devices before you
+choose `"fixed"`.
+
+### Your own drawing under zoom
+
+`geometry` covers the library's marks. Anything else you draw as a chart
+child, such as a `Path` or a `Circle`, stays under the transform with both
+settings. To keep it the same size, draw it in `renderOutside`, which is not
+transformed or clipped, and map its position through `state.matrix`
+yourself on the UI thread:
+
+```tsx
+import { Circle, type Matrix4 } from "react-native-skia";
+import { useDerivedValue, type SharedValue } from "react-native-reanimated";
+import { getTransformComponents, type PointsArray } from "victory-native";
+
+function Marker({
+  point,
+  matrix,
+}: {
+  point: PointsArray[number];
+  matrix: SharedValue<Matrix4>;
+}) {
+  const cx = useDerivedValue(() => {
+    const { scaleX, translateX } = getTransformComponents(matrix.value);
+    return scaleX * point.x + translateX;
+  });
+  const cy = useDerivedValue(() => {
+    const { scaleY, translateY } = getTransformComponents(matrix.value);
+    return scaleY * (point.y ?? 0) + translateY;
+  });
+  return <Circle cx={cx} cy={cy} r={5} color="black" />;
+}
+
+// <CartesianChart
+//   transformState={state}
+//   renderOutside={({ points }) => (
+//     <Marker point={points.high[3]!} matrix={state.matrix} />
+//   )}
+// />
+```
+
+On charts that share a `transformState` and have different plot areas,
+`state.matrix` is the matrix of one chart. In another chart, build the matrix
+from `state.window` and that chart's `chartBounds` (see
+[Syncing charts](#syncing-charts)).
+
+Under the default `"scale"`, a mark can also divide its stroke width by the
+zoom, as in [Reading the current transform in chart
+children](#reading-the-current-transform-in-chart-children). That only works
+when x and y zoom by the same amount: when they differ, the pen is stretched
+more along one axis, so horizontal and vertical parts of a line get different
+widths and no single `strokeWidth` corrects both. `"fixed"` has no such limit.
+
+## Axis labels under zoom
+
+The y label column keeps the width it has when the chart lays out; it does
+not grow during pan and zoom, so the plot does not shift each time new ticks
+are made. Zoomed-in ticks can need more digits (`12.25` where the unzoomed
+chart showed `12`), and a label wider than the column is cut at the canvas
+edge. Give the labels a fixed precision, or reserve a wider column:
+
+```tsx
+<CartesianChart
+  transformState={state}
+  yAxis={[
+    {
+      font,
+      formatYLabel: (value) => Number(value).toFixed(1),
+      labelWidth: 48, // optional: a fixed column in px
+    },
+  ]}
+  // ... other props
+/>
+```
+
 ## Utility Functions
 
 Several utility functions are available to help work with chart transformations:
@@ -123,7 +719,8 @@ Several utility functions are available to help work with chart transformations:
 Extracts the scale and translation components from a transformation matrix:
 
 ```ts
-const { scaleX, scaleY, translateX, translateY } = getTransformComponents(matrix);
+const { scaleX, scaleY, translateX, translateY } =
+  getTransformComponents(matrix);
 ```
 
 ### setScale
@@ -152,6 +749,10 @@ These utility functions are particularly useful when you need to programmaticall
 
 `useCartesianTransformContext` exposes the current Cartesian transform values to components rendered inside a `CartesianChart`. This is useful for opt-in drawing behavior that should compensate for zoom, such as keeping a stroke width visually stable while the chart content scales.
 
+For the library's marks, [`transformConfig.geometry: "fixed"`](#mark-size-under-zoom)
+keeps strokes, points, corners and bar labels the same size without this, also
+when x and y zoom by different amounts.
+
 ```tsx
 import { Line, useCartesianTransformContext } from "victory-native";
 
@@ -170,3 +771,78 @@ function TransformAwareLine({ points }) {
 ```
 
 The hook returns `{ k, kx, ky, tx, ty }`, where `kx` and `ky` are the current x/y scale factors and `tx` / `ty` are the current translation values. It must be used from chart children or `renderOutside` content rendered inside a `CartesianChart`.
+
+The values are those of the chart the component is in. When several charts [share a `transformState`](#syncing-charts) and their plot areas differ, `kx` and `ky` are the same on every chart, and `tx` and `ty` are each chart's own: they equal the components of `state.matrix` only on the chart that matrix is made for and on charts with the same plot area. The scales given to `onScaleChange` are each chart's own in the same way.
+
+### How often the transform reaches React
+
+During a pan or a pinch the chart content and the axes move on the UI thread
+every frame, without re-rendering React components. `useCartesianTransformContext`
+and the chart's `onScaleChange` callback do not update every frame: they update
+when the axes need a new set of ticks, which is when the visible part of the
+chart moves more than a quarter of its width or height from where the ticks
+were last made, or its visible span changes by more than 10% since then, and
+when the plot area changes size or position (a rotation, a resize, a wider y
+axis). During a
+gesture their values can therefore lag the screen by up to that much. Once
+the view is at rest they update to the exact final values, whatever moved it:
+a gesture, momentum, a snap, `setViewport`, an animation on or a write to
+`state.matrix`, or a change to the bounds or zoom limits. The view is at rest
+when `phase` is `"idle"`, which it never is while [follow mode](#streaming-data)
+is on: then the axes update on the steps above. On charts that [share a `transformState`](#syncing-charts),
+each chart updates on its own: during a gesture or a settle their
+`onScaleChange` values can differ from each other, and they agree only at
+rest.
+
+`onScaleChange(xScale: ChartScale, yScale: ChartScale)` receives the scales
+with the transform applied. It is not called again while their domains and
+ranges are unchanged. A scale's domain is not always the visible window: under
+a static `viewport` the domain spans all the data and the range runs past the
+plot. To read the window the chart shows, invert the plot's edges:
+
+```tsx
+import { useState } from "react";
+import {
+  CartesianChart,
+  type ChartBounds,
+  type ChartScale,
+} from "victory-native";
+
+function ChartWithVisibleRange() {
+  const [plot, setPlot] = useState<ChartBounds>();
+  // A d3 scale is a function, so keep it in an object: setState(scale)
+  // would call it as an updater.
+  const [scales, setScales] = useState<{ x: ChartScale }>();
+  const visible =
+    plot && scales
+      ? [scales.x.invert(plot.left), scales.x.invert(plot.right)]
+      : undefined;
+
+  return (
+    <CartesianChart
+      onChartBoundsChange={setPlot}
+      onScaleChange={(x) => setScales({ x })}
+      // ... other props
+    />
+  );
+}
+```
+
+On a date axis the values are epoch milliseconds (`new Date(ms)` for a date),
+and on a category axis category indexes. `visible` is exact when the view is
+at rest, and during a gesture lags as described above; for `y`, invert
+`plot.top` and `plot.bottom`.
+
+For anything that must follow the view exactly, read `state.window` or
+`state.matrix` from `useChartTransformState` on the UI thread instead, for
+example with `useDerivedValue`:
+
+```tsx
+const { state } = useChartTransformState();
+const strokeWidth = useDerivedValue(() => {
+  const { scaleX } = getTransformComponents(state.matrix.value);
+  return Math.max(1, 3 / Math.max(Math.abs(scaleX), 0.001));
+});
+```
+
+**Gallery examples:** [Sliding window](https://github.com/FormidableLabs/victory-native-xl/blob/main/example/app/gallery/live/sliding-window.tsx), [Trading chart](https://github.com/FormidableLabs/victory-native-xl/blob/main/example/app/gallery/finance/trading-chart.tsx), [Station entries](https://github.com/FormidableLabs/victory-native-xl/blob/main/example/app/gallery/city/station-entries.tsx). See the [Gallery](gallery.md) for more.

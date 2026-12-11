@@ -1,6 +1,6 @@
 import * as React from "react";
 import type { PointsArray } from "../../types";
-import { buildLinePath, type LinePathOptions } from "../utils/chartPaths";
+import { buildLinePath, type LinePathOptions } from "../utils/marks/chartPaths";
 
 export type { LinePathOptions };
 

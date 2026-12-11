@@ -1,13 +1,10 @@
 import * as React from "react";
-import { Path, type Color, type PathProps } from "react-native-skia";
-import type { PointsArray } from "../../types";
+import { type Color } from "react-native-skia";
+import type { CustomizablePathProps, PointsArray } from "../../types";
 import { type AreaPathOptions } from "../hooks/useAreaPath";
-import { AnimatedPath } from "./AnimatedPath";
-import { type PathAnimationConfig } from "../../hooks/useAnimatedPath";
+import { MarkPath } from "./MarkPath";
+import { type PathAnimationConfig } from "../../shared/animation/useAnimatedPath";
 import { useStackedAreaPaths } from "../hooks/useStackedAreaPaths";
-type CustomizablePathProps = Partial<
-  Pick<PathProps, "color" | "blendMode" | "opacity" | "antiAlias">
->;
 
 export type StackedAreaProps = {
   points: PointsArray[];
@@ -34,21 +31,20 @@ export function StackedArea({
   y0,
   animate,
   curveType,
+  connectMissingData,
   colors = DEFAULT_COLORS,
   areaOptions,
-}: React.PropsWithChildren<StackedAreaProps>) {
+}: StackedAreaProps) {
   const paths = useStackedAreaPaths({
     pointsArray: points,
     colors,
     y0,
     curveType,
+    connectMissingData,
     areaOptions,
   });
 
   return paths.map((p) => {
-    return React.createElement(animate ? AnimatedPath : Path, {
-      ...p,
-      ...(Boolean(animate) && { animate }),
-    });
+    return React.createElement(MarkPath, { ...p, animate });
   });
 }

@@ -36,10 +36,11 @@ export function compareGoldenPng(
   }
 
   const diff = new PNG({ width: expected.width, height: expected.height });
+  // pixelmatch writes into its output buffer, so pass diff.data itself.
   const diffPixels = pixelmatch(
-    Uint8Array.from(expected.data),
-    Uint8Array.from(received.data),
-    Uint8Array.from(diff.data),
+    expected.data,
+    received.data,
+    diff.data,
     expected.width,
     expected.height,
     { threshold: PIXELMATCH_THRESHOLD },

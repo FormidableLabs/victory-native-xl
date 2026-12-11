@@ -1,41 +1,14 @@
+import useBarGroupPathsTarget from "@site/examples/bar/UseBarGroupPathsTarget.tsx?live";
+
 # `useBarGroupPaths`
 
 The `useBarGroupPaths` hook takes an _array_ of `PointsArray`, a `ChartBounds` object, and some padding options, and returns a list of `SkPath` paths and some details about the spacing of the bars.
 
 ## Example
 
-```tsx
-import {
-  CartesianChart,
-  useBarGroupPaths,
-  type PointsArray,
-  type ChartBounds,
-} from "victory-native";
-import { Path } from "react-native-skia";
-import DATA from "./my-data";
+The hook gives one path per series, so each series can be painted its own way. This example fills the actual values and outlines the targets beside them. Call the hook in a component of its own, not in the render function.
 
-function MyCustomBarGroup({
-  points,
-  chartBounds,
-  innerPadding,
-}: {
-  points: PointsArray[];
-  chartBounds: ChartBounds;
-}) {
-  // 👇 use the hook to generate path objects.
-  const { paths } = useBarGroupPaths(points, chartBounds);
-
-  return paths.map((path) => <Path path={path} style="fill" color="red" />);
-}
-
-export function MyChart() {
-  return (
-    <CartesianChart data={DATA} xKey="x" yKeys={["y", "z"]}>
-      {({ points }) => <MyCustomBarGroup points={[points.y, points.z]} />}
-    </CartesianChart>
-  );
-}
-```
+<LiveExample example={useBarGroupPathsTarget} />
 
 ## Arguments
 
@@ -55,7 +28,7 @@ useBarGroupPaths(
 
 ### `points`
 
-The `points` argument is an _array_ of `PointsArray` arrays used to generate the bars' paths. Generally, these arrays comes from a field of the `points` object exposed the `children` render function of `CartesianChart`, as illustrated in the example above.
+The `points` argument is an _array_ of `PointsArray` arrays used to generate the bars' paths. Generally, these arrays come from fields of the `points` object exposed by the `children` render function of `CartesianChart`, as illustrated in the example above. On a chart with several `yAxis` entries, each array measures from the axis that places its key, as on [`BarGroup.Bar`](./bar-group.md#points).
 
 ### `chartBounds`
 
@@ -63,15 +36,15 @@ A `ChartBounds` object needed to appropriately draw the bars. This generally com
 
 ### `betweenGroupPadding`
 
-An optional `number` between 0 and 1 that represents what fraction of the horizontal space between the first and last bar groups should be "white space". Defaults to `0.2`. Use `0` for no gap between groups, and values closer to `1` to make bars increasingly narrow.
+An optional `number` between 0 and 1 that sets the share of each group's slot that stays empty between groups. Defaults to `0` (the `BarGroup` component defaults to `0.25`). With band layout, use `0` for no gap between groups. Use values closer to `1` to make bars increasingly narrow. Each group is `(1 - betweenGroupPadding)` of the plot width divided by the number of groups, or of the band step with `categoryLayout="band"`. See [`BarGroup`](./bar-group.md#betweengrouppadding).
 
 ### `withinGroupPadding`
 
-An optional `number` between 0 and 1 that represents what fraction of the horizontal space between the first and last bars _within a group_ should be "white space". Defaults to `0.2`. Use `0` for no gap between bars within a group, and values closer to `1` to make bars increasingly narrow.
+An optional `number` between 0 and 1 that sets the share of the group width that stays empty between the bars _within a group_. Defaults to `0` (the `BarGroup` component defaults to `0.25`). Use `0` for no gap between bars within a group, and values closer to `1` to make bars increasingly narrow.
 
 ### `roundedCorners`
 
-An optional `RoundedCorners` object for generating rounded grouped bar paths. Corner radii are capped to half of the rendered bar width.
+An optional `RoundedCorners` object for generating rounded grouped bar paths. Each radius is capped to half of the bar's shorter side (its width or its length).
 
 ### `barWidth`
 
@@ -79,7 +52,7 @@ An optional explicit bar width for each bar within the group. This takes precede
 
 ### `barCount`
 
-An optional count used to compute group width as if there were `barCount` x data points. This is useful for keeping grouped bar widths stable when rendering dynamic subsets of a larger dataset.
+An optional count that sizes each bar as if the group held `barCount` bars instead of `points.length`. It does not change the group width. See [`BarGroup`](./bar-group.md#barcount).
 
 ## Returns
 
@@ -87,7 +60,7 @@ An optional count used to compute group width as if there were `barCount` x data
 
 ### `paths`
 
-An array of `SkPath` path objects to be used as the `path` argument of a Skia `<Path />` element.
+An array of `SkPath` path objects, one per `PointsArray` in `points` and in the same order, each to be used as the `path` argument of a Skia `<Path />` element.
 
 ### `barWidth`
 
