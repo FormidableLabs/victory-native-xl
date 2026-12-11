@@ -799,7 +799,7 @@ With a `viewport`:
 - a y `viewport` over data that is not round fills the plot;
 - category labels keep their phase after a pan, and re-space past a 10% change of the visible span.
 
-Without a viewport, two edge cases change: a built-in y label whose tick lies outside the plot (explicit `tickValues` beyond an explicit domain) no longer draws, and a label whose tick is within float error of a plot edge (for example `0.1 * 3` at a domain end of `0.3`) is no longer dropped. A built-in y label exactly on the plot bottom stays hidden, as in 44.x; `domainPadding.bottom` shows it.
+Without a viewport, two edge cases change: a built-in y label whose tick lies outside the plot (explicit `tickValues` beyond an explicit domain) no longer draws, and a label whose tick is within float error of a plot edge (for example `0.1 * 3` at a domain end of `0.3`) is no longer dropped. On a vertical chart, a built-in y label exactly on the plot bottom stays hidden, as in 44.x; `domainPadding.bottom` shows it.
 
 ### Log axes
 
@@ -842,6 +842,7 @@ For the ticks a log axis draws, see [Log axes draw fewer ticks](#log-axes-draw-f
 - A later linear y axis can label round values and pick its own domain; see [A later y axis labels round values](#a-later-y-axis-labels-round-values).
 - A secondary y axis reserves a label column for the labels it draws, which can change the plot width on dual-axis charts, and its labels print without float noise (`5.6`, not `5.6000000000000005`).
 - Under a y `viewport`, inset and top x labels sit at the plot edge, and an x `title` sits past rotated outset labels.
+- On a horizontal chart, a built-in category label shows while its category is inside the plot, and it stays inside the plot, as x labels do. If that brings an edge label within 4 px of the next label, it is hidden. In 44.x a label on or near the top edge was hidden, for example the first category without `domainPadding.top`. A label on the bottom edge hung half below the plot, or was hidden when it had two or more lines. Labels from a `labelRenderer` are unchanged.
 - Axes keep the measured width of each label and title line per font object, so a data change with the same labels measures none again. A new font object, a new font size or a new label text is measured. A font changed in place by a setter other than `setSize` (for example `setTypeface`) keeps its old widths, so labels can overlap or get the wrong space. Pass a new font object instead.
 
 ### Pie

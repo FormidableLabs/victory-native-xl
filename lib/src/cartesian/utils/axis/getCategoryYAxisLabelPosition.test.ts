@@ -84,7 +84,7 @@ describe("getCategoryYAxisLabelPosition", () => {
     });
   });
 
-  it("marks labels that would clip above the chart bounds as not fitting", () => {
+  it("marks labels whose tick is above the plot as not fitting", () => {
     expect(
       getCategoryYAxisLabelPosition({
         geometry: {
@@ -105,5 +105,58 @@ describe("getCategoryYAxisLabelPosition", () => {
     ).toMatchObject({
       canFitContent: false,
     });
+  });
+
+  const leftOutset: Parameters<
+    typeof getCategoryYAxisLabelPosition
+  >[0]["geometry"] = {
+    side: "left",
+    labelPosition: "outset",
+    labelOffset: 8,
+    edge: 0,
+    tickOuter: 0,
+    tickInner: 0,
+  };
+
+  it("keeps a label on the plot's top edge inside the plot", () => {
+    expect(
+      getCategoryYAxisLabelPosition({
+        geometry: leftOutset,
+        labelWidth: 72,
+        lineCount: 1,
+        lineHeight: 12,
+        fontSize: 12,
+        tickPosition: 20,
+        chartBounds,
+      }),
+    ).toMatchObject({ top: 20, y: 30, canFitContent: true });
+  });
+
+  it("keeps every line of a label on the plot's bottom edge inside the plot", () => {
+    expect(
+      getCategoryYAxisLabelPosition({
+        geometry: leftOutset,
+        labelWidth: 72,
+        lineCount: 2,
+        lineHeight: 12,
+        fontSize: 12,
+        tickPosition: 220,
+        chartBounds,
+      }),
+    ).toMatchObject({ top: 196, y: 206, canFitContent: true });
+  });
+
+  it("hides a label taller than the plot", () => {
+    expect(
+      getCategoryYAxisLabelPosition({
+        geometry: leftOutset,
+        labelWidth: 72,
+        lineCount: 2,
+        lineHeight: 12,
+        fontSize: 12,
+        tickPosition: 30,
+        chartBounds: { ...chartBounds, top: 20, bottom: 40 },
+      }),
+    ).toMatchObject({ canFitContent: false });
   });
 });

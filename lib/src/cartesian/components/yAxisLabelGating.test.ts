@@ -42,6 +42,8 @@ vi.mock("./AxisTickGroup", () => ({
       (maxInclusive ? at <= max : at < max);
     return shown ? children ?? null : null;
   },
+  // These axes' labels are far apart, so no edge label collides.
+  useCollidingEdgeTicks: () => ({ value: [] }),
 }));
 vi.mock("react-native", () => ({
   StyleSheet: { hairlineWidth: 1 },
@@ -195,5 +197,20 @@ describe("built-in y label gating under a live transform", () => {
     const expected = shownLabels(renderStatic(c.element()));
     expect(expected.length).toBeGreaterThan(0);
     expect(shownLabels(renderLive(c.element()))).toEqual(expected);
+  });
+
+  it("CategoryYAxis: an edge label shows while its tick is inside the plot", () => {
+    // Categories a and c sit on the plot's top and bottom edges.
+    const element = () =>
+      createElement(CategoryYAxis, {
+        ...categoryProps,
+        labelRenderer: undefined,
+        font: fakeFont,
+      });
+    expect(shownLabels(renderLive(element()))).toEqual(["a", "b", "c"]);
+    shift = 1;
+    expect(shownLabels(renderLive(element()))).toEqual(["a", "b"]);
+    shift = -1;
+    expect(shownLabels(renderLive(element()))).toEqual(["b", "c"]);
   });
 });

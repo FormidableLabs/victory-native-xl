@@ -242,6 +242,7 @@ function ClampOffset({
 const NO_TICKS: readonly number[] = [];
 
 type EdgeTickSources = {
+  axis: "x" | "y";
   matrix: SharedValue<Matrix4>;
   ticks: readonly number[];
   /** Each tick's position on the base plot. */
@@ -258,6 +259,7 @@ const isSameEdgeTickSources = (
   a === b ||
   (a !== null &&
     b !== null &&
+    a.axis === b.axis &&
     a.matrix === b.matrix &&
     a.labelWidth === b.labelWidth &&
     a.footprint === b.footprint &&
@@ -266,10 +268,11 @@ const isSameEdgeTickSources = (
     isSameElements(a.bases, b.bases));
 
 /**
- * The x ticks whose labels `getCollidingEdgeTicks` drops at the positions
- * the live matrix gives them, on the UI thread, for `hiddenBy`; none without
- * `sources`. `sources` is compared by value: a new object would restart the
- * mapper on every render.
+ * The ticks whose labels `getCollidingEdgeTicks` drops at the positions
+ * the live matrix gives them along `sources.axis`, on the UI thread, for
+ * `hiddenBy`; none without `sources`. `labelWidth` and `footprint` are the
+ * label's length along that axis. `sources` is compared by value: a new
+ * object would restart the mapper on every render.
  */
 export const useCollidingEdgeTicks = (sourcesProp: EdgeTickSources | null) => {
   const sources = useStableValue(sourcesProp, isSameEdgeTickSources);
@@ -283,7 +286,7 @@ export const useCollidingEdgeTicks = (sourcesProp: EdgeTickSources | null) => {
           ? NaN
           : projectAxisPosition(
               base,
-              "x",
+              sources.axis,
               IDENTITY_BASIS,
               sources.matrix.value,
             ),

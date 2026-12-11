@@ -25,8 +25,10 @@ import {
   getAnchoredCategoryTicks,
   getPlotWindow,
 } from "../utils/axis/plotWindow";
+import { baseAxisPosition } from "../utils/axis/axisTransform";
+import { getCollidingEdgeTicks } from "../utils/axis/fitCategoryTicks";
 import { useCartesianAxisTransform } from "../contexts/CartesianAxisTransformContext";
-import { AxisTickGroup } from "./AxisTickGroup";
+import { AxisTickGroup, useCollidingEdgeTicks } from "./AxisTickGroup";
 import { AxisTickMark } from "./AxisTickMark";
 import {
   getAxisTitleLayout,
@@ -108,7 +110,7 @@ export const CategoryYAxis = ({
 }: CategoryYAxisProps) => {
   const fontSize = font?.getSize() ?? 0;
   // Under a live transform the ticks follow pan and zoom on the UI thread.
-  const { matrix } = useCartesianAxisTransform();
+  const { matrix, generated } = useCartesianAxisTransform();
   const live = matrix !== undefined;
   // On a static viewport.y the window list's lattice is extended across
   // the covered window: the window `yScale` shows now, plus half a span
@@ -148,6 +150,49 @@ export const CategoryYAxis = ({
     tick,
     labelLayout: labelLayoutFor(tick, index),
   }));
+  // A built-in label kept inside the plot at either end hides when that
+  // puts it too close to its neighbour, as fitted x labels do.
+  const edgeLabelHeight =
+    font && !labelRenderer
+      ? yTickLabels.reduce(
+          (max, { labelLayout }) =>
+            Math.max(max, labelLayout.lines.length * labelLayout.lineHeight),
+          0,
+        )
+      : 0;
+  const plotExtent: readonly [number, number] = [
+    chartBounds.top,
+    chartBounds.bottom,
+  ];
+  const edgeLabelFit =
+    edgeLabelHeight > 0
+      ? {
+          plot: plotExtent,
+          labelWidth: edgeLabelHeight,
+          footprint: edgeLabelHeight,
+        }
+      : undefined;
+  const staticEdgeTicks =
+    !live && edgeLabelFit
+      ? getCollidingEdgeTicks(
+          renderedTicks,
+          renderedTicks.map((tick) => yScale(tick)),
+          edgeLabelFit,
+        )
+      : [];
+  const liveEdgeTicks = useCollidingEdgeTicks(
+    matrix && edgeLabelFit
+      ? {
+          axis: "y",
+          matrix,
+          ticks: renderedTicks,
+          bases: renderedTicks.map((tick) =>
+            baseAxisPosition(yScale(tick), "y", generated),
+          ),
+          ...edgeLabelFit,
+        }
+      : null,
+  );
   // The layout reserved the label column from the measured list. A live
   // transform can render none of it, and the axis must keep that space.
   const measuredList = anchored?.measured ?? yTicksNormalized;
@@ -214,6 +259,10 @@ export const CategoryYAxis = ({
     const {
       x: labelX,
       y: labelY,
+      top: labelTop,
+      height: labelHeight,
+      visible: tickInPlot,
+      fitsPlot,
       canFitContent,
     } = getCategoryYAxisLabelPosition({
       geometry,
@@ -229,25 +278,28 @@ export const CategoryYAxis = ({
       customLabelTopY >= chartBounds.top &&
       customLabelTopY + labelLayout.height <= chartBounds.bottom;
 
-    // The label shows where it fits, as it would if rendered for the
-    // current frame (getCategoryYAxisLabelPosition's canFitContent).
-    const textVisible = getYAxisLabelFitRange({
-      kind: "text",
-      baselineOffset: labelY - tickPosition,
-      lineCount: labelLayout.lines.length,
-      lineHeight: labelLayout.lineHeight,
-      min: chartBounds.top + fontSize / 2,
-      max: chartBounds.bottom + fontSize / 2,
-    });
     const customVisible = getYAxisLabelFitRange({
       kind: "custom",
       height: labelLayout.height,
       fits: canFitCustomLabel,
       chartBounds,
     });
-    const followTick = (label: React.ReactNode, visible: AxisLabelFitRange) =>
+    const followTick = (
+      label: React.ReactNode,
+      visible: AxisLabelFitRange,
+      edge?: Pick<
+        React.ComponentProps<typeof AxisTickGroup>,
+        "clamp" | "hiddenBy"
+      >,
+    ) =>
       live ? (
-        <AxisTickGroup axis="y" position={tickPosition} visible={visible}>
+        <AxisTickGroup
+          axis="y"
+          position={tickPosition}
+          visible={visible}
+          clamp={edge?.clamp}
+          hiddenBy={edge?.hiddenBy}
+        >
           {label}
         </AxisTickGroup>
       ) : (
@@ -303,7 +355,11 @@ export const CategoryYAxis = ({
               )
             : null
           : font
-            ? (live || canFitContent) &&
+            ? // Under a live transform the label is clamped and shown as
+              // the static chart would draw it for the current frame.
+              (live
+                ? fitsPlot
+                : canFitContent && !staticEdgeTicks.includes(tick)) &&
               followTick(
                 <>
                   {labelLayout.lines.map((line, index) => (
@@ -317,7 +373,16 @@ export const CategoryYAxis = ({
                     />
                   ))}
                 </>,
-                textVisible,
+                { ...tickInPlot, inclusive: true },
+                {
+                  clamp: {
+                    start: labelTop,
+                    offset: labelHeight / 2,
+                    min: chartBounds.top,
+                    max: chartBounds.bottom - labelHeight,
+                  },
+                  hiddenBy: { ticks: liveEdgeTicks, tick },
+                },
               )
             : null}
       </React.Fragment>

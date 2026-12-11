@@ -161,6 +161,7 @@ export const XAxis = <
   const edgeTicks = useCollidingEdgeTicks(
     matrix && labelFit
       ? {
+          axis: "x",
           matrix,
           ticks: renderedTicks,
           bases: xTickLabels.map(({ tickPosition }) =>
