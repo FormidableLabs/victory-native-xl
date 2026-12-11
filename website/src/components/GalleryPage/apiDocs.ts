@@ -9,6 +9,7 @@ const API_DOCS: Record<string, string> = {
   BarGroup: "/docs/cartesian/bar/bar-group",
   Candlestick: "/docs/cartesian/candlestick",
   CandlestickGeometry: "/docs/cartesian/candlestick/use-candlestick-paths",
+  CandlestickOptionsFn: "/docs/cartesian/candlestick#candlestickoptionsfn",
   CartesianChart: "/docs/cartesian/cartesian-chart",
   CartesianChartRef: "/docs/cartesian/cartesian-chart",
   ChartBounds: "/docs/cartesian/cartesian-chart",
@@ -25,6 +26,8 @@ const API_DOCS: Record<string, string> = {
   StackedBar: "/docs/cartesian/bar/stacked-bar",
   binData: "/docs/cartesian/guides/histogram",
   buildLinePath: "/docs/cartesian/line/use-line-path",
+  getCandlestickGeometry:
+    "/docs/cartesian/candlestick/use-candlestick-paths#getcandlestickgeometry",
   getTransformComponents: "/docs/pan-zoom",
   useChartFollowState: "/docs/pan-zoom",
   useChartPressState: "/docs/cartesian/chart-gestures",

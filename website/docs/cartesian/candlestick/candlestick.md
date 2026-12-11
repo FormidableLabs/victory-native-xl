@@ -81,7 +81,8 @@ The stroke width for high-low wicks. Defaults to `1`.
 
 ### `candleOptions`
 
-A callback for per-candle styling:
+A callback for per-candle styling, of type
+[`CandlestickOptionsFn`](#candlestickoptionsfn):
 
 ```tsx
 <Candlestick
@@ -101,9 +102,10 @@ A callback for per-candle styling:
 />
 ```
 
-The callback receives the candle's geometry (see
+The callback receives a `CandlestickOptionsContext`: the candle's geometry (see
 [`useCandlestickPaths`](./use-candlestick-paths.md#geometry)) with
-`isPositive`, `isNegative` and `isNeutral`. It returns `body` options (`color`,
+`isPositive`, `isNegative` and `isNeutral`. It returns a `CandlestickOptions`
+object with `body` options (`color`,
 `blendMode`, `opacity`, `antiAlias`, `children`) and `wick` options (the same,
 plus `strokeWidth` and `strokeCap`). A `color` replaces the `candleColors`
 color, and a wick `strokeWidth` replaces `wickStrokeWidth`.
@@ -115,6 +117,45 @@ color, and a wick `strokeWidth` replaces `wickStrokeWidth`.
 The default render path batches candles by status for performance. Supplying
 `candleOptions` opts into per-candle paths so each candle can be styled
 individually.
+
+#### `CandlestickOptionsFn`
+
+The type of the `candleOptions` callback:
+
+```ts
+type CandlestickOptionsFn = (
+  context: CandlestickOptionsContext,
+) => CandlestickOptions;
+```
+
+Use it to write the callback outside JSX, for example to reuse it or to pick
+it with state. This callback draws hollow rising candles: the body fills with
+the background color (white here), and a Skia `Paint` child adds an outline in
+the rising color. Other candles keep their `candleColors`.
+
+```tsx
+import { Paint } from "react-native-skia";
+import { Candlestick, type CandlestickOptionsFn } from "victory-native";
+
+const hollow: CandlestickOptionsFn = ({ isPositive }) =>
+  isPositive
+    ? {
+        body: {
+          color: "white",
+          children: <Paint style="stroke" strokeWidth={1.25} color="#26a69a" />,
+        },
+      }
+    : {};
+
+<Candlestick
+  openPoints={points.open}
+  highPoints={points.high}
+  lowPoints={points.low}
+  closePoints={points.close}
+  chartBounds={chartBounds}
+  candleOptions={hollow}
+/>;
+```
 
 ### `animate`
 
