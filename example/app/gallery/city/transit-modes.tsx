@@ -54,10 +54,15 @@ export default function TransitModes() {
   const { colors, type, space, chart } = useChartTheme();
   const font = useFont(inter, chart.axis.fontSize);
   const [selected, setSelected] = React.useState<number | null>(null);
+  const [plotWidth, setPlotWidth] = React.useState(0);
   const { state } = useChartPressState(
     { x: "", y: { bus: 0, rail: 0, bike: 0 } },
     { onSelectionChange: setSelected },
   );
+  // BarGroup sizes each group from the plot width, so a fixed edge cuts
+  // the first and last groups on a wide plot. Half a month's share of the
+  // width always holds half a group.
+  const edge = Math.max(EDGE, plotWidth / (2 * transitByMonth.length));
 
   const month = selected == null ? undefined : transitByMonth[selected];
   const total = month ? month.bus + month.rail + month.bike : undefined;
@@ -92,7 +97,10 @@ export default function TransitModes() {
             xKey="month"
             yKeys={["bus", "rail", "bike"]}
             domain={{ y: [0, yMax] }}
-            domainPadding={{ left: EDGE, right: EDGE }}
+            domainPadding={{ left: edge, right: edge }}
+            onChartBoundsChange={({ left, right }) =>
+              setPlotWidth(right - left)
+            }
             chartPressState={state}
             chartPressConfig={{ tap: { target: "lane" } }}
             xAxis={{
@@ -122,7 +130,7 @@ export default function TransitModes() {
           >
             {({ points, chartBounds }) => {
               const step =
-                (chartBounds.right - chartBounds.left - 2 * EDGE) /
+                (chartBounds.right - chartBounds.left - 2 * edge) /
                 (transitByMonth.length - 1);
               const centre =
                 selected == null ? undefined : points.bus[selected]?.x;
