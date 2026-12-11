@@ -827,6 +827,8 @@ function MyChart() {
 }
 ```
 
+Content from [`renderOutside`](#renderoutside) is drawn on the same canvas, so it reads the listed contexts in the same way.
+
 The canvas only updates when one of the listed contexts changes, so list the contexts your chart children actually read rather than every context in your app. Hooks that are built on context, like a theme or navigation hook from another library, need the context they read to be listed too; when a library does not export its context, read the value outside of the chart and pass it down as a prop instead.
 
 ### `onScaleChange`
