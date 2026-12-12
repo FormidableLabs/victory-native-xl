@@ -50,6 +50,7 @@ const points: PointsArray = [1, 2, 3].map((x) => ({
   yValue: x * 10,
 }));
 const otherPoints: PointsArray = points.map((point) => ({ ...point }));
+const series = [points, otherPoints];
 
 /** Render the hook twice, the second time from a render-phase update. */
 const renderTwice = <T>(useHook: (render: number) => T) => {
@@ -87,20 +88,18 @@ describe("bar path memoization by value", () => {
     expect(second).not.toBe(first);
   });
 
-  it("does not rebuild group paths for an inline points array of the same series", () => {
+  it("does not rebuild group paths for the same points array and inline corners", () => {
     renderTwice(() =>
-      useBarGroupPaths([points, otherPoints], chartBounds, 0, 0, {
-        topLeft: 4,
-      }),
+      useBarGroupPaths(series, chartBounds, 0, 0, { topLeft: 4 }),
     );
     // One builder per group series, built once.
     expect(builds.count).toBe(2);
   });
 
-  it("does not rebuild stacked paths for inline points and colors", () => {
+  it("does not rebuild stacked paths for the same points array and inline colors", () => {
     renderTwice(() =>
       useStackedBarPaths({
-        points: [points, otherPoints],
+        points: series,
         chartBounds,
         colors: ["red", "blue"],
       }),
