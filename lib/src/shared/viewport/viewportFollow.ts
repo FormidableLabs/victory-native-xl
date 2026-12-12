@@ -158,9 +158,9 @@ export const followArrival = (
 /**
  * One frame of `dt` ms. The right edge moves at the measured rate, a little
  * faster or slower so that it runs a step behind the target on average, and
- * never past the newest x. Until a rate is measured it stands still. A join
- * eases it onto that average place instead; one that ends hands over to the
- * rate.
+ * never past the newest x. Until a rate is measured it stands still, unless
+ * it is more than a quarter of the window behind. A join eases it onto that
+ * average place instead; one that ends hands over to the rate.
  */
 export const stepFollowMotion = (
   motion: ViewportFollowMotion,
@@ -175,12 +175,12 @@ export const stepFollowMotion = (
   // Below 0, `since` waits for an arrival to start counting.
   const since = motion.since < 0 ? motion.since : motion.since + elapsed;
   const aim = followAim(motion, data);
-  // Far behind (a gap in the data), or past the newest x (x went back):
-  // ease there, as a resume does.
+  // Far behind (a gap in the data, measured or not), or past the newest x
+  // (x went back): ease there, as a resume does.
   const measured = motion.gap > 0 && motion.step > 0;
   if (
     join === null &&
-    ((measured && aim - motion.right > (CATCH_UP * width) / data.perX) ||
+    (aim - motion.right > (CATCH_UP * width) / data.perX ||
       data.newest < motion.right)
   ) {
     join = {
