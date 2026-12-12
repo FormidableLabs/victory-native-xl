@@ -400,6 +400,15 @@ describe("follow mode in the reducer", () => {
     expect(reduce(held, { type: "FOLLOW", on: true })).toBe(held);
   });
 
+  it("follows data that arrives in the last frame after its source is lost", () => {
+    const lost = reduce(following(1000), { type: "FOLLOW_SOURCE_LOST" });
+    expect(lost.follow?.data).toBeNull();
+    let again = reduce(lost, data(120));
+    expect(again.settle?.kind).toBe("follow");
+    for (let i = 0; i < 25; i++) again = reduce(again, frame());
+    expect(again.window.x[1]).toBeGreaterThan(lost.window.x[1]);
+  });
+
   it("goes back to the live edge at the base width on a reset", () => {
     const model = following(1000);
     const panned = reduce(

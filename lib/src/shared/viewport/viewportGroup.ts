@@ -681,6 +681,24 @@ export const stepViewportGroup = (
       }
     }
   }
+  // A chart that cannot follow steps, and no chart sends data: the model's
+  // data is from a chart that stopped following or left, and a reset or a
+  // resume would go back to its live edge.
+  let followLost =
+    id !== null &&
+    input.following === undefined &&
+    followFrom === null &&
+    model.follow !== null &&
+    model.follow.data !== null;
+  for (const each of followLost ? ids : []) {
+    const chart = charts[each];
+    if (chart !== undefined && chart.follow !== null && !chart.gone) {
+      followLost = false;
+    }
+  }
+  if (followLost) {
+    model = reduceChartViewport(model, { type: "FOLLOW_SOURCE_LOST" });
+  }
   const following = input.following;
   const followBefore = model.follow?.on;
   const followRequest =

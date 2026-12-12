@@ -248,7 +248,12 @@ export type ViewportEvent =
    */
   | { type: "FOLLOW"; on: boolean; duration?: number }
   /** The data follow mode moves by, from the reference chart. */
-  | ({ type: "FOLLOW_DATA" } & ViewportFollowData);
+  | ({ type: "FOLLOW_DATA" } & ViewportFollowData)
+  /**
+   * No chart can follow any more: forget the data and stop where the view
+   * is. Follow mode stays on, for data that comes later.
+   */
+  | { type: "FOLLOW_SOURCE_LOST" };
 
 /** The transform state's shared values that the viewport writes. */
 export type ViewportOutputs = {
@@ -1378,6 +1383,16 @@ export const reduceChartViewport = (
       );
       break;
     }
+    case "FOLLOW_SOURCE_LOST": {
+      const { follow } = model;
+      if (follow === null || follow.data === null) return model;
+      next = { ...model, follow: { ...follow, data: null } };
+      // The last frame of the follow shows with the phase still settling.
+      if (model.settle?.kind === "follow") {
+        next = { ...next, settle: { kind: "adopt", moved: false } };
+      }
+      break;
+    }
     case "FOLLOW_DATA": {
       const data: ViewportFollowData = {
         newest: event.newest,
@@ -1395,7 +1410,13 @@ export const reduceChartViewport = (
           ? followArrival(follow.motion, data)
           : { ...follow.motion, newest: data.newest, since: -1 };
       next = { ...model, follow: { ...follow, data, motion } };
-      if (next.settle === null && next.phase === "idle") {
+      // Data from a new source can arrive in the last frame of the follow
+      // that lost its old one.
+      const resumes =
+        follow.data === null &&
+        model.settle?.kind === "adopt" &&
+        !model.settle.moved;
+      if ((next.settle === null && next.phase === "idle") || resumes) {
         next = startFollow(next, null);
       }
       break;

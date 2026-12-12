@@ -115,6 +115,7 @@ const opArb: fc.Arbitrary<Op> = fc.oneof(
     arbitrary: event(
       fc.oneof(
         fc.boolean().map((on): ViewportEvent => ({ type: "FOLLOW", on })),
+        fc.constant<ViewportEvent>({ type: "FOLLOW_SOURCE_LOST" }),
         fc
           .constantFrom(0, 300)
           .map((duration): ViewportEvent => ({ type: "RESET", duration })),
