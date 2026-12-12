@@ -5,6 +5,7 @@ import { type AreaPathOptions } from "../hooks/useAreaPath";
 import { MarkPath } from "./MarkPath";
 import { type PathAnimationConfig } from "../../shared/animation/useAnimatedPath";
 import { useStackedAreaPaths } from "../hooks/useStackedAreaPaths";
+import { isSameElements, useStableValue } from "../../hooks/useStableValue";
 
 export type StackedAreaProps = {
   points: PointsArray[];
@@ -35,8 +36,12 @@ export function StackedArea({
   colors = DEFAULT_COLORS,
   areaOptions,
 }: StackedAreaProps) {
+  // Usually an inline list of the chart's layers: compared layer by layer
+  // so the paths are not rebuilt on every render. React retries a render
+  // with the same props, so a changed list is stored in one retry.
+  const pointsArray = useStableValue(points, isSameElements);
   const paths = useStackedAreaPaths({
-    pointsArray: points,
+    pointsArray,
     colors,
     y0,
     curveType,

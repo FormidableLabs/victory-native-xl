@@ -28,7 +28,7 @@ useBarGroupPaths(
 
 ### `points`
 
-The `points` argument is an _array_ of `PointsArray` arrays used to generate the bars' paths. Generally, these arrays come from fields of the `points` object exposed by the `children` render function of `CartesianChart`, as illustrated in the example above. On a chart with several `yAxis` entries, each array measures from the axis that places its key, as on [`BarGroup.Bar`](./bar-group.md#points).
+The `points` argument is an _array_ of `PointsArray` arrays used to generate the bars' paths. Generally, these arrays come from fields of the `points` object exposed by the `children` render function of `CartesianChart`, as illustrated in the example above. On a chart with several `yAxis` entries, each array measures from the axis that places its key, as on [`BarGroup.Bar`](./bar-group.md#points). The hook builds the paths from the arrays it gets, so slices or copies you make while rendering draw the current data. To keep the paths over renders that do not change the data, pass the same array each time, for example from `useMemo`.
 
 ### `chartBounds`
 

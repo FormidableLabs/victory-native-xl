@@ -11,6 +11,7 @@ import { useMarkHitShapeRegistry } from "../../hooks/useMarkHitShapeRegistry";
 import { useCartesianChartContext } from "../../contexts/CartesianChartContext";
 import { useCartesianHitShapes } from "../../contexts/CartesianHitShapeContext";
 import { getStackedBarHitShapes } from "../../utils/press/getMarkHitShapes";
+import { isSameElements, useStableValue } from "../../../hooks/useStableValue";
 
 /** The props `StackedBar` and `HorizontalStackedBar` share. */
 export type StackedBarProps<BarOptionsFn> = {
@@ -47,15 +48,18 @@ export const StackedBarCore = <Context,>({
   >) => {
   const orientation = valueAxis === "y" ? "vertical" : "horizontal";
   const chart = useCartesianChartContext();
+  // Usually an inline list of the chart's series: compared series by series
+  // so the paths are not rebuilt on every render. React retries a render
+  // with the same props, so a changed list is stored in one retry.
+  const stablePoints = useStableValue(points, isSameElements);
   const {
     paths,
     barWidth: bw,
-    points: stablePoints,
     valueScale,
   } = useStackedBarPathsCore({
     valueAxis,
     getOptionsContext,
-    points,
+    points: stablePoints,
     chartBounds,
     innerPadding,
     barWidth,

@@ -18,7 +18,7 @@ import {
   retargetPathTransition,
   type PathTransition,
 } from "./pathTransition";
-import { useStableValue } from "../../hooks/useStableValue";
+import { useStablePlainValue } from "../../hooks/useStableValue";
 
 export type PathAnimationConfig =
   | ({ type: "timing" } & WithTimingConfig)
@@ -72,8 +72,9 @@ export const useAnimatedPath = (
   animConfigProp: PathAnimationConfig = DEFAULT_ANIMATION,
 ) => {
   // Usually an inline literal: compared by value so a re-render with the same
-  // config does not restart the animation.
-  const animConfig = useStableValue(animConfigProp);
+  // config does not restart the animation. An easing made while rendering is
+  // a new function each time, which no stored config could match.
+  const animConfig = useStablePlainValue(animConfigProp);
   // Starts at rest on the first path: mounting has nothing to animate.
   const progressSV = useSharedValue(1);
 

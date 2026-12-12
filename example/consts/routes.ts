@@ -289,6 +289,12 @@ if (__DEV__) {
       path: "/stacked-area-gaps-debug",
     },
     {
+      title: "Path Hooks Debug",
+      description:
+        "Debug fixture for stacked area, stacked bar and bar group path hooks called with points sliced while rendering.",
+      path: "/path-hooks-debug",
+    },
+    {
       title: "Slice Label and Area Gaps Debug",
       description:
         "Debug fixture for the Pie.Slice label prop, StackedArea connectMissingData, and bars and a stacked bar press on a second y axis.",

@@ -49,7 +49,7 @@ useStackedBarPaths({
 
 ### `points`
 
-The `points` argument is an _array_ of `PointsArray` arrays used to generate the bars' paths. On a chart with several `yAxis` entries, the stack is in the units of the axis that places the key of the first array that has points, as on [`StackedBar`](./stacked-bar.md#points).
+The `points` argument is an _array_ of `PointsArray` arrays used to generate the bars' paths. On a chart with several `yAxis` entries, the stack is in the units of the axis that places the key of the first array that has points, as on [`StackedBar`](./stacked-bar.md#points). The hook builds the paths from the arrays it gets, so slices or copies you make while rendering draw the current data. To keep the paths over renders that do not change the data, pass the same array each time, for example from `useMemo`.
 
 ### `chartBounds`
 

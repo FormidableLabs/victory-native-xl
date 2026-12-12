@@ -3,7 +3,7 @@ import { Skia, type Color, type SkPath } from "react-native-skia";
 import type { CustomizablePathProps, PointsArray } from "../../types";
 import { type CurveType } from "../utils/marks/curves";
 import { addAreaToPathBuilder } from "../utils/marks/chartPaths";
-import { isSameElements, useStableValue } from "../../hooks/useStableValue";
+import { useStableValue } from "../../hooks/useStableValue";
 import {
   useOptionalCartesianChartContext,
   useOptionalCartesianYScales,
@@ -72,17 +72,18 @@ const maxOf = (
 
 // Main hook to generate the stacked area paths for an inverted coordinate system
 export const useStackedAreaPaths = ({
-  pointsArray: pointsArrayProp,
+  pointsArray,
   colors: colorsProp,
   y0,
   curveType = "linear",
   connectMissingData = false,
   areaOptions = defaultAreaOptions,
 }: UseStackedAreaPathsArgs): StackedAreaPath[] => {
-  // Usually inline literals: compared by value (the points arrays by
-  // identity) so the paths are not rebuilt on every render.
-  const pointsArray = useStableValue(pointsArrayProp, isSameElements);
-  const colors = useStableValue(colorsProp, isSameElements);
+  // `pointsArray` is used as given: a caller that slices its layers while
+  // rendering passes new ones on every render, React's retry included, so
+  // no state can hold them. `StackedArea` keeps its layers' identity. The
+  // colors, usually an inline literal, are compared by value.
+  const colors = useStableValue(colorsProp);
   // Chart points stack by value on the scale of the axis that placed them.
   const orientation = useOptionalCartesianChartContext()?.orientation;
   const yScales = useOptionalCartesianYScales();

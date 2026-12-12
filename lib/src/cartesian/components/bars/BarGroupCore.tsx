@@ -9,6 +9,7 @@ import { useCartesianHitShapes } from "../../contexts/CartesianHitShapeContext";
 import { getBarGroupHitShapes } from "../../utils/press/getMarkHitShapes";
 import type { RoundedCorners } from "../../../utils/createRoundedRectPath";
 import { useFunctionRef } from "../../../hooks/useFunctionRef";
+import { isSameElements, useStableValue } from "../../../hooks/useStableValue";
 import { getBarGroupOffset } from "../../utils/bars/getBarGroupOffset";
 import { getBarGroupLabelPoints } from "../../utils/bars/getBarGroupLabelPoints";
 import { BarGraphLabels, type BarLabelConfig } from "../BarGraphLabels";
@@ -86,10 +87,18 @@ export function BarGroupCore<BarProps extends BarGroupBarBaseProps>({
     }
   });
 
+  // The children's points, in a new list on every render: compared series
+  // by series so the paths are not rebuilt on every render. React retries
+  // a render with the same children, so a changed list is stored in one
+  // retry.
+  const points = useStableValue(
+    bars.map((bar) => bar.points),
+    isSameElements,
+  );
   const { paths, barWidth, groupWidth, gapWidth, baselinePx, drawnPoints } =
     useBarGroupPathsCore({
       valueAxis,
-      points: bars.map((bar) => bar.points),
+      points,
       chartBounds,
       betweenGroupPadding,
       withinGroupPadding,

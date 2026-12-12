@@ -37,7 +37,7 @@ type UseStackedAreaPathsArgs = {
 
 ### `points`
 
-The `pointsArray` argument: an array of `PointsArrays` that comes from the fields of the `points` object, as illustrated in the example above. You need to specify each key; you can't just do `pointsArray: [...points]`. The first array is the bottom layer, and each layer sits on the layers below it, as for [`StackedArea`](./stacked-area.md#points).
+The `pointsArray` argument: an array of `PointsArrays` that comes from the fields of the `points` object, as illustrated in the example above. You need to specify each key; you can't just do `pointsArray: [...points]`. The first array is the bottom layer, and each layer sits on the layers below it, as for [`StackedArea`](./stacked-area.md#points). The hook builds the paths from the arrays it gets, so slices or copies you make while rendering draw the current data. To keep the paths over renders that do not change the data, pass the same array each time, for example from `useMemo`.
 
 ### `y0`
 

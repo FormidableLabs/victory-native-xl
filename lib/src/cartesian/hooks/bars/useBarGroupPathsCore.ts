@@ -12,7 +12,7 @@ import {
 } from "../../contexts/CartesianChartContext";
 import { getYScaleOfPoints } from "../../utils/data/pointYAxis";
 import { useCategoryBandStep } from "../../contexts/CategoryBandContext";
-import { isSameElements, useStableValue } from "../../../hooks/useStableValue";
+import { useStableValue } from "../../../hooks/useStableValue";
 import { getBarBaselinePx } from "../../utils/bars/getBarBaselinePx";
 import {
   getBarBaseValue,
@@ -49,7 +49,7 @@ type BarGroupPathsCoreOptions = {
  */
 export const useBarGroupPathsCore = ({
   valueAxis,
-  points: pointsProp,
+  points,
   chartBounds,
   betweenGroupPadding = 0,
   withinGroupPadding = 0,
@@ -60,9 +60,10 @@ export const useBarGroupPathsCore = ({
   minBarLength = 0,
 }: BarGroupPathsCoreOptions) => {
   const vertical = valueAxis === "y";
-  // Usually inline literals: compared by value (the points arrays by
-  // identity) so the paths are not rebuilt on every render.
-  const points = useStableValue(pointsProp, isSameElements);
+  // `points` is used as given: a caller that slices its series while
+  // rendering passes new ones on every render, React's retry included, so
+  // no state can hold them. `BarGroupCore` keeps their identity. The
+  // rounded corners, usually an inline literal, are compared by value.
   const roundedCorners = useStableValue(roundedCornersProp);
   const numGroups = points[0]?.length || 0;
 

@@ -16,7 +16,7 @@ import {
 } from "../../contexts/CartesianChartContext";
 import { getYScaleOfLayers } from "../../utils/data/pointYAxis";
 import { useCategoryBandStep } from "../../contexts/CategoryBandContext";
-import { isSameElements, useStableValue } from "../../../hooks/useStableValue";
+import { useStableValue } from "../../../hooks/useStableValue";
 import {
   getStackedBarSegments,
   type StackedBarSegment,
@@ -64,14 +64,14 @@ export type StackedBarPathsCoreOptions<Context> = {
 
 /**
  * The stacked paths of `StackedBar` or `HorizontalStackedBar`, with the bar
- * width and the stable points they were built from, for the component's
- * hit shapes. `useStackedBarPaths` and `useHorizontalStackedBarPaths` are
- * the public forms.
+ * width and the value scale, for the component's hit shapes.
+ * `useStackedBarPaths` and `useHorizontalStackedBarPaths` are the public
+ * forms.
  */
 export const useStackedBarPathsCore = <Context>({
   valueAxis,
   getOptionsContext,
-  points: pointsProp,
+  points,
   chartBounds,
   innerPadding = 0.25,
   barWidth: customBarWidth,
@@ -80,10 +80,11 @@ export const useStackedBarPathsCore = <Context>({
   colors: colorsProp = DEFAULT_COLORS,
 }: StackedBarPathsCoreOptions<Context>) => {
   const vertical = valueAxis === "y";
-  // Usually inline literals: compared by value (the points arrays by
-  // identity) so the paths are not rebuilt on every render.
-  const points = useStableValue(pointsProp, isSameElements);
-  const colors = useStableValue(colorsProp, isSameElements);
+  // `points` is used as given: a caller that slices its series while
+  // rendering passes new ones on every render, React's retry included, so
+  // no state can hold them. `StackedBarCore` keeps their identity. The
+  // colors, usually an inline literal, are compared by value.
+  const colors = useStableValue(colorsProp);
   const { xScale } = useCartesianChartContext();
   // A vertical stack measures from the y axis of its first series with points.
   const yScales = useCartesianYScales();
@@ -170,5 +171,5 @@ export const useStackedBarPathsCore = <Context>({
     valueScale,
   ]);
 
-  return { paths, barWidth, points, valueScale };
+  return { paths, barWidth, valueScale };
 };
