@@ -1,4 +1,4 @@
-import { scaleLinear, scaleLog } from "d3-scale";
+import { scaleLinear, scaleLog, scaleRadial } from "d3-scale";
 import { describe, expect, it } from "vitest";
 import { createSafeZoomTransform } from "./createSafeZoomTransform";
 
@@ -66,5 +66,18 @@ describe("createSafeZoomTransform", () => {
 
     createSafeZoomTransform(4, 30, 0).rescaleX(scale);
     expect(scale.domain()).toEqual([0, 100]);
+  });
+
+  // The marks draw through the scale and then move by the chart's matrix;
+  // the axis draws its ticks through the rescaled scale. A radial scale maps
+  // linearly onto the square of its range, so once the view is translated a
+  // scale rebuilt from the two inverted ends draws its middle elsewhere. Both
+  // ends agree, so only a value between them shows it.
+  it.fails("puts a tick of a radial scale where its mark is drawn", () => {
+    const k = 1.5;
+    const translate = -50;
+    const scale = scaleRadial().domain([1, 100]).range([0, 300]);
+    const tick = createSafeZoomTransform(k, translate, 0).rescaleX(scale)(50);
+    expect(tick).toBeCloseTo(k * scale(50) + translate, 6);
   });
 });

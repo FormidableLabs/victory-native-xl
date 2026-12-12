@@ -381,13 +381,15 @@ Pass the function, not a scale: `scale: () => scaleSqrt()`, not `scale: scaleSqr
 
 **Who owns what.** The chart still decides where the axis starts and ends and how it fits the plot: the domain (from the data, `domain` and `viewport`), rounding the y ends taken from the data to nice values (when the scale has `nice`), the range, `domainPadding`, and pan and zoom. Your scale decides the shape between those ends (the square root, the exponent, the symlog constant, the log base) and which ticks to draw: the axis calls its `ticks(count)` when you give no `tickValues`. The chart works on copies of what the factory returns, so the factory may return a shared instance, and its `tickFormat` and other d3 members stay available for your own label formatters.
 
-**What a scale must do.** It must map a value through a strictly increasing or decreasing transform, then linearly onto the range, as every d3 continuous scale does (linear, log, pow, sqrt, symlog, radial). These are type errors:
+**What a scale must do.** It must map a value through a strictly increasing or decreasing transform, then linearly onto the range, as d3's linear, log, pow, sqrt and symlog scales do. `scaleRadial` passes the type and runtime checks but does not: see **Radial scales** below. These are type errors:
 
 - `scaleTime` and `scaleUtc`: their domain is `Date`s. Use the `"time"` or `"utc"` preset on x.
 - `scaleBand`, `scaleOrdinal` and `scalePoint`: they have no `invert`, which presses, pan and zoom need.
 - `scaleQuantize`, `scaleQuantile`, `scaleThreshold`, `scaleSequential` and `scaleDiverging`: they are not continuous or have no settable range.
 
 A factory that passes the type but not the chart's runtime check falls back to a linear axis, with a development warning that names the axis. `scaleIdentity` is one: its domain and range are a single array.
+
+**Radial scales.** `scaleRadial` is not a square-root axis in a chart. It maps values linearly onto the squares of its range, and the chart sets that range in canvas pixels, so its curve depends on where the plot sits, and on a y axis it bends the other way. It also breaks under pan and zoom. Marks, presses, and the scales in render args and `useCartesianChartContext()` stay correct, but the axes and `onScaleChange` use a rebuilt scale. Once the view moves (by a gesture, [`setViewport`](../pan-zoom.mdx#moving-the-view-from-code), a [write to `state.matrix`](../pan-zoom.mdx#writing-the-matrix-yourself), or another chart on the same transform state), the axes draw their ticks, grid lines and labels away from the marks, and the x and first y scales that `onScaleChange` reports are off in the same way. For a square-root axis, use `scaleSqrt`.
 
 **Where a factory is ignored.** With a development warning, the axis behaves as if `scale` were unset:
 
