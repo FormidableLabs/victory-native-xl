@@ -10,7 +10,10 @@ import {
 import {
   animatedFixedBarChart,
   animatedLineChart,
+  easedFixedBarChart,
+  toData,
 } from "./fixtures/animateRestartCharts";
+import { fixedGeometryState } from "./fixtures/fixedGeometryCharts";
 import { mountHeadless } from "./utils/mountHeadless";
 import type { SceneNode } from "./utils/skiaInternals";
 import { readBoxed } from "./utils/readBoxed";
@@ -112,5 +115,54 @@ describe.each([
       ),
       { numRuns: 20 },
     );
+  });
+});
+
+describe("Bar with fixed geometry and an easing made while rendering", () => {
+  it("keeps its animation over a render with the same data, and eases the next change with the newest easing", async () => {
+    const low = toData([10, 10, 10, 10, 10]);
+    const mid = toData([50, 50, 50, 50, 50]);
+    const high = toData([90, 90, 90, 90, 90]);
+    const square = (t: number) => t * t;
+
+    const state = fixedGeometryState();
+    const mounted = await mountHeadless(easedFixedBarChart(low, state));
+    const drawn = () => drawnPaths(mounted.scene(), "blue");
+    frame(16);
+    await mounted.rerender(easedFixedBarChart(mid, state));
+    frame(150);
+
+    // The parent renders again with a new data array of the same values and
+    // a new easing function: the animation ends on time.
+    await mounted.rerender(
+      easedFixedBarChart(toData([50, 50, 50, 50, 50]), state, square),
+    );
+    frame(150);
+    const onTime = drawn();
+
+    // The next change eases with that newest easing: half its time, a
+    // quarter of the way.
+    await mounted.rerender(easedFixedBarChart(high, state, square));
+    frame(150);
+    const halfTime = drawn();
+
+    // The stub's clock moves every mounted chart, so the references are
+    // mounted after the frames above are read.
+    const midAtRest = await mountHeadless(
+      easedFixedBarChart(mid, fixedGeometryState()),
+    );
+    frame(16);
+    expect(onTime).toEqual(drawnPaths(midAtRest.scene(), "blue"));
+
+    const linearState = fixedGeometryState();
+    const linear = await mountHeadless(easedFixedBarChart(mid, linearState));
+    frame(16);
+    await linear.rerender(easedFixedBarChart(high, linearState));
+    frame(75);
+    expect(halfTime).toEqual(drawnPaths(linear.scene(), "blue"));
+
+    await linear.unmount();
+    await midAtRest.unmount();
+    await mounted.unmount();
   });
 });

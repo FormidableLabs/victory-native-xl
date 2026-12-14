@@ -295,6 +295,12 @@ if (__DEV__) {
       path: "/path-hooks-debug",
     },
     {
+      title: "Inline Easing Debug",
+      description:
+        "Debug fixture for bars under fixed geometry whose animate easing is made on every render, with a re-render ticker.",
+      path: "/inline-easing-debug",
+    },
+    {
       title: "Slice Label and Area Gaps Debug",
       description:
         "Debug fixture for the Pie.Slice label prop, StackedArea connectMissingData, and bars and a stacked bar press on a second y axis.",

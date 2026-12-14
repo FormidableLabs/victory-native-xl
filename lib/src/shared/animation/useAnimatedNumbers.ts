@@ -9,7 +9,10 @@ import {
   DEFAULT_ANIMATION,
   type PathAnimationConfig,
 } from "./useAnimatedPath";
-import { useStableValue } from "../../hooks/useStableValue";
+import { useStablePlainValue } from "../../hooks/useStableValue";
+
+const isSameNumbers = (a: number[], b: number[]) =>
+  a.length === b.length && a.every((value, i) => Object.is(value, b[i]));
 
 /** The numbers on screen at `t`, from `a` (0) to `b` (1). */
 const numbersAt = (a: number[], b: number[], t: number) => {
@@ -33,13 +36,22 @@ export const useAnimatedNumbers = (
   animConfigProp: PathAnimationConfig = DEFAULT_ANIMATION,
 ) => {
   // Usually an inline literal: compared by value so a re-render with the same
-  // config does not restart the animation.
-  const animConfig = useStableValue(animConfigProp);
+  // config does not restart the animation. An easing made while rendering is
+  // a new function each time, which no stored config could match.
+  const animConfig = useStablePlainValue(animConfigProp);
   const progress = useSharedValue(0);
   const from = useSharedValue(numbers);
   const to = useSharedValue(numbers);
 
+  // The numbers we are animating to, or showing once the animation is over.
+  const targetRef = React.useRef(numbers);
+
   React.useEffect(() => {
+    if (isSameNumbers(targetRef.current, numbers)) {
+      // Nothing to animate to: the component only rendered again.
+      return;
+    }
+    targetRef.current = numbers;
     // Read and restarted on the UI thread, which owns what is on screen.
     runOnUI((next: number[], config: PathAnimationConfig) => {
       "worklet";

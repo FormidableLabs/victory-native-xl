@@ -19,13 +19,25 @@ export const __markSharedValues = (on: boolean) => {
 
 // Off by default: withTiming returns its target, so a value jumps there, as
 // every existing headless test expects. A test opts in: withTiming then
-// returns an animation, which a shared value plays linearly on the stub's
-// clock as __advanceTime() moves it. A UI frame is then __advanceTime() and
-// __flushDerived().
+// returns an animation, which a shared value plays on the stub's clock as
+// __advanceTime() moves it: linearly, or through the config's easing. A UI
+// frame is then __advanceTime() and __flushDerived().
 let animateTimings = false;
 let clock = 0;
-type TimingAnimation = { __stubTiming: true; to: number; duration: number };
-type Running = { from: number; to: number; start: number; duration: number };
+type Easing = (t: number) => number;
+type TimingAnimation = {
+  __stubTiming: true;
+  to: number;
+  duration: number;
+  easing: Easing;
+};
+type Running = {
+  from: number;
+  to: number;
+  start: number;
+  duration: number;
+  easing: Easing;
+};
 // A timing animation writes numbers into its box, whatever the box's `T`:
 // the map holds each box as `{ current: unknown }`.
 const running = new Map<{ current: unknown }, Running>();
@@ -46,9 +58,9 @@ export const __animateTimings = (on: boolean) => {
 export const __advanceTime = (ms: number) => {
   clock += ms;
   for (const [target, animation] of running) {
-    const { from, to, start, duration } = animation;
+    const { from, to, start, duration, easing } = animation;
     const t = duration <= 0 ? 1 : Math.min(1, (clock - start) / duration);
-    target.current = from + (to - from) * t;
+    target.current = from + (to - from) * easing(t);
     if (t === 1) running.delete(target);
   }
 };
@@ -84,6 +96,7 @@ const animatedMutable = <T>(init: T): SharedValue<T> => {
           to: next.to,
           start: clock,
           duration: next.duration,
+          easing: next.easing,
         });
       } else {
         running.delete(box);
@@ -192,12 +205,16 @@ export function isSharedValue(value: unknown): value is { value: unknown } {
   return typeof value === "object" && value !== null && "value" in value;
 }
 
-export function withTiming<T>(value: T, config?: { duration?: number }): T {
+export function withTiming<T>(
+  value: T,
+  config?: { duration?: number; easing?: Easing },
+): T {
   if (!animateTimings || typeof value !== "number") return value;
   const animation: TimingAnimation = {
     __stubTiming: true,
     to: value,
     duration: config?.duration ?? 300,
+    easing: config?.easing ?? ((t) => t),
   };
   // Reanimated types an animation as the value it moves to.
   return animation as unknown as T;
