@@ -1,5 +1,5 @@
 import React from "react";
-import { Bar, CartesianChart, Line } from "victory-native";
+import { Bar, CartesianChart, Line, Pie, PolarChart } from "victory-native";
 import type { ChartTransformState } from "../../../src/shared/viewport/useChartTransformState";
 import { fixedGeometryState } from "./fixedGeometryCharts";
 
@@ -86,4 +86,34 @@ export const easedFixedBarChart = (
       />
     )}
   </CartesianChart>
+);
+
+/** Red pie slices, one per value. */
+export const toSlices = (values: number[]) =>
+  values.map((value, i) => ({ label: `s${i}`, value, color: "red" }));
+
+/**
+ * A pie whose slices animate with a 300 ms timing whose easing is a new
+ * function on every render, as `Easing.out(Easing.cubic)` written inline is.
+ */
+export const easedPieChart = (
+  data: ReturnType<typeof toSlices>,
+  easing: (t: number) => number = (t) => t,
+) => (
+  <PolarChart
+    data={data}
+    labelKey="label"
+    valueKey="value"
+    colorKey="color"
+    explicitSize={{ width: 200, height: 200 }}
+    headless
+  >
+    <Pie.Chart>
+      {() => (
+        <Pie.Slice
+          animate={{ type: "timing", duration: 300, easing: (t) => easing(t) }}
+        />
+      )}
+    </Pie.Chart>
+  </PolarChart>
 );

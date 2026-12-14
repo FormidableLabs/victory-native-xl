@@ -297,7 +297,7 @@ if (__DEV__) {
     {
       title: "Inline Easing Debug",
       description:
-        "Debug fixture for bars under fixed geometry whose animate easing is made on every render, with a re-render ticker.",
+        "Debug fixture for bars under fixed geometry and pie slices whose animate easing is made on every render, with a re-render ticker.",
       path: "/inline-easing-debug",
     },
     {

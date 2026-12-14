@@ -10,7 +10,10 @@ import {
 } from "react-native-reanimated";
 import type { PieSliceData } from "../PieSlice";
 import type { PathAnimationConfig } from "../../shared/animation/useAnimatedPath";
-import { useStableValue } from "../../hooks/useStableValue";
+import {
+  useStablePlainValue,
+  useStableValue,
+} from "../../hooks/useStableValue";
 import {
   buildSlicePath,
   getSliceGeometry,
@@ -45,8 +48,9 @@ export const useAnimatedSlicePath = (
 ) => {
   // Both usually change identity on every render (an inline config, a new
   // slice with the same angles): compared by value so only a real change
-  // starts a tween.
-  const animConfig = useStableValue(animConfigProp);
+  // starts a tween. An easing made while rendering is a new function each
+  // time, which no stored config could match.
+  const animConfig = useStablePlainValue(animConfigProp);
   const target = useStableValue(getSliceGeometry(slice));
 
   // Owned by this slice; only the first render's values are used.
@@ -56,7 +60,16 @@ export const useAnimatedSlicePath = (
   const toSV = useSharedValue<SliceGeometry>(target);
   const progressSV = useSharedValue(entering ? 0 : 1);
 
+  // The target of the last tween. Empty at first, so the first effect starts
+  // an entering slice's tween.
+  const targetRef = React.useRef<SliceGeometry | null>(null);
+
   React.useEffect(() => {
+    if (targetRef.current === target) {
+      // Nothing to animate to: the component only rendered again.
+      return;
+    }
+    targetRef.current = target;
     runOnUI((next: SliceGeometry, config: PathAnimationConfig) => {
       "worklet";
 

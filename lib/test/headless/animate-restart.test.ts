@@ -11,7 +11,9 @@ import {
   animatedFixedBarChart,
   animatedLineChart,
   easedFixedBarChart,
+  easedPieChart,
   toData,
+  toSlices,
 } from "./fixtures/animateRestartCharts";
 import { fixedGeometryState } from "./fixtures/fixedGeometryCharts";
 import { mountHeadless } from "./utils/mountHeadless";
@@ -163,6 +165,49 @@ describe("Bar with fixed geometry and an easing made while rendering", () => {
 
     await linear.unmount();
     await midAtRest.unmount();
+    await mounted.unmount();
+  });
+});
+
+describe("Pie.Slice with an easing made while rendering", () => {
+  it("keeps its animation over a render with the same data, and eases the next change with the newest easing", async () => {
+    const first = toSlices([1, 1, 2]);
+    const second = toSlices([2, 1, 1]);
+    const third = toSlices([1, 3, 1]);
+    const square = (t: number) => t * t;
+
+    const mounted = await mountHeadless(easedPieChart(first));
+    const drawn = () => drawnPaths(mounted.scene(), "red");
+    frame(16);
+    await mounted.rerender(easedPieChart(second));
+    frame(150);
+
+    // The parent renders again with the same data and a new easing function:
+    // the animation ends on time.
+    await mounted.rerender(easedPieChart(second, square));
+    frame(150);
+    const onTime = drawn();
+
+    // The next change eases with that newest easing: half its time, a
+    // quarter of the way.
+    await mounted.rerender(easedPieChart(third, square));
+    frame(150);
+    const halfTime = drawn();
+
+    // The stub's clock moves every mounted chart, so the references are
+    // mounted after the frames above are read.
+    const secondAtRest = await mountHeadless(easedPieChart(second));
+    frame(16);
+    expect(onTime).toEqual(drawnPaths(secondAtRest.scene(), "red"));
+
+    const linear = await mountHeadless(easedPieChart(second));
+    frame(16);
+    await linear.rerender(easedPieChart(third));
+    frame(75);
+    expect(halfTime).toEqual(drawnPaths(linear.scene(), "red"));
+
+    await linear.unmount();
+    await secondAtRest.unmount();
     await mounted.unmount();
   });
 });

@@ -2,7 +2,13 @@ import * as React from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { Easing } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Bar, CartesianChart, useChartTransformState } from "victory-native";
+import {
+  Bar,
+  CartesianChart,
+  Pie,
+  PolarChart,
+  useChartTransformState,
+} from "victory-native";
 import { Button } from "../components/Button";
 import { InfoCard } from "../components/InfoCard";
 import { Text } from "../components/Text";
@@ -13,6 +19,16 @@ const TICK_MS = 50;
 
 const LOW = [2, 3, 2, 4, 3, 2].map((y, x) => ({ x, y }));
 const HIGH = [9, 7, 10, 8, 9, 10].map((y, x) => ({ x, y }));
+
+const SLICE_COLORS = ["#159ab0", "#d97706", "#7c3aed", "#dc2626"];
+const toSlices = (values: number[]) =>
+  values.map((value, i) => ({
+    label: `s${i}`,
+    value,
+    color: SLICE_COLORS[i % SLICE_COLORS.length] ?? "#159ab0",
+  }));
+const SLICES_A = toSlices([1, 1, 1, 5]);
+const SLICES_B = toSlices([5, 1, 1, 1]);
 
 // The screen re-renders on a timer, and its `animate` configs make a new
 // easing function on every render, as a component that React Compiler does
@@ -38,10 +54,10 @@ export default function InlineEasingDebugScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         <InfoCard testID="inline-easing-info">
           Debug fixture for an animate config whose easing is made while
-          rendering, on bars under geometry: &quot;fixed&quot;. The ticker
-          re-renders this screen every 50 ms. Change data animates over 1 s with
-          Easing.inOut(Easing.cubic): the bars must reach the new data about 1 s
-          after the press while the ticker runs.
+          rendering, on bars under geometry: &quot;fixed&quot; and on pie
+          slices. The ticker re-renders this screen every 50 ms. Change data
+          animates over 1 s with Easing.inOut(Easing.cubic): both charts must
+          reach the new data about 1 s after the press while the ticker runs.
         </InfoCard>
 
         <View style={styles.controls}>
@@ -91,6 +107,28 @@ export default function InlineEasingDebugScreen() {
             )}
           </CartesianChart>
         </View>
+
+        <Text>Pie.Slice</Text>
+        <View style={styles.pieFrame} testID="inline-easing-pie">
+          <PolarChart
+            data={high ? SLICES_B : SLICES_A}
+            labelKey="label"
+            valueKey="value"
+            colorKey="color"
+          >
+            <Pie.Chart>
+              {() => (
+                <Pie.Slice
+                  animate={{
+                    type: "timing",
+                    duration: DURATION,
+                    easing: Easing.inOut(Easing.cubic),
+                  }}
+                />
+              )}
+            </Pie.Chart>
+          </PolarChart>
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -114,6 +152,9 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   chartFrame: {
+    height: 200,
+  },
+  pieFrame: {
     height: 200,
   },
 });
