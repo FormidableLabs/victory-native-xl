@@ -527,7 +527,7 @@ The `chartPressConfig` prop configures the press gesture. It accepts an object w
 - `failOffsetY`: The maximum allowed vertical pan distance before the gesture fails
 - `simultaneousWithExternalGesture`: One or more external Gesture Handler gesture refs that should run simultaneously with the chart press gesture. This is useful for charts inside scroll views or other gesture-aware containers.
 
-These properties correspond directly to the [React Native Gesture Handler's PanGesture configuration options](https://docs.swmansion.com/react-native-gesture-handler/docs/api/gestures/pan-gesture#configuration).
+These properties correspond directly to the [React Native Gesture Handler's PanGesture configuration options](https://docs.swmansion.com/react-native-gesture-handler/docs/2.x/gestures/pan-gesture#config).
 
 Explicit `0` values are honored for these options. For example, `activateAfterLongPress: 0` is applied rather than treated as an omitted value.
 
@@ -854,7 +854,7 @@ This is useful for tracking scale changes and accessing the current domain/range
 
 ### `gestureHandlerConfig`
 
-The `gestureHandlerConfig` prop allows you to configure the underlying [React Native Gesture Handler](https://docs.swmansion.com/react-native-gesture-handler/docs/api/gestures/gesture-detector#properties) instance. This is useful for fine-tuning gesture interactions, such as enabling/disabling context menus or adjusting touch behavior on web platforms.
+The `gestureHandlerConfig` prop allows you to configure the underlying [React Native Gesture Handler](https://docs.swmansion.com/react-native-gesture-handler/docs/2.x/gestures/gesture-detector#properties) instance. This is useful for fine-tuning gesture interactions, such as enabling/disabling context menus or adjusting touch behavior on web platforms.
 
 It accepts an object of type `GestureHandlerConfig` with the following optional properties:
 
