@@ -111,7 +111,7 @@ Configures the press gesture, as on `CartesianChart`. Every key is optional:
 - `selectOnRelease`: a press ends by selecting the last slice it showed, instead of returning to the previous selection. Off by default.
 - `hover`: a mouse or trackpad pointer over the chart drives the first press state, without selecting. It hits the slice as drawn, as a tap does: in the donut hole, a pad gap or outside the pie, `isActive` turns false and the state shows its selection, if any. On by default on the web when the primary pointer can hover (a mouse or trackpad); off in phone browsers and on native. See [Hover](../cartesian/chart-gestures.mdx#hover).
 
-`pan` accepts `ChartPressPanConfig`, whose options (`activateAfterLongPress`, `activeOffsetX`, `activeOffsetY`, `failOffsetX`, `failOffsetY`, `simultaneousWithExternalGesture`) correspond to the [React Native Gesture Handler pan gesture configuration](https://docs.swmansion.com/react-native-gesture-handler/docs/api/gestures/pan-gesture#configuration). By default the press activates after a 100 ms long press.
+`pan` accepts `ChartPressPanConfig`, whose options (`activateAfterLongPress`, `activeOffsetX`, `activeOffsetY`, `failOffsetX`, `failOffsetY`, `simultaneousWithExternalGesture`) correspond to the [React Native Gesture Handler pan gesture configuration](https://docs.swmansion.com/react-native-gesture-handler/docs/2.x/gestures/pan-gesture#config). By default the press activates after a 100 ms long press.
 
 ```tsx
 <PolarChart
