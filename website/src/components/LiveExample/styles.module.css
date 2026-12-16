@@ -1,0 +1,350 @@
+.card {
+  margin: 0 0 var(--vn-space-6);
+  border: 1px solid var(--vn-border);
+  border-radius: var(--vn-radius-l);
+  background: var(--vn-surface);
+  overflow: hidden;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--vn-space-2);
+  padding: var(--vn-space-2);
+  border-bottom: 1px solid var(--vn-border);
+  background: var(--vn-surface-raised);
+}
+
+.tabs {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 9px;
+  background: var(--vn-fill);
+}
+
+.tab,
+.action {
+  appearance: none;
+  border: 0;
+  margin: 0;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 560;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.tab {
+  min-width: 76px;
+  padding: 7px 12px;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--vn-text-secondary);
+}
+
+.tab:hover {
+  color: var(--vn-text);
+}
+
+/* The ring marks the selected tab at 3:1 or more against the pill and the
+   track; the pill alone is near 1.2:1. */
+.tabActive {
+  background: var(--vn-surface-raised-strong);
+  color: var(--vn-text);
+  box-shadow:
+    0 0 0 1px var(--vn-text-tertiary),
+    0 1px 2px rgb(0 0 0 / 0.08);
+}
+
+/* Forced colors remove shadows and backgrounds. */
+@media (forced-colors: active) {
+  .tabActive {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
+.actions {
+  display: flex;
+  gap: var(--vn-space-1);
+}
+
+.action {
+  padding: 7px 10px;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--vn-text-secondary);
+}
+
+.action:hover {
+  background: var(--vn-fill);
+  color: var(--vn-text);
+}
+
+/* The tab's ring sits clear of the selected tab's own ring. */
+.tab:focus-visible {
+  outline: 2px solid var(--vn-focus);
+  outline-offset: 2px;
+}
+
+.action:focus-visible {
+  outline: 2px solid var(--vn-focus);
+  outline-offset: 1px;
+}
+
+.preview {
+  padding: var(--vn-space-4);
+  background: var(--vn-surface);
+}
+
+.stage {
+  position: relative;
+}
+
+.placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--vn-radius-m);
+  background:
+    linear-gradient(var(--vn-grid-line) 1px, transparent 1px) 0 0 / 100% 25%,
+    var(--vn-surface);
+}
+
+/* An opaque pill, so the grid line under it does not show through the
+   text. Only the pill pulses: fading the text took it under 4.5:1. */
+.placeholderLabel {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background-color: var(--vn-surface);
+  box-shadow: inset 0 0 0 999px var(--vn-fill);
+  color: var(--vn-text-secondary);
+  font-size: 0.8125rem;
+  animation: pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    box-shadow: inset 0 0 0 999px var(--vn-fill-strong);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .placeholderLabel {
+    animation: none;
+  }
+
+  .tab,
+  .action {
+    transition: none;
+  }
+}
+
+.notice {
+  margin: var(--vn-space-2) 0 0;
+  color: var(--vn-text-tertiary);
+  font-size: 0.8125rem;
+}
+
+.error {
+  display: flex;
+  flex-direction: column;
+  gap: var(--vn-space-1);
+  padding: var(--vn-space-4);
+  border-radius: var(--vn-radius-m);
+  background: var(--vn-fill);
+  color: var(--vn-text-secondary);
+  font-size: 0.875rem;
+}
+
+.error strong {
+  color: var(--vn-text);
+}
+
+.error code {
+  align-self: flex-start;
+  font-size: 0.75rem;
+}
+
+.code {
+  max-height: 560px;
+  overflow: auto;
+}
+
+/* The code block sits flush inside the card; the card's toolbar has Copy. */
+.code :global(.theme-code-block) {
+  margin: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.code :global(.theme-code-block) button {
+  display: none;
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--vn-space-1) var(--vn-space-4);
+  padding: var(--vn-space-2) var(--vn-space-4);
+  border-top: 1px solid var(--vn-border);
+  background: var(--vn-surface-raised);
+  font-size: 0.8125rem;
+}
+
+.hint {
+  color: var(--vn-text-secondary);
+}
+
+.links {
+  display: flex;
+  gap: var(--vn-space-4);
+  margin-left: auto;
+}
+
+.links a {
+  color: var(--vn-text-secondary);
+  font-weight: 500;
+}
+
+.links a:hover {
+  color: var(--vn-link);
+}
+
+/* Both links open GitHub. */
+.links a::after {
+  content: " \2197";
+}
+
+/* Buttons inside an example (chips) get the site's focus ring. */
+.stage :global([role="button"]:focus-visible),
+.stage :global([role="radio"]:focus-visible),
+.stage :global([role="checkbox"]:focus-visible),
+.stage :global([role="switch"]:focus-visible) {
+  outline: 2px solid var(--vn-focus);
+  outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+  .preview {
+    padding: var(--vn-space-2);
+  }
+
+  .tab {
+    min-width: 64px;
+  }
+}
+
+/* ---------- Editor ---------- */
+
+.editor {
+  position: relative;
+  max-height: 560px;
+  overflow: auto;
+  border-top: 1px solid var(--vn-border);
+}
+
+.editorTextarea {
+  outline: none;
+}
+
+.editorTextarea:focus-visible {
+  outline: none;
+}
+
+.editor:focus-within {
+  box-shadow: inset 0 0 0 2px var(--vn-focus);
+}
+
+.editorPre {
+  margin: 0;
+}
+
+/* Code does not wrap while editing: long lines scroll, as in the Code
+   tab, instead of breaking inside a word. */
+.editor > div {
+  width: max-content;
+  min-width: 100%;
+}
+
+.editor textarea,
+.editorPre {
+  white-space: pre !important;
+  overflow-wrap: normal !important;
+  word-break: normal !important;
+}
+
+.compileError {
+  margin: var(--vn-space-2) 0 0;
+  padding: var(--vn-space-2) var(--vn-space-3);
+  border-radius: var(--vn-radius-s);
+  background: rgb(224 65 38 / 0.1);
+  color: var(--vn-text);
+  font-size: 0.75rem;
+  white-space: pre-wrap;
+}
+
+.editingLabel {
+  padding: 0 var(--vn-space-2);
+  color: var(--vn-text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.action:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.action:disabled:hover {
+  background: transparent;
+  color: var(--vn-text-secondary);
+}
+
+.actionPrimary,
+.actionPrimary:hover {
+  background: var(--vn-accent-solid);
+  color: #ffffff;
+}
+
+.editorHelp:focus-visible,
+.editorHelp:focus {
+  outline: 2px solid var(--vn-focus);
+  outline-offset: -2px;
+}
+
+.editorHelp {
+  margin: 0;
+  padding: var(--vn-space-1) var(--vn-space-4);
+  border-top: 1px solid var(--vn-border);
+  background: var(--vn-surface-raised);
+  color: var(--vn-text-tertiary);
+  font-size: 0.75rem;
+}
+
+/* On touch screens a vertical drag that starts on a chart scrolls the
+   page; horizontal drags, presses and pinches still reach the chart. */
+@media (pointer: coarse) {
+  .stage :global(*) {
+    touch-action: pan-y !important;
+  }
+}

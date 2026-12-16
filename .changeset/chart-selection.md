@@ -1,0 +1,15 @@
+---
+"victory-native": minor
+---
+
+Cartesian charts can hold a selection that outlives the press (#253, #503, #317, #269, #281):
+
+- `ChartPressState` has `isSelected`: the state holds a selection. When no finger drives it, the state shows its selected category (inactive, with `matchedIndex`, the x and y values and positions of that datum). A press on a selected state previews another category and returns to the selection when it ends. A data change keeps the selection on the same x value, the same occurrence when values repeat, and clears it when that value is gone. A selection made before the chart has data (`initialSelectedIndex`, or `select` on empty data) waits for it: `isSelected` is true and `matchedIndex` is that index, with the initial values; data then shows it, or clears it and warns once in development when the index is out of range. An index that can never be a data index (negative, not an integer, `NaN` or infinite) selects nothing and warns once in development, with or without data.
+- `useChartPressState(initialValues, options)` takes `initialSelectedIndex` (a data index, shown once the chart has data; read once, like `useState`'s initial value) and `onSelectionChange(index | null)`, called on the JS thread when the selection changes. It also returns `isSelected`. The options type is exported as `ChartPressStateOptions`.
+- The chart's `actionsRef` and `ref.actions` have `select(state, index)` and `clearSelection(state)`. Called with a state that is not one of the chart's `chartPressState`, or with an index that is not a data index, they do nothing and warn once in development.
+- `chartPressConfig.tap` (`true` or `{ maxDistance }`) selects a category with a quick tap (one finger, moved at most 10 px) inside the plot area. The selection keeps the stacked bar segment under the tap as `yIndex` (-1 above the bar), also after a layout change. A tap on the selected category, outside the plot area, or further than `maxDistance` from the nearest category along the category axis clears the selection. Off by default.
+- `chartPressConfig.selectOnRelease` makes a press end by selecting the last category it showed, instead of returning to the previous selection. Off by default.
+- `chartPressConfig.hover` makes a mouse or trackpad pointer over the chart drive its first press state as a press would, and leaving the chart return it to the selection. A press wins while it is down; when it ends, the pointer drives the state again. On by default on the web when the primary pointer can hover (a mouse or trackpad); off in phone browsers and on native.
+- `CartesianActionsHandle` without a press state type is now an object with no press methods instead of `never`. With a press state whose `x` is a string, it now has the press actions; it was `never` before, so `handleTouch` could not be called on such a chart's handle.
+
+`ref.actions` methods called from JS run on the UI thread, so press state values read right after the call are not yet updated. What `handleTouch` and the new `isSelected` field change for existing code is under the major changes.

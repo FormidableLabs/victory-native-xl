@@ -1,40 +1,17 @@
+import areaPathClip from "@site/examples/area/AreaPathClip.tsx?live";
+
 # `useAreaPath`
 
-The `useAreaPath` hook takes a `PointsArray` input, a value for the "bottom" of the area chart, and some options, and returns a Skia `SkPath` path object that represents the path for that line chart.
+The `useAreaPath` hook takes a `PointsArray` input, a value for the "bottom" of the area chart, and some options, and returns an object whose `path` is a Skia `SkPath` for that area.
 
 ## Example
 
-```tsx
-import { CartesianChart, useAreaPath, type PointsArray } from "victory-native";
-import { Path } from "react-native-skia";
-import DATA from "./my-data";
+The hook gives you the path itself, so you can use it for more than a fill. Here the area between the line and zero is a clip: a green rectangle shows through above zero and a red one below.
 
-function MyCustomArea({
-  points,
-  bottom,
-}: {
-  points: PointsArray;
-  bottom: number;
-}) {
-  // 👇 use the hook to generate a path object.
-  const { path } = useAreaPath(points, bottom, { curveType: "natural" });
-  return <Path path={path} style="fill" color="red" />;
-}
-
-export function MyChart() {
-  return (
-    <CartesianChart data={DATA} xKey="x" yKeys={["y"]}>
-      {/* 👇 pass a PointsArray to our custom component */}
-      {({ points, chartBounds }) => (
-        <MyCustomArea points={points.y} bottom={chartBounds.bottom} />
-      )}
-    </CartesianChart>
-  );
-}
-```
+<LiveExample example={areaPathClip} />
 
 :::info
-The `useAreaPath` requires the `y0` argument to know how to "close" the area. Generally, you'll want to pass it `chartBounds.bottom` from the chart's render argument.
+The `useAreaPath` requires the `y0` argument to know how to "close" the area. Generally, you'll want to pass it `chartBounds.bottom` from the chart's render argument, or `yScale(0)` to close the area at the zero line.
 :::
 
 ## Arguments
@@ -42,12 +19,12 @@ The `useAreaPath` requires the `y0` argument to know how to "close" the area. Ge
 `useAreaPath` has a function signature as follows:
 
 ```ts
-useAreaPath(points: PointsArray, y0: number, options?: { curveType?: CurveType }): { path: SkPath }
+useAreaPath(points: PointsArray, y0: number, options?: { curveType?: CurveType; connectMissingData?: boolean }): { path: SkPath }
 ```
 
 ### `points`
 
-The `points` argument is a `PointsArray` array used to generate the line's path. Generally, this array comes from a field of the `points` object exposed the `children` render function of `CartesianChart`, as illustrated in the example above.
+The `points` argument is a `PointsArray` array used to generate the area's path. Generally, this array comes from a field of the `points` object exposed by the `children` render function of `CartesianChart`, as illustrated in the example above.
 
 ### `y0`
 
@@ -57,8 +34,8 @@ A `number` that indicates where the "bottom" of the area path should run. This n
 
 The `options` argument object has the following fields:
 
-- `curveType: CurveType`: the type of curve to use for the path. The curves are those of `d3-shape`. The options are:
-  - `linear`
+- `curveType: CurveType`: the type of curve to use for the path. The curves are those of `d3-shape`, except that `monotoneX` keeps a point equal to the one before it, so a path of n points has the commands of one with n distinct points and animates smoothly. A repeated point is a zero-length segment; a repeat of the first point splits the first segment, and a straight segment can be a cubic. The options are:
+  - `linear` (default)
   - `natural`
   - `basis`
   - `bumpX`
@@ -72,7 +49,7 @@ The `options` argument object has the following fields:
   - `step`
   - `stepAfter`
   - `stepBefore`
-- `connectMissingData: boolean`: whether or not to interpolate missing data for this path (default is `false`). If set to `true`, the output will be a single, connected path (even if there are missing data values).
+- `connectMissingData: boolean`: whether or not to interpolate missing data for this path (default is `false`). If set to `true`, the output will be a single, connected path (even if there are missing data values). If set to `false`, each run of points between missing values is a separate closed area.
 
 ## Returns
 

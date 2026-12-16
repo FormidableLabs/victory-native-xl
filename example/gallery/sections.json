@@ -1,0 +1,32 @@
+[
+  {
+    "id": "health",
+    "title": "Health & fitness",
+    "summary": "Steps, heart rate, sleep and workouts from one synthetic person's month."
+  },
+  {
+    "id": "weather",
+    "title": "Weather & climate",
+    "summary": "Temperature ranges, rain and humidity for a synthetic city year."
+  },
+  {
+    "id": "live",
+    "title": "Live data",
+    "summary": "Seeded streams on a timer: sliding windows, a price ticker, a heart monitor and a dashboard."
+  },
+  {
+    "id": "finance",
+    "title": "Finance",
+    "summary": "A synthetic stock's year: candles with indicators, volume, a portfolio, market depth and returns."
+  },
+  {
+    "id": "animation",
+    "title": "Animation",
+    "summary": "Entry animations, data morphs and an animated shader fill."
+  },
+  {
+    "id": "city",
+    "title": "City & transport",
+    "summary": "Energy, transit, commuting, traffic and air quality for a synthetic city: the remaining chart types and tap targets."
+  }
+]

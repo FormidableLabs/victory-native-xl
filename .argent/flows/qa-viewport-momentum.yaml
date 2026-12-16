@@ -1,0 +1,49 @@
+# Momentum and snap (#521, #527, #526, #490): on /pan-zoom with 3 x 300 points,
+# momentum, snap (step 1) and bounds to the data. A flick glides past the
+# finger and snaps to whole x values; a flick toward the end stops at the
+# bound; resetViewport (animated) returns to the full data. The readout is the
+# committed window (invert at the plot edges), exact at rest.
+steps:
+  - echo: Restart the example app. Expect the home screen
+  - launch: com.formidable.victorynativexldemo
+  - await:
+      visible: { text: Explore the Victory Native app }
+      timeout: 60000
+  - await: { idle: true }
+  - echo: Open Pan Zoom
+  - tool: open-url
+    args: { url: "foobar://pan-zoom" }
+  - await:
+      visible: { id: pan-zoom-momentum }
+      timeout: 15000
+  - await: { idle: true }
+  - echo: 3 x 300 points, momentum, snap and bounds on
+  - tap: { id: pan-zoom-data-size }
+  - await: { text: { in: { id: pan-zoom-data-size }, equals: "Data: 3 x 300 points" } }
+  - tap: { id: pan-zoom-momentum }
+  - await: { text: { in: { id: pan-zoom-momentum }, equals: "Momentum: on" } }
+  - tap: { id: pan-zoom-snap }
+  - await: { text: { in: { id: pan-zoom-snap }, equals: "Snap: on" } }
+  - tap: { id: pan-zoom-bounds }
+  - await: { text: { in: { id: pan-zoom-bounds }, equals: "Bounds: on" } }
+  - await: { text: { in: { id: pan-zoom-window }, matches: '^Window: x 0\.00–299\.00 ' } }
+  - echo: Zoom to the last 30 from code (setViewport, animated)
+  - tap: { id: pan-zoom-last-30 }
+  - await: { text: { in: { id: pan-zoom-window }, matches: '^Window: x 270\.00–299\.00 ' } }
+  - echo: Flick toward the start. The glide carries the window well past the finger, then snaps to a whole x
+  - swipe: { from: { x: 0.4, y: 0.26 }, by: { x: 0.4 }, duration: 150 }
+  - await:
+      text: { in: { id: pan-zoom-window }, matches: '^Window: x ([0-9]{1,2}|1[0-9]{2}|2[0-4][0-9])\.00–[0-9]+\.00 ' }
+      timeout: 8000
+  - echo: Flick hard toward the end. The glide stops at the last point; the bound wins over the snap
+  - swipe: { from: { x: 0.8, y: 0.26 }, by: { x: -0.6 }, duration: 150 }
+  - swipe: { from: { x: 0.8, y: 0.26 }, by: { x: -0.6 }, duration: 150 }
+  - await:
+      text: { in: { id: pan-zoom-window }, matches: '^Window: x 270\.00–299\.00 ' }
+      timeout: 8000
+  - echo: Reset from code (resetViewport, animated) returns to the full data
+  - echo: "Short screens: drag the page to its bottom from the left margin (a scroll-to drag can start on the chart and pan it). The page stops at its bottom, and the chart stays on screen"
+  - swipe: { from: { x: 0.02, y: 0.85 }, by: { y: -0.4 }, momentum: false, duration: 600 }
+  - await: { visible: { id: pan-zoom-reset-animated } }
+  - tap: { id: pan-zoom-reset-animated }
+  - await: { text: { in: { id: pan-zoom-window }, matches: '^Window: x 0\.00–299\.00 ' } }

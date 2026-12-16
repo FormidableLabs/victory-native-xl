@@ -5,7 +5,7 @@ import {
   useChartPressState,
   type Scale,
 } from "victory-native";
-import { Circle, Shader, Skia, useFont } from "react-native-skia";
+import { Circle, Shader, useFont } from "react-native-skia";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
@@ -21,6 +21,10 @@ import { InfoCard } from "../components/InfoCard";
 import { AnimatedText } from "../components/AnimatedText";
 import { Text } from "../components/Text";
 import { descriptionForRoute } from "../consts/routes";
+import { createRandom } from "../data/seeded";
+import { makeRuntimeEffect } from "../utils/makeRuntimeEffect";
+
+const random = createRandom(116);
 
 interface HorizontalBandsShaderProps {
   yScale: Scale;
@@ -35,14 +39,14 @@ function HorizontalBandsShader({
   const thresholdsYValues = reversedThresholds.map(([value]) => yScale(value));
   const thresholdsColors = reversedThresholds
     .map(([_, col]) => col)
-    .reduce((acc, cur) => {
+    .reduce<number[]>((acc, cur) => {
       return [...acc, ...cur];
-    }, [] as number[]);
+    }, []);
 
   const horizontalBandsShader = React.useMemo(() => {
     const bandsLength = thresholdsYValues.length;
 
-    return Skia.RuntimeEffect.Make(`
+    return makeRuntimeEffect(`
       uniform float thresholdsYValues[${bandsLength}];
       uniform vec3 thresholdsColors[${bandsLength}];
 
@@ -56,7 +60,7 @@ function HorizontalBandsShader({
 
         return vec4(0,0,0,1);
       }
-    `)!;
+    `);
   }, [thresholdsYValues.length]);
 
   return (
@@ -166,13 +170,13 @@ const AnimatedCircle = ({
 };
 
 const DATA = [
-  { day: "Mon", high: 40 + 30 * Math.random() },
-  { day: "Tue", high: 40 + 30 * Math.random() },
-  { day: "Wed", high: 40 + 30 * Math.random() },
-  { day: "Thu", high: 40 + 30 * Math.random() },
-  { day: "Fri", high: 40 + 30 * Math.random() },
-  { day: "Sat", high: 40 + 30 * Math.random() },
-  { day: "Sun", high: 40 + 30 * Math.random() },
+  { day: "Mon", high: 40 + 30 * random() },
+  { day: "Tue", high: 40 + 30 * random() },
+  { day: "Wed", high: 40 + 30 * random() },
+  { day: "Thu", high: 40 + 30 * random() },
+  { day: "Fri", high: 40 + 30 * random() },
+  { day: "Sat", high: 40 + 30 * random() },
+  { day: "Sun", high: 40 + 30 * random() },
 ];
 
 const styles = StyleSheet.create({
@@ -213,14 +217,13 @@ const styles = StyleSheet.create({
   },
 });
 
-function hexColorToNumArray(hexCol: string) {
-  const hexParts: [string, string, string] = [
+function hexColorToNumArray(hexCol: string): [number, number, number] {
+  const [r, g, b] = [
     hexCol.slice(1, 3),
     hexCol.slice(3, 5),
     hexCol.slice(5, 7),
   ];
-  const hexInts = hexParts.map(hexToInt);
-  return hexInts.map((num) => num / 255) as [number, number, number];
+  return [hexToInt(r) / 255, hexToInt(g) / 255, hexToInt(b) / 255];
 }
 
 function hexToInt(hex: string) {

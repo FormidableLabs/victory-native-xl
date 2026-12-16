@@ -17,6 +17,10 @@ import { InfoCard } from "../components/InfoCard";
 import { AnimatedText } from "../components/AnimatedText";
 import { Text } from "../components/Text";
 import { descriptionForRoute } from "../consts/routes";
+import { createRandom } from "../data/seeded";
+import { firstItem, lastItem } from "../utils/arrays";
+
+const random = createRandom(123);
 
 const colors = [appColors.tint, "#818cf8"];
 
@@ -72,7 +76,7 @@ export default function OrdinalDataScreen(props: { segment: string }) {
                     radius={state.x.position.value === x ? 12 : 0}
                     color={interpolateColor(
                       yValue ?? 0,
-                      [yScale.domain().at(0)!, yScale.domain().at(-1)!],
+                      [firstItem(yScale.domain()), lastItem(yScale.domain())],
                       colors,
                     )}
                   />
@@ -115,13 +119,13 @@ const AnimatedCircle = ({
 };
 
 const DATA = [
-  { day: "Mon", high: 50 + 20 * Math.random() },
-  { day: "Tue", high: 50 + 20 * Math.random() },
-  { day: "Wed", high: 50 + 20 * Math.random() },
-  { day: "Thu", high: 50 + 20 * Math.random() },
-  { day: "Fri", high: 50 + 20 * Math.random() },
-  { day: "Sat", high: 50 + 20 * Math.random() },
-  { day: "Sun", high: 50 + 20 * Math.random() },
+  { day: "Mon", high: 50 + 20 * random() },
+  { day: "Tue", high: 50 + 20 * random() },
+  { day: "Wed", high: 50 + 20 * random() },
+  { day: "Thu", high: 50 + 20 * random() },
+  { day: "Fri", high: 50 + 20 * random() },
+  { day: "Sat", high: 50 + 20 * random() },
+  { day: "Sun", high: 50 + 20 * random() },
 ];
 
 const styles = StyleSheet.create({

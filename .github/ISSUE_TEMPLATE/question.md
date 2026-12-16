@@ -16,4 +16,4 @@ Have you read Formidable's Code of Conduct? By filing an Issue, you are expected
 
 ### Background Info/Attempts
 
-<!-- Any background information that might help us answer your questions, or a code snippet or link to a code example (e.g., using codesandbox.io/s/lq1tbm) if you have an implementation question. -->
+<!-- Any background information that might help us answer your questions, or a code snippet or a link to a code example if you have an implementation question. Please include your versions of victory-native, react-native-skia and react-native-reanimated. -->

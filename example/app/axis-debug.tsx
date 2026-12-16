@@ -12,7 +12,7 @@ const DATA = [
   { x: 1732924800000, y: 115907.5 },
   { x: 1735603200000, y: 116531.42 },
   { x: 1738281600000, y: 126870.02 },
-];
+] as const;
 
 const TICK_VALUES = DATA.map((datum) => datum.x);
 
@@ -38,6 +38,11 @@ const formatDateMultilineLabel = (value: number) => {
   const date = new Date(value);
   return `${date.toLocaleString("default", { month: "short" })}\n${date.getDate()}`;
 };
+
+const formatThousands = (value: number, multiline: boolean) =>
+  Math.abs(value) < 1000
+    ? String(value)
+    : `${Math.round(value / 1000)}${multiline ? "\n" : ""}k`;
 
 export default function AxisDebugScreen() {
   const font = useFont(inter, 12);
@@ -93,11 +98,11 @@ export default function AxisDebugScreen() {
           font={font}
           tickCount={3}
           tickValues={[
-            DATA[0]!.x,
-            DATA[0]!.x + 7 * 24 * 60 * 60 * 1000,
-            DATA[0]!.x + 14 * 24 * 60 * 60 * 1000,
-            DATA[1]!.x,
-            DATA[2]!.x,
+            DATA[0].x,
+            DATA[0].x + 7 * 24 * 60 * 60 * 1000,
+            DATA[0].x + 14 * 24 * 60 * 60 * 1000,
+            DATA[1].x,
+            DATA[2].x,
           ]}
         />
 
@@ -155,7 +160,7 @@ function AxisCase({
   domain,
 }: {
   font: ReturnType<typeof useFont>;
-  data?: typeof DATA;
+  data?: readonly { x: number; y: number }[];
   axisSide?: "top" | "bottom";
   yAxisSide?: "left" | "right";
   labelRotate?: number;
@@ -196,9 +201,7 @@ function AxisCase({
             formatYLabel: (value) =>
               hideYLabels
                 ? ""
-                : multilineLabels
-                  ? `${Math.round(Number(value) / 1000)}\nk`
-                  : `${Math.round(Number(value) / 1000)}k`,
+                : formatThousands(Number(value), multilineLabels),
           },
         ]}
       >

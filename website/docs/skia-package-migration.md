@@ -4,22 +4,22 @@ This major release moves Victory Native from `@shopify/react-native-skia` to **`
 
 ## Supported dependencies
 
-| Dependency | Requirement |
-| --- | --- |
-| React | 19 or later |
-| React Native | 0.79 or later, with the New Architecture |
-| `react-native-skia` | 2.15.5 or later in the 2.x series |
-| `react-native-reanimated` | 4.1.7 or later in the 4.x series |
-| `react-native-worklets` | 0.7 or later, compatible with your Reanimated version |
-| `react-native-gesture-handler` | 2.x or 3.x |
+| Dependency                     | Requirement                                                     |
+| ------------------------------ | --------------------------------------------------------------- |
+| React                          | 19 or later                                                     |
+| React Native                   | 0.86 or later, with the New Architecture (Expo SDK 57 or newer) |
+| `react-native-skia`            | 2.15.5 or later in the 2.x series                               |
+| `react-native-reanimated`      | 4.5.0 or later in the 4.x series                                |
+| `react-native-worklets`        | 0.10 or later, compatible with your Reanimated version          |
+| `react-native-gesture-handler` | 2.32 or later, or 3.x                                           |
 
-These are minimum peer requirements, not a guarantee that every combination works. Use the [Reanimated compatibility table](https://docs.swmansion.com/react-native-reanimated/docs/guides/compatibility/) to choose Reanimated and Worklets versions compatible with your React Native version. Reanimated 4 requires the New Architecture. If you need Reanimated 3 or the old architecture, stay on the previous Victory Native major and its scoped Skia dependency.
+These are minimum peer requirements, not a guarantee that every combination works. Use the [Reanimated compatibility table](https://docs.swmansion.com/react-native-reanimated/docs/guides/compatibility/) to choose Reanimated and Worklets versions compatible with your React Native version. Reanimated 4 requires the New Architecture. If you need Reanimated 3 or the old architecture, stay on the previous Victory Native major and its scoped Skia dependency. The table gives the floors of victory-native 45; victory-native 44.x uses the same Skia package with lower floors (React Native 0.79, Reanimated 4.1.7, Worklets 0.7 and Gesture Handler 2.0).
 
 ## 1. Replace the package
 
 ```sh
 yarn remove @shopify/react-native-skia
-yarn add react-native-skia@^2.15.5 react-native-reanimated@^4.1.7 react-native-worklets "react-native-gesture-handler@^2 || ^3"
+yarn add react-native-skia@^2.15.5 react-native-reanimated@^4.5.0 react-native-worklets "react-native-gesture-handler@^2.32.0 || ^3"
 yarn add victory-native@latest
 ```
 

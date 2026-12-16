@@ -1,6 +1,8 @@
+import pieUseSlicePath from "@site/examples/pie/PieUseSlicePath.tsx?live";
+
 # `useSlicePath`
 
-The `useSlicePath` hook takes a `PieSliceData` as input, and returns a Skia `SkPath` path object that represents the path for that pie slice.
+The `useSlicePath` hook takes an object with a `PieSliceData` `slice` as input, and returns a Skia `SkPath` path object that represents the path for that pie slice.
 
 :::info
 
@@ -10,46 +12,21 @@ The `useSlicePath` hook takes a `PieSliceData` as input, and returns a Skia `SkP
 
 ## Example
 
-```tsx
-import { Pie, PolarChart, useSlicePath, type PieSliceData } from "victory-native";
-import { Path } from "react-native-skia";
-import DATA from "./my-data";
+The example below draws each slice with its own `Path` from `useSlicePath`, moved 8 px out from the center along the slice's middle angle.
 
-function MyCustomSlice({ slice }: { slice: PieSliceData }) {
-  // 👇 use the hook to generate a path object.
-  const path = useSlicePath(slice);
-  /* 👇 experiment with any other customizations you want */
-  return <Path path={path} color={slice.color} style="fill" />;
-}
-
-export function MyChart() {
-  return (
-    <PolarChart
-      data={DATA}
-      colorKey={"color"}
-      valueKey={"value"}
-      labelKey={"label"}
-    >
-      <Pie.Chart>
-        {/* 👇 pass the PieSliceData to our custom component */}
-        {({ slice }) => <MyCustomSlice slice={slice} />}
-      </Pie.Chart>
-    </PolarChart>
-  );
-}
-```
+<LiveExample example={pieUseSlicePath} />
 
 ## Arguments
 
 `useSlicePath` has a function signature as follows:
 
 ```ts
-useSlicePath(slice: PieSliceData): SkPath
+useSlicePath({ slice }: { slice: PieSliceData }): SkPath
 ```
 
 ### `slice`
 
-The `slice` argument is a `PieSliceData` object used to generate the slices's path. Generally, this data comes from render function of the `Pie.Chart`, as illustrated in the example above.
+The `slice` argument is a `PieSliceData` object used to generate the slice's path. Generally, this data comes from the render function of `Pie.Chart`, as illustrated in the example above. The path follows the slice's `innerRadius`, `padAngle` and `cornerRadius`, as `Pie.Slice` draws it. The hook builds a new path only when it gets a new `slice` object.
 
 ## Returns
 

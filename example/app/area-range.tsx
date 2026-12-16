@@ -8,9 +8,12 @@ import inter from "../assets/inter-medium.ttf";
 import { Button } from "../components/Button";
 import { descriptionForRoute } from "../consts/routes";
 import { InfoCard } from "../components/InfoCard";
+import { createRandom } from "../data/seeded";
+
+const random = createRandom(101);
 
 const randomNumber = (min = 25, max = 50) =>
-  Math.floor(Math.random() * (max - min + 1)) + min;
+  Math.floor(random() * (max - min + 1)) + min;
 
 const DATA = (numberPoints = 13, starting = 1) =>
   Array.from({ length: numberPoints }, (_, index) => {
@@ -50,8 +53,8 @@ export default function AreaRangeChartPage(props: { segment: string }) {
                 <AreaRange
                   points={points.middle.map((p) => ({
                     ...p,
-                    y: p.y! + 20,
-                    y0: p.y! - 20,
+                    y: p.y == null ? null : p.y + 20,
+                    y0: p.y == null ? null : p.y - 20,
                   }))}
                   animate={{ type: "timing" }}
                   color={"#6464FF"}

@@ -25,11 +25,14 @@ export const getTransformComponents = (m: Matrix4 | undefined) => {
 export const setScale = (matrix: Matrix4, kx: number, ky?: number): Matrix4 => {
   "worklet";
 
-  const m = matrix.slice(0);
-  m[MatrixValues.ScaleX] = kx;
-  m[MatrixValues.ScaleY] = ky ?? kx;
-
-  return m as unknown as Matrix4;
+  const m = matrix;
+  // prettier-ignore
+  return [
+    kx, m[1], m[2], m[3],
+    m[4], ky ?? kx, m[6], m[7],
+    m[8], m[9], m[10], m[11],
+    m[12], m[13], m[14], m[15],
+  ];
 };
 
 export const setTranslate = (
@@ -39,16 +42,17 @@ export const setTranslate = (
 ): Matrix4 => {
   "worklet";
 
-  const m = matrix.slice(0);
-  m[MatrixValues.TranslateX] = tx;
-  m[MatrixValues.TranslateY] = ty;
-
-  return m as unknown as Matrix4;
+  const m = matrix;
+  // prettier-ignore
+  return [
+    m[0], m[1], m[2], tx,
+    m[4], m[5], m[6], ty,
+    m[8], m[9], m[10], m[11],
+    m[12], m[13], m[14], m[15],
+  ];
 };
 
-/** taken from https://github.com/Shopify/react-native-skia/blob/main/packages/skia/src/skia/types/Matrix4.ts#L378 which was very recently added.
- *  This is a temporary workaround until the new version of react-native-skia is released and widely used.
- */
+/** A copy of the helper behind react-native-skia's `invert4`. */
 const det3x3 = (
   a00: number,
   a01: number,
@@ -68,8 +72,9 @@ const det3x3 = (
   );
 };
 
-/** taken from https://github.com/Shopify/react-native-skia/blob/main/packages/skia/src/skia/types/Matrix4.ts#L402 which was very recently added.
- *  This is a temporary workaround until the new version of react-native-skia is released and widely used.
+/**
+ * A copy of react-native-skia's `invert4`, which every Skia version in the
+ * peer range also exports. A singular matrix gives the identity.
  */
 export const invert4 = (m: Matrix4): Matrix4 => {
   "worklet";
@@ -118,7 +123,7 @@ export const invert4 = (m: Matrix4): Matrix4 => {
   // Check if matrix is invertible
   if (Math.abs(det) < 1e-8) {
     // Return identity matrix if not invertible
-    return identity4.slice(0) as unknown as Matrix4;
+    return [...identity4];
   }
 
   const invDet = 1.0 / det;
@@ -141,5 +146,5 @@ export const invert4 = (m: Matrix4): Matrix4 => {
     b13 * invDet,
     b23 * invDet,
     b33 * invDet,
-  ] as Matrix4;
+  ];
 };

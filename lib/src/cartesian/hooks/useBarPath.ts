@@ -1,13 +1,6 @@
-import * as React from "react";
-import { Skia } from "react-native-skia";
-import {
-  createRoundedRectPath,
-  type RoundedCorners,
-} from "../../utils/createRoundedRectPath";
+import type { RoundedCorners } from "../../utils/createRoundedRectPath";
 import type { ChartBounds, PointsArray } from "../../types";
-import { useCartesianChartContext } from "../contexts/CartesianChartContext";
-import { useBarWidth } from "./useBarWidth";
-import { getVerticalBarRect } from "../utils/getVerticalBarRect";
+import { useBarPathCore } from "./bars/useBarPathCore";
 
 export const useBarPath = (
   points: PointsArray,
@@ -16,43 +9,17 @@ export const useBarPath = (
   roundedCorners?: RoundedCorners,
   customBarWidth?: number,
   barCount?: number,
+  baseline?: number,
 ) => {
-  const { yScale } = useCartesianChartContext();
-  const barWidth = useBarWidth({
+  const { path, barWidth } = useBarPathCore({
+    valueAxis: "y",
     points,
     chartBounds,
     innerPadding,
+    roundedCorners,
     customBarWidth,
     barCount,
+    baseline,
   });
-
-  const path = React.useMemo(() => {
-    const builder = Skia.PathBuilder.Make();
-
-    const baselineY = yScale(0);
-
-    points.forEach((point) => {
-      const rect = getVerticalBarRect(point, baselineY, barWidth);
-      if (!rect) return;
-
-      const yValue = point.yValue;
-      if (roundedCorners) {
-        const nonUniformRoundedRect = createRoundedRectPath(
-          rect.x,
-          rect.y,
-          rect.width,
-          rect.height,
-          roundedCorners,
-          Number(yValue),
-        );
-        builder.addRRect(nonUniformRoundedRect);
-      } else {
-        builder.addRect(Skia.XYWHRect(rect.x, rect.y, rect.width, rect.height));
-      }
-    });
-
-    return builder.build();
-  }, [barWidth, points, roundedCorners, yScale]);
-
   return { path, barWidth };
 };

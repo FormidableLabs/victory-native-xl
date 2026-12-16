@@ -5,6 +5,7 @@ import {
   PolarChart,
   useChartPressState,
   useChartTransformState,
+  usePolarPressState,
 } from "victory-native";
 
 const CARTESIAN_DATA = [
@@ -84,7 +85,11 @@ export const CartesianFixture = ({
 
 const Polar = ({
   transformState,
-}: Pick<React.ComponentProps<typeof PolarChart>, "transformState">) => (
+  chartPressState,
+}: Pick<
+  React.ComponentProps<typeof PolarChart>,
+  "transformState" | "chartPressState"
+>) => (
   <PolarChart
     data={POLAR_DATA}
     labelKey="label"
@@ -92,6 +97,7 @@ const Polar = ({
     colorKey="color"
     explicitSize={SIZE}
     transformState={transformState}
+    chartPressState={chartPressState}
   >
     <Pie.Chart />
   </PolarChart>
@@ -102,8 +108,16 @@ const PolarWithTransform = () => {
   return <Polar transformState={state} />;
 };
 
-export const PolarFixture = ({ transform }: ChartFeatures) =>
-  transform ? <PolarWithTransform /> : <Polar />;
+const PolarWithPress = () => {
+  const { state } = usePolarPressState();
+  return <Polar chartPressState={state} />;
+};
+
+export const PolarFixture = ({ transform, press }: ChartFeatures) => {
+  if (transform) return <PolarWithTransform />;
+  if (press) return <PolarWithPress />;
+  return <Polar />;
+};
 
 type TransformState = ReturnType<typeof useChartTransformState>["state"];
 
@@ -119,4 +133,33 @@ export const TransformStateProbe = ({
 }) => {
   onState(useChartTransformState().state);
   return null;
+};
+
+/**
+ * A chart with a zoomed transform state that it may not use yet, and a
+ * padding that changes its plot.
+ */
+export const LateTransformFixture = ({
+  withTransform,
+  left,
+  onState,
+}: {
+  withTransform: boolean;
+  left: number;
+  onState: (state: TransformState) => void;
+}) => {
+  const { state } = useChartTransformState({ scaleX: 2 });
+  onState(state);
+  return (
+    <CartesianChart
+      data={CARTESIAN_DATA}
+      xKey="x"
+      yKeys={["y"]}
+      explicitSize={SIZE}
+      padding={{ left }}
+      transformState={withTransform ? state : undefined}
+    >
+      {() => null}
+    </CartesianChart>
+  );
 };

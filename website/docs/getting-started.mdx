@@ -1,14 +1,15 @@
-import ReactPlayer from "react-player/lazy";
-import tooltipMp4 from "./assets/getting-started-tooltip.mp4";
+import firstChartLine from "@site/examples/getting-started/FirstChartLine.tsx?live";
+import firstChartAxes from "@site/examples/getting-started/FirstChartAxes.tsx?live";
+import firstChartTooltip from "@site/examples/getting-started/FirstChartTooltip.tsx?live";
 
 # Getting Started
 
 ## Installation
 
-Requires React 19+, React Native 0.79+ with the New Architecture, [Skia 2.x (2.15.5+)](https://wcandillon.github.io/react-native-skia/v2/), [Reanimated 4.x (4.1.7+)](https://docs.swmansion.com/react-native-reanimated/), Worklets 0.7+, and [Gesture Handler 2 or 3](https://docs.swmansion.com/react-native-gesture-handler/). Choose a compatible Reanimated/Worklets pair for your React Native version using the [compatibility table](https://docs.swmansion.com/react-native-reanimated/docs/guides/compatibility/).
+Requires React 19+, React Native 0.86+ with the New Architecture (Expo SDK 57 or newer), [Skia 2.x (2.15.5+)](https://wcandillon.github.io/react-native-skia/v2/), [Reanimated 4.x (4.5.0+)](https://docs.swmansion.com/react-native-reanimated/), Worklets 0.10+, and [Gesture Handler 2.32+ or 3](https://docs.swmansion.com/react-native-gesture-handler/). Choose a compatible Reanimated/Worklets pair for your React Native version using the [compatibility table](https://docs.swmansion.com/react-native-reanimated/docs/guides/compatibility/).
 
 ```shell
-yarn add react-native-reanimated@^4.1.7 react-native-worklets "react-native-gesture-handler@^2 || ^3" react-native-skia@^2.15.5
+yarn add react-native-reanimated@^4.5.0 react-native-worklets "react-native-gesture-handler@^2.32.0 || ^3" react-native-skia@^2.15.5
 ```
 
 For a bare React Native app, add `"react-native-worklets/plugin"` last in your `babel.config.js` plugins. Expo's `babel-preset-expo` configures it automatically. Rebuild your native app after installation (run `pod install` for iOS).
@@ -23,15 +24,14 @@ yarn add victory-native
 
 Now you should be ready to go.
 
-
 ## Your first chart
 
-Let's create a basic line chart on a Cartesian grid. Let's mock out a little bit of mock data for "high temperature" for each day in a month:
+Let's create a basic line chart on a Cartesian grid. First, some mock data: a "high temperature" for each day in a month. The values come from `Math.sin` and `Math.cos`, not `Math.random`, so the chart is the same on every render:
 
 ```ts
 const DATA = Array.from({ length: 31 }, (_, i) => ({
   day: i,
-  highTmp: 40 + 30 * Math.random(),
+  highTmp: 55 + 10 * Math.sin(i / 4) + 4 * Math.cos(i * 1.7),
 }));
 ```
 
@@ -48,14 +48,14 @@ import { CartesianChart } from "victory-native";
 function MyChart() {
   return (
     <View style={{ height: 300 }}>
-      // 👇 start our chart
+      {/* 👇 start our chart */}
       <CartesianChart data={DATA} xKey="day" yKeys={["highTmp"]} />
     </View>
   );
 }
 ```
 
-At this point, we're you'll just see a blank view, since we aren't rendering anything useful to our charting canvas.
+At this point, you'll just see a blank view, since we aren't rendering anything to our charting canvas yet.
 
 ### Add a line to the chart
 
@@ -72,7 +72,7 @@ function MyChart() {
         {/* 👇 render function exposes various data, such as points. */}
         {({ points }) => (
           // 👇 and we'll use the Line component to render a line path.
-          <Line points={points.highTmp} color="red" strokeWidth={3} />
+          <Line points={points.highTmp} color="#0a84ff" strokeWidth={3} />
         )}
       </CartesianChart>
     </View>
@@ -82,19 +82,16 @@ function MyChart() {
 
 Now we've got a line path to represent our daily high temperature data!
 
-<div style={{ maxWidth: 400, margin: "0px auto" }}>
-
-![Screenshot of the line chart generated from the code above](./assets/getting-started-line.jpg)
-
-</div>
+<LiveExample example={firstChartLine} />
 
 ### Add some axes
 
-You might want some axes to make your line graph a bit easier to read and interpret. The `CartesianChart` offers [out-of-the-box support for axes and grids](./cartesian/cartesian-chart.md#axisoptions-deprecated) to make it easy to get up and running with some axes. Let's add some now.
+You might want some axes to make your line graph a bit easier to read and interpret. The `CartesianChart` offers [out-of-the-box support for axes and grids](./cartesian/cartesian-chart.md#xaxis) to make it easy to get up and running with some axes. Let's add some now.
 
 ```tsx
 import { View } from "react-native";
 import { CartesianChart, Line } from "victory-native";
+import { useFont } from "react-native-skia";
 // 👇 import a font file you'd like to use for tick labels
 import inter from "../assets/inter-medium.ttf";
 
@@ -108,10 +105,11 @@ function MyChart() {
         xKey="day"
         yKeys={["highTmp"]}
         // 👇 pass the font, opting in to axes.
-        axisOptions={{ font }}
+        xAxis={{ font }}
+        yAxis={[{ font }]}
       >
         {({ points }) => (
-          <Line points={points.highTmp} color="red" strokeWidth={3} />
+          <Line points={points.highTmp} color="#0a84ff" strokeWidth={3} />
         )}
       </CartesianChart>
     </View>
@@ -119,21 +117,17 @@ function MyChart() {
 }
 ```
 
-And now we've got some axes and grid lines!
+And now we've got some axes and grid lines! The live example also sets the axes' `labelColor` and `lineColor`, so the labels and grid lines read in light and dark mode.
 
-<div style={{ maxWidth: 400, margin: "0px auto" }}>
-
-![Screenshot of the line chart generated from the code above](./assets/getting-started-axes.jpg)
-
-</div>
+<LiveExample example={firstChartAxes} />
 
 ### Adding a tooltip
 
-You might also want to give your users a way to interact with the line chart you've created. Handling user gestures can be complex, especially in canvas-like drawing context. Victory Native helps streamline this for you. To build a basic tooltip, we'll do three things.
+You might also want to give your users a way to interact with the line chart you've created. Handling user gestures can be complex, especially in a canvas-like drawing context. Victory Native helps streamline this for you. To build a basic tooltip, we'll do three things.
 
 - Create a `ChartPressState` instance using [the `useChartPressState` hook](./cartesian/chart-gestures.mdx#usechartpressstate) from `victory-native`.
 - Pass our state variable into our `<CartesianChart />` element.
-- Use the Reanimated shared values from the `ChartPressState` instance in a custom `ToolTip` component that we'll create to create our tooltip element.
+- Use the Reanimated shared values from the `ChartPressState` instance in a custom `ToolTip` component that draws the tooltip.
 
 We'll start by creating our `ChartPressState` instance and pass it to our chart element.
 
@@ -165,10 +159,11 @@ Then we'll create a `ToolTip` component that uses some Reanimated `SharedValue`s
 
 ```tsx
 import type { SharedValue } from "react-native-reanimated";
+import { Circle } from "react-native-skia";
 // ...
 
 function ToolTip({ x, y }: { x: SharedValue<number>; y: SharedValue<number> }) {
-  return <Circle cx={x} cy={y} r={8} color="black" />;
+  return <Circle cx={x} cy={y} r={8} color="#ff9f0a" />;
 }
 ```
 
@@ -206,65 +201,12 @@ function MyChart() {
 // ...
 ```
 
-With this in place, we have a rather simple tooltip UI:
+With this in place, we have a rather simple tooltip UI. On the web, a mouse pointer drives the press state too (see [hover](./cartesian/chart-gestures.mdx#hover)).
 
-<div className="flex justify-center mb-10">
-  <div className="rounded overflow-hidden">
-    <ReactPlayer
-      width={350}
-      height={(644 / 710) * 350}
-      playing={true}
-      loop={true}
-      controls={true}
-      url={tooltipMp4}
-    />
-  </div>
-</div>
+<LiveExample
+  example={firstChartTooltip}
+  hint="Move the pointer over the chart, or press and hold, then drag."
+  gallery="weather/hourly-forecast"
+/>
 
-Putting this all together, we have something like the following:
-
-```tsx
-import * as React from "react";
-import { View } from "react-native";
-import { CartesianChart, Line, useChartPressState } from "victory-native";
-import { Circle, useFont } from "react-native-skia";
-import type { SharedValue } from "react-native-reanimated";
-import inter from "../../assets/inter-medium.ttf"; // Wherever your font actually lives
-
-function MyChart() {
-  const font = useFont(inter, 12);
-  const { state, isActive } = useChartPressState({ x: 0, y: { highTmp: 0 } });
-
-  return (
-    <View style={{ height: 300 }}>
-      <CartesianChart
-        data={DATA}
-        xKey="day"
-        yKeys={["highTmp"]}
-        axisOptions={{
-          font,
-        }}
-        chartPressState={state}
-      >
-        {({ points }) => (
-          <>
-            <Line points={points.highTmp} color="red" strokeWidth={3} />
-            {isActive && (
-              <ToolTip x={state.x.position} y={state.y.highTmp.position} />
-            )}
-          </>
-        )}
-      </CartesianChart>
-    </View>
-  );
-}
-
-function ToolTip({ x, y }: { x: SharedValue<number>; y: SharedValue<number> }) {
-  return <Circle cx={x} cy={y} r={8} color="black" />;
-}
-
-const DATA = Array.from({ length: 31 }, (_, i) => ({
-  day: i,
-  highTmp: 40 + 30 * Math.random(),
-}));
-```
+The Code tab of the example above puts it all together: the data, the axes, the press state and the `ToolTip` component in one file.

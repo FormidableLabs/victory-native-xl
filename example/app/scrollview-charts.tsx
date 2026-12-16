@@ -13,10 +13,13 @@ import type { SharedValue } from "react-native-reanimated";
 import { InfoCard } from "example/components/InfoCard";
 import inter from "../assets/inter-medium.ttf";
 import { appColors } from "../consts/colors";
+import { createRandom } from "../data/seeded";
+
+const random = createRandom(128);
 
 const DATA = Array.from({ length: 31 }, (_, i) => ({
   day: i,
-  highTmp: 40 + 30 * Math.random(),
+  highTmp: 40 + 30 * random(),
 }));
 
 type ExternalGesture = NonNullable<

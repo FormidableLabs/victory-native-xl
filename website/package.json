@@ -12,7 +12,8 @@
     "clear": "docusaurus clear",
     "serve": "docusaurus serve",
     "write-translations": "docusaurus write-translations",
-    "write-heading-ids": "docusaurus write-heading-ids"
+    "write-heading-ids": "docusaurus write-heading-ids",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@docusaurus/core": "3.10.1",
@@ -21,12 +22,22 @@
     "@mdx-js/react": "^3.0.1",
     "autoprefixer": "^10.4.19",
     "clsx": "^2.1.1",
+    "d3-scale": "^4.0.2",
+    "d3-shape": "^3.2.0",
+    "d3-zoom": "^3.0.0",
     "formidable-oss-badges": "^1.4.1",
     "postcss": "^8.4.31",
     "prism-react-renderer": "^2.3.0",
-    "react": "^18.0.0",
-    "react-dom": "^18.0.0",
-    "react-player": "^2.12.0",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "react-native": "0.86.2",
+    "react-native-gesture-handler": "3.4.0",
+    "react-native-reanimated": "4.5.1",
+    "react-native-skia": "2.15.5",
+    "react-native-web": "0.21.2",
+    "react-native-worklets": "0.10.1",
+    "react-simple-code-editor": "0.14.1",
+    "sucrase": "3.35.1",
     "tailwindcss": "^3.3.3"
   },
   "devDependencies": {
@@ -34,7 +45,11 @@
     "@docusaurus/theme-classic": "3.10.1",
     "@docusaurus/tsconfig": "3.10.1",
     "@docusaurus/types": "3.10.1",
-    "typescript": "~5.2.2"
+    "@types/d3-scale": "^4.0.3",
+    "@types/d3-shape": "^3.1.1",
+    "@types/d3-zoom": "^3.0.8",
+    "@types/react": "^19.2.0",
+    "typescript": "~5.6.3"
   },
   "browserslist": {
     "production": [

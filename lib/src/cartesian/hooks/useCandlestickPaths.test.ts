@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveCandlestickPathOptions } from "../utils/resolveCandlestickPathOptions";
+import { resolveCandlestickPathOptions } from "../utils/marks/resolveCandlestickPathOptions";
 
 describe("resolveCandlestickPathOptions", () => {
   it("falls back to status defaults when custom options provide undefined", () => {

@@ -13,7 +13,8 @@ type SkiaRoot = {
  * A root of Skia's own React renderer: what a `Canvas` renders its children
  * with.
  */
-export const { SkiaSGRoot } =
-  require("react-native-skia/lib/commonjs/sksg/Reconciler.js") as {
-    SkiaSGRoot: new (skia: typeof Skia) => SkiaRoot;
-  };
+const reconciler: {
+  SkiaSGRoot: new (skia: typeof Skia) => SkiaRoot;
+} = require("react-native-skia/lib/commonjs/sksg/Reconciler.js");
+
+export const { SkiaSGRoot } = reconciler;

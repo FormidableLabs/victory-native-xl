@@ -1,0 +1,62 @@
+# Date x values (#591): pressing a chart whose x column holds Dates reads the
+# pressed date and does not throw. Before the fix the chart threw
+# "[Worklets] Cannot copy value of type Date" as soon as it mounted.
+# The readout shows only while a finger is down, so the press is a raw
+# gesture-custom held across steps (Down + Move, check, then Up).
+# Raw coordinates: the 7th point (2026-03-10, index 6 of 12) per platform,
+# measured from the line and the press marker (iOS: a large iPhone
+# simulator; Android: an API 36 emulator). The page opens at the same scroll
+# offset each time.
+steps:
+  - echo: Restart the example app. Expect the home screen
+  - launch: com.formidable.victorynativexldemo
+  - await:
+      visible: { text: Explore the Victory Native app }
+      timeout: 60000
+  - await: { idle: true }
+  - echo: Open Date Axis. Expect the B10 section with its Show chart toggle
+  - tool: open-url
+    args: { url: "foobar://date-axis" }
+  - await:
+      visible: { id: date-axis-b10-toggle }
+      timeout: 15000
+  - await: { idle: true }
+  - echo: Show the Date column chart (no time scale). Expect the chart and an idle readout, no Render Error
+  - tap: { id: date-axis-b10-toggle }
+  - await: { visible: { text: Hide chart } }
+  - await: { visible: { text: "Pressed: none" } }
+  - await: { idle: true }
+  - echo: Press and hold on the 7th point (2026-03-10); the finger stays down
+  - when: { platform: ios }
+    steps:
+      - tool: gesture-custom
+        args:
+          events:
+            - { type: Down, x: 0.547, y: 0.47 }
+            - { type: Move, x: 0.552, y: 0.47, delayMs: 300 }
+            - { type: Move, x: 0.547, y: 0.47, delayMs: 300 }
+  - when: { platform: android }
+    steps:
+      - tool: gesture-custom
+        args:
+          events:
+            - { type: Down, x: 0.549, y: 0.55 }
+            - { type: Move, x: 0.554, y: 0.55, delayMs: 300 }
+            - { type: Move, x: 0.549, y: 0.55, delayMs: 300 }
+  - echo: The readout shows the pressed date while the finger is down
+  - await: { visible: { text: "Pressed: 2026-03-10" } }
+  - echo: Lift the finger. Expect the pressed date gone and the readout back to none
+  - when: { platform: ios }
+    steps:
+      - tool: gesture-custom
+        args:
+          events:
+            - { type: Up, x: 0.547, y: 0.47 }
+  - when: { platform: android }
+    steps:
+      - tool: gesture-custom
+        args:
+          events:
+            - { type: Up, x: 0.549, y: 0.55 }
+  - await: { hidden: { text: "Pressed: 2026-03-10" } }
+  - assert: { visible: { text: "Pressed: none" } }

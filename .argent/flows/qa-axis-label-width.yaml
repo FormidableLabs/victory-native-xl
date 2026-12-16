@@ -1,0 +1,51 @@
+steps:
+  - echo: Restart the example app. Expect the home screen
+  - launch: com.formidable.victorynativexldemo
+  - await:
+      visible: { text: Explore the Victory Native app }
+      timeout: 60000
+  - await: { idle: true }
+  - echo: On home. Open Axis Ticks Debug
+  - tool: open-url
+    args: { url: "foobar://axis-ticks-debug" }
+  - await:
+      visible: { text: Two Left Y Axes }
+      timeout: 15000
+  - await: { idle: true }
+  - echo: Scroll to Aligning Charts. Expect labelWidth 96 on both charts and the same plot left edge (96 column + 4 tick + 4 offset)
+  - echo: Scroll from the left margin (a scroll that starts on a chart pans that chart instead). Aligning Charts is the last section, so overshooting is safe
+  - swipe: { from: { x: 0.025, y: 0.8 }, by: { y: -0.5 }, momentum: false, duration: 600 }
+  - swipe: { from: { x: 0.025, y: 0.8 }, by: { y: -0.5 }, momentum: false, duration: 600 }
+  - swipe: { from: { x: 0.025, y: 0.8 }, by: { y: -0.5 }, momentum: false, duration: 600 }
+  - swipe: { from: { x: 0.025, y: 0.8 }, by: { y: -0.5 }, momentum: false, duration: 600 }
+  - swipe: { from: { x: 0.025, y: 0.8 }, by: { y: -0.5 }, momentum: false, duration: 600 }
+  - swipe: { from: { x: 0.025, y: 0.8 }, by: { y: -0.5 }, momentum: false, duration: 600 }
+  - swipe: { from: { x: 0.025, y: 0.8 }, by: { y: -0.5 }, momentum: false, duration: 600 }
+  - swipe: { from: { x: 0.025, y: 0.8 }, by: { y: -0.5 }, momentum: false, duration: 600 }
+  - await: { idle: true }
+  - scroll-to: { target: { id: aligned-status } }
+  - await: { idle: true }
+  - assert:
+      text:
+        in: { id: aligned-status }
+        equals: "Aligned: yes"
+  - assert:
+      text:
+        in: { id: aligned-plot-left }
+        equals: "Plot left A: 104.0 · B: 104.0"
+  - echo: Turn labelWidth off. Expect each plot to start after its own widest label, so the edges differ
+  - tap: { id: toggle-label-width }
+  - await:
+      text:
+        in: { id: aligned-status }
+        equals: "Aligned: no"
+  - echo: Turn labelWidth back on. Expect the plots aligned again at 104
+  - tap: { id: toggle-label-width }
+  - await:
+      text:
+        in: { id: aligned-status }
+        equals: "Aligned: yes"
+  - assert:
+      text:
+        in: { id: aligned-plot-left }
+        equals: "Plot left A: 104.0 · B: 104.0"

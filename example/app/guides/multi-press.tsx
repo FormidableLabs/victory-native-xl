@@ -8,6 +8,9 @@ import { Button } from "example/components/Button";
 import { appColors } from "../../consts/colors";
 import inter from "../../assets/inter-medium.ttf";
 import { urlForRoute } from "../../consts/routes";
+import { createRandom } from "../../data/seeded";
+
+const random = createRandom(115);
 
 const initChartPressState = { x: 0, y: { highTmp: 0 } };
 
@@ -68,7 +71,7 @@ function ToolTip({ x, y }: { x: SharedValue<number>; y: SharedValue<number> }) {
 
 const DATA = Array.from({ length: 31 }, (_, i) => ({
   day: i,
-  highTmp: 40 + 30 * Math.random(),
+  highTmp: 40 + 30 * random(),
 }));
 
 const styles = StyleSheet.create({

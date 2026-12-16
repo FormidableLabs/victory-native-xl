@@ -4,6 +4,10 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
+// Time-dependent output (time scale ticks and labels) is pinned to UTC. Set
+// here so every worker inherits it; test/headless/timezone.test.ts checks it.
+process.env.TZ = "UTC";
+
 const stubsDir = path.resolve(__dirname, "test/headless/stubs");
 export default defineConfig({
   plugins: [react()],
@@ -32,6 +36,7 @@ export default defineConfig({
       include: ["test/bench/**/*.bench.ts"],
     },
     environment: "node",
+    env: { TZ: "UTC" },
     setupFiles: ["test/headless/setup.ts"],
     fileParallelism: false,
     server: {

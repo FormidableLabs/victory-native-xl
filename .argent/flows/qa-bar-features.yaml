@@ -1,0 +1,48 @@
+# Range bars and histograms: a press on a range bar reads its low and
+# high, and a press on a histogram bar reads its bin and count. The range
+# chart is band layout over TEMPERATURES; Fri is 3 to 18. The histogram is
+# binData over HISTOGRAM_VALUES (seeded), so bin [40, 50) holds 19 values.
+# The press is a long-press on the route's markers (the middle of the Fri
+# bar and of the [40, 50) bar), so it fits any screen size. The "Last
+# pressed" readout keeps the datum after the finger lifts, and each expected
+# readout starts from "none", so a press that does not land fails the await.
+steps:
+  - echo: Restart the example app. Expect the home screen
+  - launch: com.formidable.victorynativexldemo
+  - await:
+      visible: { text: Explore the Victory Native app }
+      timeout: 60000
+  - await: { idle: true }
+  - echo: Open Bar Features. Expect no presses yet
+  - tool: open-url
+    args: { url: "foobar://bar-features" }
+  - await:
+      visible: { id: bar-features-range-press-last }
+      timeout: 15000
+  - scroll-to: { target: { id: bar-features-range-press-last } }
+  - assert:
+      text:
+        in: { id: bar-features-range-press-last }
+        equals: "Last pressed: none"
+  - scroll-to: { target: { id: bar-features-histogram-press-last } }
+  - assert:
+      text:
+        in: { id: bar-features-histogram-press-last }
+        equals: "Last pressed: none"
+  - await: { idle: true }
+  - echo: Press the Fri range bar. Expect Fri, 3 to 18
+  - scroll-to: { target: { id: bar-features-range-fri }, direction: up }
+  - long-press: { on: { id: bar-features-range-fri }, duration: 600 }
+  - scroll-to: { target: { id: bar-features-range-press-last } }
+  - await:
+      text:
+        in: { id: bar-features-range-press-last }
+        equals: "Last pressed: Fri: 3 to 18"
+  - echo: Press the [40, 50) histogram bar. Expect a count of 19
+  - scroll-to: { target: { id: bar-features-histogram-40 }, direction: up }
+  - long-press: { on: { id: bar-features-histogram-40 }, duration: 600 }
+  - scroll-to: { target: { id: bar-features-histogram-press-last } }
+  - await:
+      text:
+        in: { id: bar-features-histogram-press-last }
+        equals: "Last pressed: [40, 50): 19"

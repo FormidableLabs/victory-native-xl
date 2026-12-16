@@ -3,7 +3,6 @@ import {
   LinearGradient,
   useFont,
   vec,
-  type Color,
 } from "react-native-skia";
 import React, { useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
@@ -31,11 +30,14 @@ import { InfoCard } from "../components/InfoCard";
 import { descriptionForRoute } from "../consts/routes";
 import { InputSegment } from "../components/InputSegment";
 import { InputColor } from "../components/InputColor";
+import { createRandom } from "../data/seeded";
+
+const random = createRandom(103);
 
 const DATA = (length: number = 10) =>
   Array.from({ length }, (_, index) => ({
     month: index + 1,
-    listenCount: Math.floor(Math.random() * (100 - 50 + 1)) + 50,
+    listenCount: Math.floor(random() * (100 - 50 + 1)) + 50,
   }));
 
 export default function BarChartPage(props: { segment: string }) {
@@ -46,7 +48,7 @@ export default function BarChartPage(props: { segment: string }) {
   const [innerPadding, setInnerPadding] = useState(0.33);
   const [roundedCorner, setRoundedCorner] = useState(5);
   const [showLabels, setShowLabels] = useState(false);
-  const [labelColor, setLabelColor] = useState<Color>("#262626");
+  const [labelColor, setLabelColor] = useState("#262626");
   const [labelPosition, setLabelPosition] = useState<
     "top" | "bottom" | "left" | "right"
   >("top");
@@ -166,6 +168,12 @@ export default function BarChartPage(props: { segment: string }) {
               onPress={() => setData((data) => DATA(data.length))}
               title="Shuffle Data"
             />
+            <Button
+              testID="bar-chart-300"
+              style={{ flex: 1 }}
+              onPress={() => setData(DATA(300))}
+              title="300 bars"
+            />
           </View>
           <InputSlider
             label="Number of bars"
@@ -206,7 +214,7 @@ export default function BarChartPage(props: { segment: string }) {
               />
               <InputColor
                 label="Inset color"
-                color={labelColor as string}
+                color={labelColor}
                 onChange={setLabelColor}
               />
             </>

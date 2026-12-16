@@ -9,6 +9,9 @@ import {
 import { Circle, useFont } from "react-native-skia";
 import type { SharedValue } from "react-native-reanimated";
 import inter from "../assets/inter-medium.ttf";
+import { createRandom } from "../data/seeded";
+
+const random = createRandom(127);
 
 export default function ScrollAndScrub() {
   const font = useFont(inter, 12);
@@ -56,5 +59,5 @@ function ToolTip({ x, y }: { x: SharedValue<number>; y: SharedValue<number> }) {
 
 const DATA = Array.from({ length: 31 }, (_, i) => ({
   day: i,
-  highTmp: 40 + 30 * Math.random(),
+  highTmp: 40 + 30 * random(),
 }));

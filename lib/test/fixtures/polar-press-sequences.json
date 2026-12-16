@@ -1,0 +1,566 @@
+{
+  "version": 1,
+  "notes": [
+    "Polar press sequences. The reducer is reduceChartPress, unchanged; this file tests the polar apply step (hit test and outputs) through it.",
+    "Events are those of press-sequences.json: [\"DOWN\", id, x, y] [\"MOVE\", id, x, y] [\"UP\", id] [\"ACTIVATE\"] [\"END\"] [\"FINALIZE\", cancelled] [\"DATA_CHANGED\", fixture, version] [\"LAYOUT_CHANGED\", fixture] [\"TRANSFORM_CHANGED\", kx, ky, tx, ty] [\"STATES_CHANGED\", n] [\"UNMOUNT\"]. LAYOUT_CHANGED with a fixture swaps the layers without a data version change (a republish).",
+    "Points are in canvas space before the transform. Angles are degrees, 0 = 3 o'clock, clockwise (y down). A layer's slices come from the library's own slice computation (computePieSlices) over `values`, `startAngle`, `sweep` (circleSweepDegrees) and `padAngle`; a fixture never lists slice angles itself.",
+    "The runner must throw on any event name, fixture key or layer key it does not know.",
+    "Every sequence checks I1-I3, I7, I8 and the polar invariants (matched index in range and hittable, live outputs, reset on data change) after every event. `expect` applies after the last event. Number fields compare within 1e-6. `centroid` is [x, y] per state. A reset state has matchedIndex -1, value 0, angle 0, radius 0, centroid [0, 0].",
+    "Rows P20-P34 add selection: events SELECT, CLEAR, TAP, HOVER, HOVER_EXIT as in selection-sequences.json; sequence keys tap, hover; expect keys isSelected, selected, hover. A tap hits iff the point lies inside the path buildSlicePath draws for the slice's target geometry (hole, pad gaps and outside miss; topmost layer wins). Fixture key `labels` gives the labelKey values (default: the data index as a string) used to remap a selection on DATA_CHANGED."
+  ],
+  "fixtures": {
+    "four-slices": {
+      "layers": [
+        { "center": [200, 200], "innerRadius": 0, "outerRadius": 200, "startAngle": 0, "sweep": 360, "values": [10, 20, 30, 40] }
+      ]
+    },
+    "four-slices-reordered": {
+      "layers": [
+        { "center": [200, 200], "innerRadius": 0, "outerRadius": 200, "startAngle": 0, "sweep": 360, "values": [40, 30, 20, 10] }
+      ]
+    },
+    "gauge": {
+      "layers": [
+        { "center": [200, 200], "innerRadius": 100, "outerRadius": 200, "startAngle": 180, "sweep": 180, "values": [1, 1] }
+      ]
+    },
+    "donut-zero": {
+      "layers": [
+        { "center": [200, 200], "innerRadius": 100, "outerRadius": 200, "startAngle": 0, "sweep": 360, "values": [10, 0, 10] }
+      ]
+    },
+    "all-zero": {
+      "layers": [
+        { "center": [200, 200], "innerRadius": 0, "outerRadius": 200, "startAngle": 0, "sweep": 360, "values": [0, 0] }
+      ]
+    },
+    "empty": {
+      "layers": [
+        { "center": [200, 200], "innerRadius": 0, "outerRadius": 200, "startAngle": 0, "sweep": 360, "values": [] }
+      ]
+    },
+    "no-layer": {
+      "layers": []
+    },
+    "two-rings": {
+      "layers": [
+        { "center": [200, 200], "innerRadius": 0, "outerRadius": 100, "startAngle": 0, "sweep": 360, "values": [1, 1] },
+        { "center": [200, 200], "innerRadius": 120, "outerRadius": 200, "startAngle": 0, "sweep": 360, "values": [1, 3] }
+      ]
+    },
+    "zero-inner-ring": {
+      "layers": [
+        { "center": [200, 200], "innerRadius": 0, "outerRadius": 100, "startAngle": 0, "sweep": 360, "values": [0, 0] },
+        { "center": [200, 200], "innerRadius": 120, "outerRadius": 200, "startAngle": 0, "sweep": 360, "values": [1, 3] }
+      ]
+    },
+    "counterclockwise": {
+      "layers": [
+        { "center": [200, 200], "innerRadius": 0, "outerRadius": 200, "startAngle": 0, "sweep": -360, "values": [1, 3] }
+      ]
+    },
+    "padded": {
+      "layers": [
+        { "center": [200, 200], "innerRadius": 0, "outerRadius": 200, "startAngle": 0, "sweep": 360, "padAngle": 10, "values": [1, 1, 1, 1] }
+      ]
+    },
+    "four-slices-labelled": {"layers": [{"center": [200, 200], "innerRadius": 0, "outerRadius": 200, "startAngle": 0, "sweep": 360, "values": [10, 20, 30, 40]}], "labels": ["a", "b", "c", "d"]},
+    "four-slices-relabelled": {"layers": [{"center": [200, 200], "innerRadius": 0, "outerRadius": 200, "startAngle": 0, "sweep": 360, "values": [40, 30, 20, 10]}], "labels": ["d", "c", "b", "a"]},
+    "four-slices-label-lost": {"layers": [{"center": [200, 200], "innerRadius": 0, "outerRadius": 200, "startAngle": 0, "sweep": 360, "values": [10, 20, 40, 50]}], "labels": ["a", "b", "d", "e"]}
+  },
+  "sequences": [
+    {
+      "id": "P01",
+      "name": "scrub through every slice, then release (values retained)",
+      "pressStates": 1,
+      "data": "four-slices",
+      "events": [
+        ["DOWN", 1, 300, 210],
+        ["ACTIVATE"],
+        ["MOVE", 1, 200, 300],
+        ["MOVE", 1, 100, 200],
+        ["MOVE", 1, 250, 113.397],
+        ["END"],
+        ["FINALIZE", false]
+      ],
+      "expect": {
+        "phase": "idle",
+        "isActive": [false],
+        "matchedIndex": [3],
+        "value": [40],
+        "angle": [299.999868],
+        "radius": [100.000398],
+        "centroid": [[230.901699, 104.894348]]
+      }
+    },
+    {
+      "id": "P02",
+      "name": "pointer exactly at the centre: angle 0, radius 0, first slice",
+      "pressStates": 1,
+      "data": "four-slices",
+      "events": [["DOWN", 1, 200, 200], ["ACTIVATE"]],
+      "expect": {
+        "phase": "scrubbing",
+        "isActive": [true],
+        "matchedIndex": [0],
+        "value": [10],
+        "angle": [0],
+        "radius": [0],
+        "centroid": [[295.105652, 230.901699]]
+      }
+    },
+    {
+      "id": "P03",
+      "name": "partial sweep: below a top-half gauge, nearer the end, clamps to the last slice",
+      "pressStates": 1,
+      "data": "gauge",
+      "events": [["DOWN", 1, 210, 300], ["ACTIVATE"]],
+      "expect": {
+        "phase": "scrubbing",
+        "isActive": [true],
+        "matchedIndex": [1],
+        "value": [1],
+        "angle": [84.289407],
+        "radius": [100.498756],
+        "centroid": [[306.066017, 93.933983]]
+      }
+    },
+    {
+      "id": "P03b",
+      "name": "partial sweep: nearer the start clamps to the first slice",
+      "pressStates": 1,
+      "data": "gauge",
+      "events": [["DOWN", 1, 210, 300], ["ACTIVATE"], ["MOVE", 1, 190, 300]],
+      "expect": {
+        "matchedIndex": [0],
+        "angle": [95.710593],
+        "centroid": [[93.933983, 93.933983]]
+      }
+    },
+    {
+      "id": "P04",
+      "name": "partial sweep: equidistant from both ends goes to the end (ties round up)",
+      "pressStates": 1,
+      "data": "gauge",
+      "events": [["DOWN", 1, 200, 300], ["ACTIVATE"]],
+      "expect": { "matchedIndex": [1], "angle": [90], "radius": [100] }
+    },
+    {
+      "id": "P05",
+      "name": "in the donut hole on a boundary next to a zero slice: radius ignored, zero slice skipped",
+      "pressStates": 1,
+      "data": "donut-zero",
+      "events": [["DOWN", 1, 150, 200], ["ACTIVATE"]],
+      "expect": {
+        "matchedIndex": [2],
+        "value": [10],
+        "angle": [180],
+        "radius": [50],
+        "centroid": [[200, 50]]
+      }
+    },
+    {
+      "id": "P06",
+      "name": "all-zero data: active, no match, pointer still reported",
+      "pressStates": 1,
+      "data": "all-zero",
+      "events": [["DOWN", 1, 300, 200], ["ACTIVATE"]],
+      "expect": {
+        "phase": "scrubbing",
+        "isActive": [true],
+        "matchedIndex": [-1],
+        "value": [0],
+        "angle": [0],
+        "radius": [100],
+        "centroid": [[0, 0]]
+      }
+    },
+    {
+      "id": "P07",
+      "name": "empty data: active, no match",
+      "pressStates": 1,
+      "data": "empty",
+      "events": [["DOWN", 1, 200, 300], ["ACTIVATE"]],
+      "expect": { "isActive": [true], "matchedIndex": [-1], "value": [0], "angle": [90], "radius": [100] }
+    },
+    {
+      "id": "P08",
+      "name": "no Pie.Chart registered: active, no match, angle and radius 0",
+      "pressStates": 1,
+      "data": "no-layer",
+      "events": [["DOWN", 1, 200, 300], ["ACTIVATE"]],
+      "expect": { "isActive": [true], "matchedIndex": [-1], "value": [0], "angle": [0], "radius": [0], "centroid": [[0, 0]] }
+    },
+    {
+      "id": "P09",
+      "name": "data change mid-scrub re-hits at the last pointer, and the scrub continues on the new slices",
+      "pressStates": 1,
+      "data": "four-slices",
+      "events": [
+        ["DOWN", 1, 300, 210],
+        ["ACTIVATE"],
+        ["DATA_CHANGED", "four-slices-reordered", 1],
+        ["MOVE", 1, 200, 300],
+        ["MOVE", 1, 100, 200]
+      ],
+      "expect": {
+        "phase": "scrubbing",
+        "isActive": [true],
+        "matchedIndex": [1],
+        "value": [30],
+        "angle": [180],
+        "radius": [100],
+        "centroid": [[104.894348, 169.098301]]
+      }
+    },
+    {
+      "id": "P09b",
+      "name": "data change mid-scrub, checked right after the change",
+      "pressStates": 1,
+      "data": "four-slices",
+      "events": [["DOWN", 1, 300, 210], ["ACTIVATE"], ["DATA_CHANGED", "four-slices-reordered", 1]],
+      "expect": { "isActive": [true], "matchedIndex": [0], "value": [40] }
+    },
+    {
+      "id": "P10",
+      "name": "data change while idle resets to init",
+      "pressStates": 1,
+      "data": "four-slices",
+      "events": [
+        ["DOWN", 1, 300, 210],
+        ["ACTIVATE"],
+        ["END"],
+        ["FINALIZE", false],
+        ["DATA_CHANGED", "four-slices-reordered", 1]
+      ],
+      "expect": {
+        "phase": "idle",
+        "isActive": [false],
+        "matchedIndex": [-1],
+        "value": [0],
+        "angle": [0],
+        "radius": [0],
+        "centroid": [[0, 0]]
+      }
+    },
+    {
+      "id": "P11",
+      "name": "a layer republish while idle is not a data change: retained values stay",
+      "pressStates": 1,
+      "data": "four-slices",
+      "events": [
+        ["DOWN", 1, 300, 210],
+        ["ACTIVATE"],
+        ["END"],
+        ["FINALIZE", false],
+        ["LAYOUT_CHANGED", "four-slices"]
+      ],
+      "expect": { "phase": "idle", "isActive": [false], "matchedIndex": [0], "value": [10] }
+    },
+    {
+      "id": "P12",
+      "name": "pointers are inverted through the transform before the hit test",
+      "pressStates": 1,
+      "data": "four-slices",
+      "events": [
+        ["TRANSFORM_CHANGED", 2, 2, -200, -200],
+        ["DOWN", 1, 300, 200],
+        ["ACTIVATE"],
+        ["MOVE", 1, 200, 400]
+      ],
+      "expect": {
+        "matchedIndex": [1],
+        "value": [20],
+        "angle": [90],
+        "radius": [100],
+        "centroid": [[230.901699, 295.105652]]
+      }
+    },
+    {
+      "id": "P13",
+      "name": "a transform change while scrubbing re-hits the held pointer",
+      "pressStates": 1,
+      "data": "four-slices",
+      "events": [["DOWN", 1, 100, 300], ["ACTIVATE"], ["TRANSFORM_CHANGED", 1, 1, -100, 0]],
+      "expect": { "isActive": [true], "matchedIndex": [1], "value": [20], "angle": [90], "radius": [100] }
+    },
+    {
+      "id": "P14a",
+      "name": "two rings: a pointer inside the outer ring hits the outer layer",
+      "pressStates": 1,
+      "data": "two-rings",
+      "events": [["DOWN", 1, 200, 350], ["ACTIVATE"]],
+      "expect": { "matchedIndex": [1], "value": [3], "radius": [150], "centroid": [[86.862915, 86.862915]] }
+    },
+    {
+      "id": "P14b",
+      "name": "two rings: a pointer inside the inner ring hits the inner layer",
+      "pressStates": 1,
+      "data": "two-rings",
+      "events": [["DOWN", 1, 200, 250], ["ACTIVATE"]],
+      "expect": { "matchedIndex": [0], "value": [1], "radius": [50], "centroid": [[200, 250]] }
+    },
+    {
+      "id": "P14c",
+      "name": "two rings: a pointer between the rings, equidistant, goes to the earlier registration",
+      "pressStates": 1,
+      "data": "two-rings",
+      "events": [["DOWN", 1, 200, 310], ["ACTIVATE"]],
+      "expect": { "matchedIndex": [0], "value": [1], "radius": [110] }
+    },
+    {
+      "id": "P15",
+      "name": "two press states, two fingers: each slot hits on its own",
+      "pressStates": 2,
+      "data": "four-slices",
+      "events": [["DOWN", 1, 300, 210], ["DOWN", 2, 200, 300], ["ACTIVATE"]],
+      "expect": {
+        "phase": "scrubbing",
+        "isActive": [true, true],
+        "matchedIndex": [0, 1],
+        "value": [10, 20],
+        "angle": [5.710593, 90]
+      }
+    },
+    {
+      "id": "P16",
+      "name": "a negative sweep runs counterclockwise",
+      "pressStates": 1,
+      "data": "counterclockwise",
+      "events": [["DOWN", 1, 210, 100], ["ACTIVATE"], ["MOVE", 1, 100, 200]],
+      "expect": { "matchedIndex": [1], "value": [3], "angle": [180], "centroid": [[129.289322, 270.710678]] }
+    },
+    {
+      "id": "P16b",
+      "name": "a negative sweep: the first slice lies counterclockwise of the start",
+      "pressStates": 1,
+      "data": "counterclockwise",
+      "events": [["DOWN", 1, 210, 100], ["ACTIVATE"]],
+      "expect": { "matchedIndex": [0], "value": [1], "angle": [275.710593] }
+    },
+    {
+      "id": "P17",
+      "name": "a pointer in a pad gap hits the slice whose slot holds it (before the gap's middle)",
+      "pressStates": 1,
+      "data": "padded",
+      "events": [["DOWN", 1, 203.49, 299.939], ["ACTIVATE"]],
+      "expect": { "matchedIndex": [0], "angle": [87.99997], "centroid": [[270.710678, 270.710678]] }
+    },
+    {
+      "id": "P17b",
+      "name": "a pointer in a pad gap past its middle hits the next slice",
+      "pressStates": 1,
+      "data": "padded",
+      "events": [["DOWN", 1, 196.51, 299.939], ["ACTIVATE"]],
+      "expect": { "matchedIndex": [1], "angle": [92.00003], "centroid": [[129.289322, 270.710678]] }
+    },
+    {
+      "id": "P19",
+      "name": "two rings: the nearest ring has no hittable slice, so no match although the other ring has one",
+      "pressStates": 1,
+      "data": "zero-inner-ring",
+      "events": [["DOWN", 1, 200, 250], ["ACTIVATE"]],
+      "expect": { "phase": "scrubbing", "isActive": [true], "matchedIndex": [-1], "value": [0], "angle": [90], "radius": [50], "centroid": [[0, 0]] }
+    },
+    {
+      "id": "P18",
+      "name": "unmount mid-scrub frees the slot and keeps the values",
+      "pressStates": 1,
+      "data": "four-slices",
+      "events": [["DOWN", 1, 200, 300], ["ACTIVATE"], ["UNMOUNT"]],
+      "expect": { "phase": "idle", "isActive": [false], "matchedIndex": [1], "value": [20] }
+    },
+    {
+      "id": "P20",
+      "name": "tap (down, up) inside a slice selects it",
+      "tap": true,
+      "pressStates": 1,
+      "data": "four-slices",
+      "events": [["DOWN", 1, 230.901699, 295.105652], ["UP", 1]],
+      "expect": {"phase": "idle", "isActive": [false], "isSelected": [true], "selected": [1], "matchedIndex": [1]}
+    },
+    {
+      "id": "P21",
+      "name": "tap outside the outer radius misses and clears",
+      "tap": true,
+      "pressStates": 1,
+      "data": "four-slices",
+      "events": [["SELECT", 1], ["TAP", 264.893569, 399.721868]],
+      "expect": {"isSelected": [false], "selected": [null], "matchedIndex": [-1]}
+    },
+    {
+      "id": "P22",
+      "name": "tap in the donut hole misses (the continuous press would hit)",
+      "tap": true,
+      "pressStates": 1,
+      "data": "donut-zero",
+      "events": [["SELECT", 0], ["TAP", 243.30127, 225]],
+      "expect": {"isSelected": [false], "selected": [null]}
+    },
+    {
+      "id": "P23",
+      "name": "tap in a donut ring selects the slice",
+      "tap": true,
+      "pressStates": 1,
+      "data": "donut-zero",
+      "events": [["TAP", 200, 350]],
+      "expect": {"selected": [0], "matchedIndex": [0]}
+    },
+    {
+      "id": "P24",
+      "name": "tap on a pad gap misses",
+      "tap": true,
+      "pressStates": 1,
+      "data": "padded",
+      "events": [["SELECT", 0], ["TAP", 200, 350]],
+      "expect": {"isSelected": [false], "selected": [null]}
+    },
+    {
+      "id": "P25",
+      "name": "tap mid-slice on a padded pie hits",
+      "tap": true,
+      "pressStates": 1,
+      "data": "padded",
+      "events": [["TAP", 306.066017, 306.066017]],
+      "expect": {"selected": [0], "matchedIndex": [0]}
+    },
+    {
+      "id": "P26",
+      "name": "tap between two rings misses",
+      "tap": true,
+      "pressStates": 1,
+      "data": "two-rings",
+      "events": [["SELECT", 0], ["TAP", 277.781746, 277.781746]],
+      "expect": {"isSelected": [false], "selected": [null]}
+    },
+    {
+      "id": "P27",
+      "name": "tap on the outer ring hits its slice",
+      "tap": true,
+      "pressStates": 1,
+      "data": "two-rings",
+      "events": [["TAP", 86.862915, 313.137085]],
+      "expect": {"selected": [1], "matchedIndex": [1]}
+    },
+    {
+      "id": "P28",
+      "name": "tap on the inner ring hits its slice",
+      "tap": true,
+      "pressStates": 1,
+      "data": "two-rings",
+      "events": [["TAP", 164.644661, 235.355339]],
+      "expect": {"selected": [0], "matchedIndex": [0]}
+    },
+    {
+      "id": "P29",
+      "name": "tap below a top-half gauge misses (the press clamps, as in P03)",
+      "tap": true,
+      "pressStates": 1,
+      "data": "gauge",
+      "events": [["TAP", 200, 350]],
+      "expect": {"isSelected": [false], "selected": [null], "matchedIndex": [-1]}
+    },
+    {
+      "id": "P30",
+      "name": "tap on the selected slice clears it (toggle)",
+      "tap": true,
+      "pressStates": 1,
+      "data": "four-slices",
+      "events": [["SELECT", 1], ["TAP", 230.901699, 295.105652]],
+      "expect": {"isSelected": [false], "selected": [null]}
+    },
+    {
+      "id": "P31",
+      "name": "data change remaps a polar selection by label",
+      "pressStates": 1,
+      "data": "four-slices-labelled",
+      "events": [["SELECT", 2], ["DATA_CHANGED", "four-slices-relabelled", 2]],
+      "expect": {"isSelected": [true], "selected": [1], "matchedIndex": [1]}
+    },
+    {
+      "id": "P32",
+      "name": "data change that loses the label clears",
+      "pressStates": 1,
+      "data": "four-slices-labelled",
+      "events": [["SELECT", 2], ["DATA_CHANGED", "four-slices-label-lost", 2]],
+      "expect": {"isSelected": [false], "selected": [null], "matchedIndex": [-1]}
+    },
+    {
+      "id": "P33",
+      "name": "tap through a transform hits the drawn slice",
+      "tap": true,
+      "pressStates": 1,
+      "data": "four-slices",
+      "events": [["TRANSFORM_CHANGED", 2, 2, -200, -200], ["TAP", 261.803398, 390.211304]],
+      "expect": {"selected": [1], "matchedIndex": [1]}
+    },
+    {
+      "id": "P34",
+      "name": "hover in the donut hole misses, as a tap does",
+      "hover": true,
+      "pressStates": 1,
+      "data": "donut-zero",
+      "events": [["HOVER", 243.30127, 225]],
+      "expect": {"hover": false, "isActive": [false], "isSelected": [false], "matchedIndex": [-1]}
+    },
+    {
+      "id": "P35",
+      "name": "hover on a pad gap misses",
+      "hover": true,
+      "pressStates": 1,
+      "data": "padded",
+      "events": [["HOVER", 200, 350]],
+      "expect": {"hover": false, "isActive": [false], "matchedIndex": [-1]}
+    },
+    {
+      "id": "P36",
+      "name": "hover from a ring slice into the hole shows the selection",
+      "hover": true,
+      "pressStates": 1,
+      "data": "donut-zero",
+      "events": [
+        ["SELECT", 2],
+        ["HOVER", 200, 350],
+        ["HOVER", 243.30127, 225]
+      ],
+      "expect": {"hover": false, "isActive": [false], "isSelected": [true], "matchedIndex": [2]}
+    },
+    {
+      "id": "P37",
+      "name": "hover resumes after a click on a slice",
+      "tap": true,
+      "hover": true,
+      "pressStates": 1,
+      "data": "padded",
+      "events": [
+        ["HOVER", 306.066017, 306.066017],
+        ["DOWN", 1, 306.066017, 306.066017],
+        ["UP", 1]
+      ],
+      "expect": {"phase": "idle", "hover": true, "isActive": [true], "isSelected": [true], "selected": [0], "matchedIndex": [0]}
+    },
+    {
+      "id": "P38",
+      "name": "a still hover pointer misses when the slices move away (a layout change leaves it in the hole)",
+      "hover": true,
+      "pressStates": 1,
+      "data": "four-slices",
+      "events": [
+        ["HOVER", 250, 210],
+        ["LAYOUT_CHANGED", "donut-zero"]
+      ],
+      "expect": {"hover": false, "isActive": [false]}
+    },
+    {
+      "id": "PR1",
+      "name": "seeded random run over the polar fixtures",
+      "random": {
+        "seed": 5,
+        "steps": 400,
+        "maxFingers": 3,
+        "pressStates": 2,
+        "fixtures": ["four-slices", "four-slices-reordered", "gauge", "donut-zero", "two-rings", "all-zero"]
+      }
+    }
+  ]
+}

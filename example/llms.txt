@@ -1,0 +1,69 @@
+# Victory Native XL Gallery
+
+> One-file examples for victory-native. Each file reads on its own: its
+> data import, its chart, and the Gallery theme hook (`useChartTheme`).
+> Data is synthetic and seeded, so every run draws the same chart.
+> Generated from each example's `meta`; see gallery.manifest.json.
+
+## Health & fitness
+
+Steps, heart rate, sleep and workouts from one synthetic person's month.
+
+- [Activity split](app/gallery/health/activity-split.tsx): Active minutes by activity as a donut with gaps and rounded corners; tap a slice to select it. Route: /gallery/health/activity-split. Chart: donut. APIs: Pie, PolarChart, usePolarPressState.
+- [Heart rate today](app/gallery/health/heart-rate-day.tsx): Hourly heart-rate range as a band behind the average line; press to read an hour. Route: /gallery/health/heart-rate-day. Chart: area-range. APIs: AreaRange, CartesianChart, Line, useChartPressState.
+- [Sleep stages](app/gallery/health/sleep-stages.tsx): Seven nights as stacked bars of deep, core, REM and awake time; press a night to read it. Route: /gallery/health/sleep-stages. Chart: stacked-bar. APIs: CartesianChart, StackedBar, useChartPressState.
+- [Steps this week](app/gallery/health/steps-week.tsx): Daily steps as rounded bars with a goal line; press a bar to read the day. Route: /gallery/health/steps-week. Chart: bar. APIs: Bar, CartesianChart, useChartPressState.
+- [Today](app/gallery/health/today.tsx): Four KPI tiles with the latest value, the weekly change and a seven-day sparkline. Route: /gallery/health/today. Chart: kpi. APIs: Area, CartesianChart, Line.
+- [Runs](app/gallery/health/workouts.tsx): Forty runs as a scatter of distance against pace; press near a point to read the run. Route: /gallery/health/workouts. Chart: scatter. APIs: CartesianChart, Scatter, useChartPressState.
+
+## Weather & climate
+
+Temperature ranges, rain and humidity for a synthetic city year.
+
+- [Hourly forecast](app/gallery/weather/hourly-forecast.tsx): Temperature for the next 24 hours as a step line, with the chance of rain; press to read an hour. Route: /gallery/weather/hourly-forecast. Chart: step-line. APIs: CartesianChart, Line, useChartPressState.
+- [Humidity and temperature](app/gallery/weather/humidity-temperature.tsx): Monthly mean temperature and relative humidity on two y axes, left and right. Route: /gallery/weather/humidity-temperature. Chart: line. APIs: CartesianChart, Line.
+- [Precipitation](app/gallery/weather/precipitation.tsx): Monthly rainfall as bars with value labels; the wettest month stands out. Route: /gallery/weather/precipitation. Chart: bar. APIs: Bar, CartesianChart.
+- [Temperature this year](app/gallery/weather/temperature-year.tsx): Daily low-to-high temperature as a band on a UTC time axis; press to read a day. Route: /gallery/weather/temperature-year. Chart: area-range. APIs: AreaRange, CartesianChart, Line, useChartPressState.
+
+## Live data
+
+Seeded streams on a timer: sliding windows, a price ticker, a heart monitor and a dashboard.
+
+- [Heart monitor](app/gallery/live/heart-monitor.tsx): An ECG-style trace swept across a fixed frame at 60 samples a second, with the live rate. Route: /gallery/live/heart-monitor. Chart: line. APIs: CartesianChart, ChartBounds, PathPoint, buildLinePath.
+- [Metrics dashboard](app/gallery/live/metrics-dashboard.tsx): CPU, memory, requests and latency as four live tiles over the last minute. Route: /gallery/live/metrics-dashboard. Chart: dashboard. APIs: Area, Bar, CartesianChart, Line, useChartFollowState.
+- [Price ticker](app/gallery/live/price-ticker.tsx): A live price with a last-price line, a price tag and the change since the open. Route: /gallery/live/price-ticker. Chart: area. APIs: Area, CartesianChart, CartesianChartRef, ChartBounds, Line, getTransformComponents, useChartFollowState.
+- [Sliding window](app/gallery/live/sliding-window.tsx): A 10 Hz signal in a 12-second window that follows the newest sample; pan back into history. Route: /gallery/live/sliding-window. Chart: line. APIs: CartesianChart, Line, useChartFollowState.
+
+## Finance
+
+A synthetic stock's year: candles with indicators, volume, a portfolio, market depth and returns.
+
+- [Chart styles](app/gallery/finance/chart-styles.tsx): One stock as filled candles, hollow candles, OHLC bars or a close line. Route: /gallery/finance/chart-styles. Chart: ohlc. APIs: Area, Candlestick, CandlestickGeometry, CandlestickOptionsFn, CartesianChart, Line, getCandlestickGeometry.
+- [Market depth](app/gallery/finance/market-depth.tsx): An order book as cumulative bid and ask step areas; press a price to read the depth. Route: /gallery/finance/market-depth. Chart: step-line. APIs: Area, CartesianChart, Line, useChartPressState.
+- [Portfolio](app/gallery/finance/portfolio.tsx): Account value over a chosen range against a benchmark; press to read the change since the range start. Route: /gallery/finance/portfolio. Chart: line. APIs: Area, CartesianChart, Line, useChartPressState.
+- [Daily returns](app/gallery/finance/returns-histogram.tsx): A year of daily returns as a histogram with a normal curve; press a bar to read it. Route: /gallery/finance/returns-histogram. Chart: histogram. APIs: Bar, CartesianChart, binData, useChartPressState.
+- [Trading chart](app/gallery/finance/trading-chart.tsx): Candles with moving averages and Bollinger bands over volume; pan, pinch and hold for a crosshair. Route: /gallery/finance/trading-chart. Chart: candlestick. APIs: AreaRange, Bar, Candlestick, CartesianChart, CartesianChartRef, ChartPressState, ChartTransformConfig, ChartTransformState, Line, getTransformComponents, useChartPressState, useChartTransformState.
+
+## Animation
+
+Entry animations, data morphs and an animated shader fill.
+
+- [Bars grow](app/gallery/animation/bars-grow.tsx): A week of steps grows from the baseline with a spring or a timing curve; replay to grow again. Route: /gallery/animation/bars-grow. Chart: bar. APIs: Bar, CartesianChart.
+- [Data morph](app/gallery/animation/data-morph.tsx): Monthly climate as an area and bars that morph between measures and y domains; replay the last morph. Route: /gallery/animation/data-morph. Chart: area. APIs: Area, Bar, CartesianChart, Line.
+- [Line draw-on](app/gallery/animation/line-draw-on.tsx): A year of highs and lows drawn from left to right with a shared value; replay to draw again. Route: /gallery/animation/line-draw-on. Chart: line. APIs: CartesianChart, Line.
+- [Shader fill](app/gallery/animation/shader.tsx): Monthly rain as an area filled by an animated runtime shader: a rising water level; replay to fill again. Route: /gallery/animation/shader. Chart: area. APIs: Area, CartesianChart, Line.
+- [Slices sweep](app/gallery/animation/slices-sweep.tsx): A donut whose slices sweep in from the top with Pie.Slice animate; replay to sweep again. Route: /gallery/animation/slices-sweep. Chart: donut. APIs: Pie, PolarChart.
+
+## City & transport
+
+Energy, transit, commuting, traffic and air quality for a synthetic city: the remaining chart types and tap targets.
+
+- [Air quality](app/gallery/city/air-quality.tsx): Today's air quality index as a half-ring gauge over its colour bands; pick a station. Route: /gallery/city/air-quality. Chart: gauge. APIs: Pie, PolarChart.
+- [Commute share](app/gallery/city/commute-share.tsx): How residents get to work as labelled horizontal bars; tap inside a bar to select it. Route: /gallery/city/commute-share. Chart: horizontal-bar. APIs: CartesianChart, HorizontalBar, useChartPressState.
+- [Energy mix](app/gallery/city/energy-mix.tsx): Electricity supply by source over a day as a stacked area; press and release to keep an hour. Route: /gallery/city/energy-mix. Chart: stacked-area. APIs: CartesianChart, StackedArea, useChartPressState.
+- [Ridership targets](app/gallery/city/ridership-targets.tsx): Each line's weekday trips against its target as bullet bars with poor, fair and good bands. Route: /gallery/city/ridership-targets. Chart: bullet. APIs: CartesianChart, HorizontalBar.
+- [Service hours](app/gallery/city/service-hours.tsx): First to last train on each line as horizontal range bars, labelled with the hours of service. Route: /gallery/city/service-hours. Chart: range-bar. APIs: CartesianChart, HorizontalBar.
+- [Station entries](app/gallery/city/station-entries.tsx): Weekday entries at 30 stations on a log scale; drag to pan, and the view snaps to a station. Route: /gallery/city/station-entries. Chart: bar. APIs: Bar, CartesianChart, ChartTransformConfig, useChartTransformState.
+- [Traffic heatmap](app/gallery/city/traffic-heatmap.tsx): Road congestion by weekday and time of day as a grid of stacked cells; tap a cell to read it. Route: /gallery/city/traffic-heatmap. Chart: heatmap. APIs: CartesianChart, StackedBar, useChartPressState.
+- [Transit by mode](app/gallery/city/transit-modes.tsx): Weekday trips by mode and month as grouped bars; tap a month's bars, or the lane above them, to select it. Route: /gallery/city/transit-modes. Chart: bar-group. APIs: BarGroup, CartesianChart, useChartPressState.
+- [Travel times](app/gallery/city/travel-times.tsx): Minutes by car and by transit to eight destinations as a dot plot, each pair joined by a line. Route: /gallery/city/travel-times. Chart: dot-plot. APIs: CartesianChart, Scatter.

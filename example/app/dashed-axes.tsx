@@ -16,11 +16,14 @@ import { appColors } from "../consts/colors";
 import { InfoCard } from "../components/InfoCard";
 import { descriptionForRoute } from "../consts/routes";
 import { Button } from "../components/Button";
+import { createRandom } from "../data/seeded";
+
+const random = createRandom(112);
 
 const generateData = () =>
   Array.from({ length: 12 }, (_, index) => {
-    const low = Math.round(20 + 20 * Math.random());
-    const high = Math.round(low + 3 + 20 * Math.random());
+    const low = Math.round(20 + 20 * random());
+    const high = Math.round(low + 3 + 20 * random());
 
     return {
       month: new Date(2020, index).toLocaleString("default", {

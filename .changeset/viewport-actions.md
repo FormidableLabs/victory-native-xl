@@ -1,0 +1,5 @@
+---
+"victory-native": minor
+---
+
+Add `setViewport` and `resetViewport` to `CartesianChart`'s `actionsRef` and `ref.actions`, with or without a press state, and `resetViewport` to `PolarChart`'s `actionsRef`. `setViewport({ x, y })` takes a window in data units, converted through the chart's scales as `transformConfig.panBounds` are (a `Date` on `x` is taken as its epoch ms; `y` takes numbers, in the first y axis's units); an omitted axis keeps its window, and bounds and zoom limits still apply. `resetViewport()` returns to the unzoomed chart (the `viewport` prop's window, when set). Pass `{ animate: true }` to ease there over 300 ms, or `{ animate: { duration } }`. During a pan or pinch on the chart, or on another chart that shares its `transformState`, the move applies at once and the gesture goes on from it. Both need a `transformState`; without one they warn in development and do nothing, and so does `setViewport` for a reversed or non-finite window or before the chart is laid out. Called from JS, through `ref.actions` or `actionsRef`, they move the view on the UI thread, so the transform state shows the new view only after the call returns.

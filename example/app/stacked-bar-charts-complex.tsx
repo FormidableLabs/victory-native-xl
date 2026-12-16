@@ -7,13 +7,16 @@ import { useDarkMode } from "react-native-dark";
 import { Text } from "example/components/Text";
 import inter from "../assets/inter-medium.ttf";
 import { appColors } from "../consts/colors";
+import { createRandom } from "../data/seeded";
+
+const random = createRandom(130);
 
 const DATA = (length: number = 10) =>
   Array.from({ length }, (_, index) => ({
     month: index + 1,
-    listenCount: Math.floor(Math.random() * (100 - 50 + 1)) + 50,
-    favouriteCount: Math.floor(Math.random() * (100 - 50 + 1)) + 20,
-    sales: Math.floor(Math.random() * (100 - 50 + 1)) + 25,
+    listenCount: Math.floor(random() * (100 - 50 + 1)) + 50,
+    favouriteCount: Math.floor(random() * (100 - 50 + 1)) + 20,
+    sales: Math.floor(random() * (100 - 50 + 1)) + 25,
   }));
 
 const IndividualTouchableBarChart = () => {

@@ -1,0 +1,7 @@
+---
+"victory-native": major
+---
+
+When a chart's data content changes while it is not being pressed, its press states now return to the initial values `useChartPressState` created them with, not only their positions. Before, `isActive`, `matchedIndex`, `yIndex`, and the positions were reset but `x.value` and `y[key].value` kept the last pressed values, so "not pressed" could mean either the initial values or stale ones. Code that reads `state.x.value` or `state.y[key].value` after the data changes, without a press in between, now reads the initial values. A press on a chart with no data also reports these initial values. Press states built by hand, without `useChartPressState`, keep their x and y values as before.
+
+A data change means different content: other x or y values, a different `xKey`, or a different set of `yKeys`. A new `data` array with the same values (for example one built inline on every render) is not a change and no longer resets press state at all, and neither is mounting or remounting a chart. A press in progress is never reset; it re-reads the point under the finger. A press state that holds a selection keeps it. **Migration:** to keep the pressed point across data changes, make it a selection: add `selectOnRelease: true` to the chart's `chartPressConfig`, or call `select`. A selection follows its x value, shows that datum's new values, and clears when that x value is gone. To keep the old values, copy them out while `isActive` is true.

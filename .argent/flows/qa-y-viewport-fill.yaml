@@ -1,0 +1,33 @@
+steps:
+  - echo: Restart the example app. Expect the home screen
+  - launch: com.formidable.victorynativexldemo
+  - await:
+      visible: { text: Explore the Victory Native app }
+      timeout: 60000
+  - await: { idle: true }
+  - echo: On home. Open Y Viewport Debug
+  - tool: open-url
+    args: { url: "foobar://y-viewport-debug" }
+  - await:
+      visible: { text: Gap above plot }
+      timeout: 15000
+  - await: { idle: true }
+  - echo: Baseline is the non-round 3-97 data set under a 20-80 y viewport. Expect no gap between the plot and the chart edges
+  - assert:
+      text:
+        in: { text: "Showing:" }
+        equals: "Showing: Data 3–97"
+  - assert:
+      text:
+        in: { text: Gap above plot }
+        equals: "Gap above plot: 0.0px · Gap below plot: 0.0px"
+  - echo: Switch to the round 0-100 control data set. Expect the label to change and still no gap
+  - tap: { id: y-viewport-data-1 }
+  - await:
+      text:
+        in: { text: "Showing:" }
+        equals: "Showing: Data 0–100"
+  - assert:
+      text:
+        in: { text: Gap above plot }
+        equals: "Gap above plot: 0.0px · Gap below plot: 0.0px"

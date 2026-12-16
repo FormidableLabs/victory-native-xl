@@ -1,0 +1,107 @@
+# PolarChart press on /polar-press-debug.
+# A press selects the slice under the finger's angle from the centre; a
+# drag scrubs across slices; a press in a donut's hole selects by angle;
+# a press below a 180° gauge clamps to the nearer end; reordering the data
+# resets an idle press state. Readouts persist after the finger lifts.
+# Presses are long-presses on the route's labelled target markers. The
+# scrub is a held gesture-custom with raw coordinates: the centres of
+# pie targets 0, 2 and 3 at the page's top scroll offset (iOS: the
+# an iOS simulator, 402 x 874 pt; Android: an API 36 emulator). Angles
+# differ by a few tenths between platforms, so angle checks are anchored
+# regexes. The scrub's raw points fit only those reference devices; the
+# gauge angles allow ±0.5° because the finger's exact pixel varies by
+# screen.
+steps:
+  - echo: Restart the example app. Expect the home screen
+  - launch: com.formidable.victorynativexldemo
+  - await:
+      visible: { text: Explore the Victory Native app }
+      timeout: 60000
+  - await: { idle: true }
+  - echo: Open Polar Press Debug. Expect original data, no press
+  - tool: open-url
+    args: { url: "foobar://polar-press-debug" }
+  - await:
+      visible: { id: polar-pie-target-0 }
+      timeout: 15000
+  - await: { idle: true }
+  - assert: { text: { in: { id: polar-debug-status }, equals: "Data: original · transform off" } }
+  - assert: { text: { in: { id: polar-pie-highlight }, equals: "Highlighted: none" } }
+  - assert: { text: { in: { id: polar-pie-readout }, matches: '^active false · index -1 · ' } }
+  - echo: Press slice A (index 0). Expect A highlighted
+  - long-press: { on: { id: polar-pie-target-0 }, duration: 500 }
+  - await: { text: { in: { id: polar-pie-highlight }, equals: "Highlighted: A" } }
+  - assert:
+      text:
+        in: { id: polar-pie-readout }
+        matches: '^active false · index 0 · value 10 · angle 1[78]\.\d · '
+  - echo: Press past the edge on slice A's angle. Expect A, at a radius beyond the pie
+  - long-press: { on: { id: polar-pie-target-outside }, duration: 500 }
+  - await:
+      text:
+        in: { id: polar-pie-readout }
+        matches: '^active false · index 0 · value 10 · angle 1[78]\.\d · radius 13\d\.\d · '
+  - echo: Hold slice A and drag through B to C. Expect C (index 3)
+  - when: { platform: ios }
+    steps:
+      - tool: gesture-custom
+        args:
+          interpolate: 8
+          events:
+            - { type: Down, x: 0.656, y: 0.524 }
+            - { type: Move, x: 0.6561, y: 0.524, delayMs: 400 }
+            - { type: Move, x: 0.551, y: 0.572, delayMs: 300 }
+            - { type: Move, x: 0.344, y: 0.524, delayMs: 300 }
+            - { type: Up, x: 0.344, y: 0.524, delayMs: 100 }
+  - when: { platform: android }
+    steps:
+      - tool: gesture-custom
+        args:
+          interpolate: 8
+          events:
+            - { type: Down, x: 0.653, y: 0.5385 }
+            - { type: Move, x: 0.6531, y: 0.5385, delayMs: 400 }
+            - { type: Move, x: 0.5495, y: 0.5845, delayMs: 300 }
+            - { type: Move, x: 0.347, y: 0.5385, delayMs: 300 }
+            - { type: Up, x: 0.347, y: 0.5385, delayMs: 100 }
+  - await: { text: { in: { id: polar-pie-highlight }, equals: "Highlighted: C" } }
+  - assert:
+      text:
+        in: { id: polar-pie-readout }
+        matches: '^active false · index 3 · value 30 · angle 1[5-8]\d\.\d · '
+  - echo: Press inside the donut's hole on slice 1's angle. Expect index 1, inside the hole
+  - scroll-to: { target: { id: polar-donut-readout } }
+  - assert: { text: { in: { id: polar-donut-readout }, matches: '^active false · index -1 · ' } }
+  - long-press: { on: { id: polar-donut-hole-1 }, duration: 500 }
+  - await:
+      text:
+        in: { id: polar-donut-readout }
+        matches: '^active false · index 1 · value 1 · angle 13\d\.\d · radius 2\d\.\d · '
+  - echo: Press below the gauge, left and right of centre. Expect the nearer end each time
+  - scroll-to: { target: { id: polar-gauge-readout } }
+  - assert: { text: { in: { id: polar-gauge-readout }, matches: '^active false · index -1 · ' } }
+  - long-press: { on: { id: polar-gauge-below-left }, duration: 500 }
+  - await:
+      text:
+        in: { id: polar-gauge-readout }
+        matches: '^active false · index 0 · value 1 · angle (99\.[5-9]|100\.[0-4]) · '
+  - long-press: { on: { id: polar-gauge-below-right }, duration: 500 }
+  - await:
+      text:
+        in: { id: polar-gauge-readout }
+        matches: '^active false · index 2 · value 2 · angle (79\.[5-9]|80\.[0-4]) · '
+  - echo: Reorder the pie's data. Expect the idle pie state reset and the donut kept
+  - scroll-to: { target: { id: polar-debug-toggle-data }, direction: up }
+  - tap: { id: polar-debug-toggle-data }
+  - await: { text: { in: { id: polar-debug-status }, equals: "Data: reordered · transform off" } }
+  - await: { text: { in: { id: polar-pie-highlight }, equals: "Highlighted: none" } }
+  - assert: { text: { in: { id: polar-pie-readout }, matches: '^active false · index -1 · ' } }
+  - scroll-to: { target: { id: polar-donut-readout } }
+  - assert:
+      text:
+        in: { id: polar-donut-readout }
+        matches: '^active false · index 1 · value 1 · angle 13\d\.\d · '
+  - echo: Restore the original data
+  - scroll-to: { target: { id: polar-debug-toggle-data }, direction: up }
+  - tap: { id: polar-debug-toggle-data }
+  - await: { text: { in: { id: polar-debug-status }, equals: "Data: original · transform off" } }

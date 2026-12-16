@@ -26,8 +26,11 @@ import { appColors } from "../consts/colors";
 import { Button } from "../components/Button";
 import { InfoCard } from "../components/InfoCard";
 import { descriptionForRoute } from "../consts/routes";
+import { createRandom } from "../data/seeded";
 
-const randomNumber = () => Math.floor(Math.random() * (50 - 25 + 1)) + 25;
+const random = createRandom(119);
+
+const randomNumber = () => Math.floor(random() * (50 - 25 + 1)) + 25;
 
 const DATA = (numberPoints = 13) =>
   Array.from({ length: numberPoints }, (_, index) => ({
@@ -91,12 +94,12 @@ export default function LineChartPage(props: { segment: string }) {
             lineWidth: { grid: { x: 0, y: 2 }, frame: 0 },
             lineColor: {
               grid: {
-                x: colors.xLine!,
-                y: colors.yLine!,
+                x: colors.xLine,
+                y: colors.yLine,
               },
-              frame: colors.frameLine!,
+              frame: colors.frameLine,
             },
-            labelColor: { x: colors.xLabel!, y: colors.yLabel! },
+            labelColor: { x: colors.xLabel, y: colors.yLabel },
             labelOffset: { x: xLabelOffset, y: yLabelOffset },
             tickCount: { x: xTickCount, y: yTickCount },
             axisSide: { x: xAxisSide, y: yAxisSide },
@@ -119,7 +122,7 @@ export default function LineChartPage(props: { segment: string }) {
               <Line
                 points={points.sales}
                 curveType={curveType}
-                color={colors.stroke!}
+                color={colors.stroke}
                 strokeWidth={strokeWidth}
                 animate={{ type: "spring" }}
               />
@@ -127,7 +130,7 @@ export default function LineChartPage(props: { segment: string }) {
                 radius={scatterRadius}
                 points={points.sales}
                 animate={{ type: "spring" }}
-                color={colors.scatter!}
+                color={colors.scatter}
               />
             </>
           )}

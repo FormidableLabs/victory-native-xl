@@ -13,8 +13,11 @@ import {
 } from "example/hooks/useOptionsReducer";
 import inter from "../assets/inter-medium.ttf";
 import { appColors } from "../consts/colors";
+import { createRandom } from "../data/seeded";
 
-const randomNumber = () => Math.floor(Math.random() * (50 - 25 + 1)) + 25;
+const random = createRandom(108);
+
+const randomNumber = () => Math.floor(random() * (50 - 25 + 1)) + 25;
 
 const DATA = (numberPoints = 13) =>
   Array.from({ length: numberPoints }, (_, index) => ({
@@ -72,7 +75,7 @@ export default function ConstantLineChartPage() {
           yKeys={["sales", "constant"]}
           axisOptions={{
             font,
-            labelColor: { x: colors.xLabel!, y: colors.yLabel! },
+            labelColor: { x: colors.xLabel, y: colors.yLabel },
             labelOffset: { x: xLabelOffset, y: yLabelOffset },
             tickCount: { x: xTickCount, y: yTickCount },
             axisSide: { x: xAxisSide, y: yAxisSide },
@@ -108,7 +111,7 @@ export default function ConstantLineChartPage() {
               <Line
                 points={points.sales}
                 curveType={curveType}
-                color={colors.stroke!}
+                color={colors.stroke}
                 strokeWidth={strokeWidth}
                 animate={{ type: "spring" }}
               />
@@ -123,7 +126,7 @@ export default function ConstantLineChartPage() {
                 radius={scatterRadius}
                 points={points.sales}
                 animate={{ type: "spring" }}
-                color={colors.scatter!}
+                color={colors.scatter}
               />
             </>
           )}
@@ -137,6 +140,11 @@ export default function ConstantLineChartPage() {
   );
 }
 
+const lastXValue = (data: PointsArray) => {
+  const last = data.at(-1);
+  return typeof last?.xValue === "number" ? last.xValue : 0;
+};
+
 type FixedLine = {
   xScale: Scale;
   yScale: Scale;
@@ -147,10 +155,7 @@ const DashedFixedLine = ({ data, xScale, yScale }: FixedLine) => {
     Skia.Path.Dash(
       Skia.PathBuilder.Make()
         .moveTo(xScale(0), yScale(46))
-        .lineTo(
-          xScale((data[data.length - 1]!.xValue as number) + 1),
-          yScale(46),
-        )
+        .lineTo(xScale(lastXValue(data) + 1), yScale(46))
         .build(),
       8,
       4,
@@ -158,7 +163,7 @@ const DashedFixedLine = ({ data, xScale, yScale }: FixedLine) => {
     ) ??
     Skia.PathBuilder.Make()
       .moveTo(xScale(0), yScale(46))
-      .lineTo(xScale((data[data.length - 1]!.xValue as number) + 1), yScale(46))
+      .lineTo(xScale(lastXValue(data) + 1), yScale(46))
       .build();
 
   return (
@@ -178,7 +183,7 @@ const StraightFixedLine = ({ data, xScale, yScale }: FixedLine) => {
       p1={vec(xScale(0), yScale(40))}
       p2={vec(
         // end at data length xValue + 1 (so the line extends to the end of the chart) , y is fixed height that you want to show line at; determine this value however you want.
-        xScale((data[data.length - 1]!.xValue as number) + 1),
+        xScale(lastXValue(data) + 1),
         yScale(40),
       )}
       color="lightblue"

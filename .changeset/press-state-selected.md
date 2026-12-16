@@ -1,0 +1,5 @@
+---
+"victory-native": major
+---
+
+`ChartPressState` has a new required `isSelected` shared value: a press state built by hand, without `useChartPressState`, now needs one to typecheck. The new `PolarPressState` has it too. `handleTouch(state, x, y)` (now deprecated for `selectAt`, which does the same) on one of the chart's own press states now selects the category at that point: it writes the same values as before, sets `isSelected`, and a later data change keeps the selection by x value instead of resetting the state. For any other press state it writes the values as before, without selecting. The state ends inactive and selected (`isActive` false, `isSelected` true), so show a tooltip on `isActive || isSelected`; setting `isActive` before the call no longer keeps it shown. `ref.actions.handleTouch` can no longer be called from a worklet; use a shared-value `actionsRef` there. **Migration:** add `isSelected: makeMutable(false)` to a press state built by hand. Rename `handleTouch` to `selectAt`, show a tooltip on `isActive || isSelected`, and remove any `isActive` write before the call.

@@ -8,11 +8,12 @@ import { appColors } from "../consts/colors";
 
 export const InfoCard = ({
   style,
+  testID,
   children,
-}: PropsWithChildren<{ style?: StyleProp<ViewStyle> }>) => {
+}: PropsWithChildren<{ style?: StyleProp<ViewStyle>; testID?: string }>) => {
   const isDark = useDarkMode();
   return (
-    <View style={[styles.card, style]}>
+    <View testID={testID} style={[styles.card, style]}>
       <View style={styles.content}>
         <Ionicons
           name="information-circle-sharp"

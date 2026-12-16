@@ -1,0 +1,61 @@
+# Selection: tap to select, toggle, outside tap,
+# programmatic select and clear, data append and drop (kept by x value),
+# and the donut's drawn-slice tap (hole and gap miss) on /selection.
+# Line-chart taps target the route's markers on d4, d5 and the y-axis label
+# column (outside the plot), so they fit any screen size. The readout's
+# `last` is the latest
+# onSelectionChange value ("none" until the first change).
+steps:
+  - echo: Restart the example app. Expect the home screen
+  - launch: com.formidable.victorynativexldemo
+  - await:
+      visible: { text: Explore the Victory Native app }
+      timeout: 60000
+  - await: { idle: true }
+  - echo: Open Selection. Expect d8 selected from initialSelectedIndex, not reported
+  - tool: open-url
+    args: { url: "foobar://selection" }
+  - await:
+      visible: { id: sel-line-readout }
+      timeout: 15000
+  - await: { idle: true }
+  - await: { text: { in: { id: sel-line-readout }, matches: '^line selected=true active=false index=7 day=d8 last=none$' } }
+  - echo: Tap d4. Expect d4 selected and reported
+  - tap: { id: sel-line-target-d4 }
+  - await: { text: { in: { id: sel-line-readout }, matches: '^line selected=true active=false index=3 day=d4 last=3$' } }
+  - echo: Tap d4 again. Expect the selection cleared (toggle)
+  - tap: { id: sel-line-target-d4 }
+  - await: { text: { in: { id: sel-line-readout }, matches: '^line selected=false active=false index=-1 day=- last=null$' } }
+  - echo: Tap d5, then the y-axis label column. Expect d5, then cleared (outside the plot)
+  - tap: { id: sel-line-target-d5 }
+  - await: { text: { in: { id: sel-line-readout }, matches: '^line selected=true active=false index=4 day=d5 last=4$' } }
+  - tap: { id: sel-line-target-outside }
+  - await: { text: { in: { id: sel-line-readout }, matches: '^line selected=false active=false index=-1 day=- last=null$' } }
+  - echo: Select 2 from code. Expect d3 (index 2)
+  - tap: { id: sel-select-2 }
+  - await: { text: { in: { id: sel-line-readout }, matches: '^line selected=true active=false index=2 day=d3 last=2$' } }
+  - echo: Append a point. Expect d3 kept at index 2, no report
+  - tap: { id: sel-append }
+  - await: { idle: true }
+  - assert: { text: { in: { id: sel-line-readout }, matches: '^line selected=true active=false index=2 day=d3 last=2$' } }
+  - echo: Drop the first point. Expect d3 kept by its x value, now index 1
+  - tap: { id: sel-drop-first }
+  - await: { text: { in: { id: sel-line-readout }, matches: '^line selected=true active=false index=1 day=d3 last=1$' } }
+  - echo: Clear from code
+  - tap: { id: sel-clear }
+  - await: { text: { in: { id: sel-line-readout }, matches: '^line selected=false active=false index=-1 day=- last=null$' } }
+  - echo: Scroll to the donut. Tap slice 0 (Rent), the pad gap, slice 1 (Food), the hole
+  - echo: Scroll within the left-edge lane, so the drags start in the page's padding (a drag that starts on the pinch chart pans it and does not scroll the page)
+  - scroll-to: { target: { id: sel-donut-target-hole }, within: { id: sel-scroll-lane } }
+  - scroll-to: { target: { id: sel-donut-readout }, within: { id: sel-scroll-lane } }
+  - await: { idle: true }
+  - assert: { text: { in: { id: sel-donut-readout }, matches: ' selected=false .*index=-1 ' } }
+  - tap: { id: sel-donut-target-0 }
+  - await: { text: { in: { id: sel-donut-readout }, matches: ' selected=true .*index=0 label=Rent last=0$' } }
+  - assert: { text: { in: { id: sel-donut-label }, equals: "Rent 35%" } }
+  - tap: { id: sel-donut-target-gap }
+  - await: { text: { in: { id: sel-donut-readout }, matches: ' selected=false .*index=-1 .*last=null$' } }
+  - tap: { id: sel-donut-target-1 }
+  - await: { text: { in: { id: sel-donut-readout }, matches: ' selected=true .*index=1 label=Food last=1$' } }
+  - tap: { id: sel-donut-target-hole }
+  - await: { text: { in: { id: sel-donut-readout }, matches: ' selected=false .*index=-1 .*last=null$' } }

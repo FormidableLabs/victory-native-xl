@@ -1,56 +1,63 @@
 import Module, { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { beforeEach } from "vitest";
+import {
+  __animateTimings,
+  __copyPathsToUI,
+  __deferUI,
+  __enableReactions,
+  __markSharedValues,
+} from "./stubs/react-native-reanimated";
+import { __recordPanGestures } from "./stubs/react-native-gesture-handler";
+import { skiaWeb } from "./utils/skiaInternals";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const stubsDir = path.join(__dirname, "stubs");
 const require = createRequire(import.meta.url);
 
-type ResolveFilename = (
-  request: string,
-  parent: NodeModule | undefined,
-  isMain: boolean,
-  options: unknown,
-) => string;
+// Node's resolver hook is internal: @types/node does not declare it.
+const originalResolveFilename: unknown = Reflect.get(
+  Module,
+  "_resolveFilename",
+);
+if (typeof originalResolveFilename !== "function") {
+  throw new Error("Node has no Module._resolveFilename to redirect.");
+}
 
-const mod = Module as typeof Module & {
-  _resolveFilename: ResolveFilename;
-};
+Object.assign(Module, {
+  _resolveFilename: function resolveFilename(
+    request: string,
+    parent: NodeModule | undefined,
+    isMain: boolean,
+    options: unknown,
+  ): string {
+    if (request === "react-native") {
+      return path.join(stubsDir, "react-native.cjs");
+    }
 
-const originalResolveFilename = mod._resolveFilename;
-
-mod._resolveFilename = function resolveFilename(
-  request,
-  parent,
-  isMain,
-  options,
-) {
-  if (request === "react-native") {
-    return path.join(stubsDir, "react-native.cjs");
-  }
-
-  return originalResolveFilename(request, parent, isMain, options);
-} as ResolveFilename;
+    return originalResolveFilename(request, parent, isMain, options);
+  },
+});
 
 const canvaskitRoot = path.dirname(
   require.resolve("canvaskit-wasm/package.json"),
 );
 
-const { LoadSkiaWeb } =
-  require("react-native-skia/lib/commonjs/web/LoadSkiaWeb.js") as {
-    LoadSkiaWeb: (opts: {
-      locateFile: (file: string) => string;
-    }) => Promise<void>;
-  };
-const { JsiSkApi } =
-  require("react-native-skia/lib/commonjs/skia/web/JsiSkia.js") as {
-    JsiSkApi: (
-      canvasKit: import("canvaskit-wasm").CanvasKit,
-    ) => typeof globalThis.SkiaApi;
-  };
+const { LoadSkiaWeb, JsiSkApi } = skiaWeb();
 
 await LoadSkiaWeb({
   locateFile: (file) => path.join(canvaskitRoot, "bin", "full", file),
 });
 
 global.SkiaApi = JsiSkApi(global.CanvasKit);
+
+// The stubs' test switches are module state: start every test with them off.
+beforeEach(() => {
+  __markSharedValues(false);
+  __animateTimings(false);
+  __enableReactions(false);
+  __deferUI(false);
+  __copyPathsToUI(false);
+  __recordPanGestures(false);
+});

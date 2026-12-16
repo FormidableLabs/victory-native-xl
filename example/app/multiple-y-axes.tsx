@@ -22,13 +22,15 @@ import inter from "../assets/inter-medium.ttf";
 import { appColors } from "../consts/colors";
 import { InputSlider } from "../components/InputSlider";
 import { InfoCard } from "../components/InfoCard";
+import { createRandom } from "../data/seeded";
 
-const randomNumber = () => Math.floor(Math.random() * (50 - 25 + 1)) + 25;
-const randomNumber2 = () => Math.floor(Math.random() * (50 - 25 + 1)) + 10000;
-const randomNumberNegative = () =>
-  Math.floor(Math.random() * (50 - 25 + 1)) - 200;
+const random = createRandom(121);
+
+const randomNumber = () => Math.floor(random() * (50 - 25 + 1)) + 25;
+const randomNumber2 = () => Math.floor(random() * (50 - 25 + 1)) + 10000;
+const randomNumberNegative = () => Math.floor(random() * (50 - 25 + 1)) - 200;
 const randomFloatBetween = (a: number, b: number): number => {
-  return Math.random() * (b - a) + a;
+  return random() * (b - a) + a;
 };
 
 const DATA = (numberPoints = 13) =>
@@ -36,7 +38,7 @@ const DATA = (numberPoints = 13) =>
     day: index + 1,
     sales: randomNumber(),
     profit: randomNumber2(),
-    negative: Math.floor(Math.random() * 801) - 300,
+    negative: Math.floor(random() * 801) - 300,
     anotherNegativeValue: randomNumberNegative(),
   }));
 

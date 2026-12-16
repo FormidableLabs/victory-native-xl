@@ -16,13 +16,16 @@ import { Button } from "../components/Button";
 import { InfoCard } from "../components/InfoCard";
 import { descriptionForRoute } from "../consts/routes";
 import { InputSegment } from "../components/InputSegment";
+import { createRandom } from "../data/seeded";
+
+const random = createRandom(126);
 
 const DATA = (length: number = 10) =>
   Array.from({ length }, (_, index) => ({
     month: new Date(2020, index + 1).toLocaleString("default", {
       month: "long",
     }),
-    listenCount: Math.floor(Math.random() * (100 - 50 + 1)) + 50,
+    listenCount: Math.floor(random() * (100 - 50 + 1)) + 50,
   }));
 
 export default function ScatterPage(props: { segment: string }) {
@@ -31,7 +34,7 @@ export default function ScatterPage(props: { segment: string }) {
   const isDark = useDarkMode();
   const [data, setData] = useState(DATA(5));
   const [radius, setRadius] = useState(10);
-  const [shape, setShape] = useState("circle" as ScatterShape);
+  const [shape, setShape] = useState<ScatterShape>("circle");
   const { state, isActive } = useChartPressState({
     x: "",
     y: { listenCount: 0 },

@@ -1,8 +1,8 @@
 import * as React from "react";
-import { Path, type PathProps, type SkPath } from "react-native-skia";
+import { type PathProps, type SkPath } from "react-native-skia";
 import type { ChartBounds, PointsArray } from "../../types";
-import { AnimatedPath } from "./AnimatedPath";
-import type { PathAnimationConfig } from "../../hooks/useAnimatedPath";
+import { MarkPath } from "./MarkPath";
+import type { PathAnimationConfig } from "../../shared/animation/useAnimatedPath";
 import {
   useCandlestickPaths,
   type CandlestickColors,
@@ -10,6 +10,9 @@ import {
   type CandlestickBodyPathOptions,
   type CandlestickWickPathOptions,
 } from "../hooks/useCandlestickPaths";
+import { useMarkHitShapeRegistry } from "../hooks/useMarkHitShapeRegistry";
+import { useCartesianHitShapes } from "../contexts/CartesianHitShapeContext";
+import { getCandlestickHitShapes } from "../utils/press/getMarkHitShapes";
 
 type SharedPathOptions = Partial<
   Pick<PathProps, "blendMode" | "opacity" | "antiAlias">
@@ -48,24 +51,16 @@ const CandlestickPath = ({
 }: CandlestickPathProps) => {
   const { children, ...pathOptions } = options;
 
-  if (animate) {
-    return (
-      <AnimatedPath
-        path={path}
-        style={style}
-        {...sharedOptions}
-        {...pathOptions}
-        animate={animate}
-      >
-        {children}
-      </AnimatedPath>
-    );
-  }
-
   return (
-    <Path path={path} style={style} {...sharedOptions} {...pathOptions}>
+    <MarkPath
+      path={path}
+      style={style}
+      {...sharedOptions}
+      {...pathOptions}
+      animate={animate}
+    >
       {children}
-    </Path>
+    </MarkPath>
   );
 };
 
@@ -102,6 +97,14 @@ export const Candlestick = ({
     candleOptions,
   });
   const sharedOptions = { blendMode, opacity, antiAlias };
+
+  const hitShapeRegistry = useMarkHitShapeRegistry("vertical");
+  const { geometry } = paths;
+  const hitShapes = React.useMemo(
+    () => (hitShapeRegistry ? getCandlestickHitShapes(geometry) : null),
+    [geometry, hitShapeRegistry],
+  );
+  useCartesianHitShapes(hitShapeRegistry, hitShapes);
 
   if (paths.mode === "custom") {
     return (

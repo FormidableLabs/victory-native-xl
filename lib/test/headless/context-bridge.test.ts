@@ -1,11 +1,14 @@
-import { createElement, type ReactElement } from "react";
+import { type ComponentProps, createElement, type ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   App,
   CartesianFixture,
+  CartesianInternalFixture,
+  type InternalObservations,
   LocaleContext,
   makeObservations,
   PolarFixture,
+  PolarInternalFixture,
   ThemeContext,
   type Observations,
 } from "./fixtures/contextBridgeCharts";
@@ -39,13 +42,35 @@ describe("contexts inside the canvas", () => {
     await root.unmount();
   });
 
+  it("provides CartesianChart's internal contexts to its marks", async () => {
+    const seen: InternalObservations = {};
+    const root = createHostRoot();
+    await root.render(createElement(CartesianInternalFixture, { seen }));
+
+    expect(seen.bandStep).toBeGreaterThan(0);
+    expect(seen.axisMatrix).toBeDefined();
+
+    await root.unmount();
+  });
+
+  it("provides PolarChart's internal contexts to its marks", async () => {
+    const seen: InternalObservations = {};
+    const root = createHostRoot();
+    await root.render(createElement(PolarInternalFixture, { seen }));
+
+    expect(seen.canvasSize).toEqual({ width: 200, height: 120 });
+    expect(seen.hitLayers?.layers).toBeDefined();
+
+    await root.unmount();
+  });
+
   describe.each(CHARTS)("%s", (_name, Fixture) => {
-    const mount = async (seen: Observations, contexts?: unknown) => {
+    const mount = async (
+      seen: Observations,
+      contexts?: ComponentProps<Fixture>["contexts"],
+    ) => {
       const root = createHostRoot();
-      const chart = createElement(Fixture, {
-        seen,
-        contexts: contexts as never,
-      });
+      const chart = createElement(Fixture, { seen, contexts });
       await root.render(app("dark", "fr", chart));
       return { root, chart };
     };

@@ -1,0 +1,2093 @@
+{
+  "version": 1,
+  "notes": [
+    "Selection, tap, hover and press-vs-pinch sequences for reduceChartPress. Same data fixtures, init and hit rule as press-sequences.json, plus the fixtures below.",
+    "Events: those of press-sequences.json, plus [\"SELECT\", index, state?] [\"SELECT\", \"point\", x, y, state?] [\"CLEAR\", state?] [\"TAP\", x, y] [\"HOVER\", x, y] [\"HOVER_EXIT\"] and [\"STATES_CHANGED\", n, seed?] (seed: per new state, a data index or null; or \"read\": the seed the chart reads from the states it keeps, isSelected ? matchedIndex : null, null for added states). `state` defaults to 0.",
+    "Sequence keys (context): tap (bool), maxDistance (px, default Infinity), selectOnRelease (bool), hover (bool), pinch (bool = pinchEnabled). All default false.",
+    "Expect keys: those of press-sequences.json plus isSelected (bool per state), selected (data index or null per state), yIndex (per state), hover (bool). Invariants I1-I8 (with hover and selection) and the selection rules are checked after every event.",
+    "Taps: one finger pending since the last idle, UP within 10 px of its DOWN point, tap enabled. Any second DOWN while pending (accepted or ignored for capacity) spoils the tap.",
+    "The runner must throw on any event name, fixture key, sequence key or expect key it does not know."
+  ],
+  "fixtures": {
+    "five-points": {
+      "orientation": "vertical",
+      "ox": [
+        0,
+        100,
+        200,
+        300,
+        400
+      ],
+      "ix": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "y": {
+        "a": {
+          "o": [
+            400,
+            300,
+            200,
+            100,
+            0
+          ],
+          "i": [
+            0,
+            10,
+            20,
+            30,
+            40
+          ]
+        }
+      },
+      "plotBounds": {
+        "left": 0,
+        "right": 400,
+        "top": 0,
+        "bottom": 400
+      }
+    },
+    "five-points-narrow": {
+      "orientation": "vertical",
+      "ox": [
+        0,
+        50,
+        100,
+        150,
+        200
+      ],
+      "ix": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "y": {
+        "a": {
+          "o": [
+            200,
+            150,
+            100,
+            50,
+            0
+          ],
+          "i": [
+            0,
+            10,
+            20,
+            30,
+            40
+          ]
+        }
+      },
+      "plotBounds": {
+        "left": 0,
+        "right": 200,
+        "top": 0,
+        "bottom": 200
+      }
+    },
+    "three-points": {
+      "orientation": "vertical",
+      "ox": [
+        0,
+        200,
+        400
+      ],
+      "ix": [
+        0,
+        1,
+        2
+      ],
+      "y": {
+        "a": {
+          "o": [
+            400,
+            200,
+            0
+          ],
+          "i": [
+            0,
+            20,
+            40
+          ]
+        }
+      },
+      "plotBounds": {
+        "left": 0,
+        "right": 400,
+        "top": 0,
+        "bottom": 400
+      }
+    },
+    "empty": {
+      "orientation": "vertical",
+      "ox": [],
+      "ix": [],
+      "y": {
+        "a": {
+          "o": [],
+          "i": []
+        }
+      },
+      "plotBounds": {
+        "left": 0,
+        "right": 400,
+        "top": 0,
+        "bottom": 400
+      }
+    },
+    "five-points-shifted": {
+      "orientation": "vertical",
+      "ox": [
+        0,
+        100,
+        200,
+        300,
+        400
+      ],
+      "ix": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "y": {
+        "a": {
+          "o": [
+            400,
+            300,
+            200,
+            100,
+            0
+          ],
+          "i": [
+            0,
+            10,
+            20,
+            30,
+            40
+          ]
+        }
+      },
+      "plotBounds": {
+        "left": 0,
+        "right": 400,
+        "top": 0,
+        "bottom": 400
+      }
+    },
+    "five-points-reversed": {
+      "orientation": "vertical",
+      "ox": [
+        0,
+        100,
+        200,
+        300,
+        400
+      ],
+      "ix": [
+        4,
+        3,
+        2,
+        1,
+        0
+      ],
+      "y": {
+        "a": {
+          "o": [
+            400,
+            300,
+            200,
+            100,
+            0
+          ],
+          "i": [
+            0,
+            10,
+            20,
+            30,
+            40
+          ]
+        }
+      },
+      "plotBounds": {
+        "left": 0,
+        "right": 400,
+        "top": 0,
+        "bottom": 400
+      }
+    },
+    "four-points-no-2": {
+      "orientation": "vertical",
+      "ox": [
+        0,
+        100,
+        200,
+        300
+      ],
+      "ix": [
+        0,
+        1,
+        3,
+        4
+      ],
+      "y": {
+        "a": {
+          "o": [
+            400,
+            300,
+            200,
+            100
+          ],
+          "i": [
+            0,
+            10,
+            30,
+            40
+          ]
+        }
+      },
+      "plotBounds": {
+        "left": 0,
+        "right": 400,
+        "top": 0,
+        "bottom": 400
+      }
+    },
+    "dup-keys": {
+      "orientation": "vertical",
+      "ox": [
+        0,
+        100,
+        200,
+        300,
+        400
+      ],
+      "ix": [
+        0,
+        1,
+        1,
+        2,
+        1
+      ],
+      "y": {
+        "a": {
+          "o": [
+            400,
+            300,
+            200,
+            100,
+            0
+          ],
+          "i": [
+            0,
+            10,
+            20,
+            30,
+            40
+          ]
+        }
+      },
+      "plotBounds": {
+        "left": 0,
+        "right": 400,
+        "top": 0,
+        "bottom": 400
+      }
+    },
+    "dup-keys-b": {
+      "orientation": "vertical",
+      "ox": [
+        0,
+        100,
+        200,
+        300
+      ],
+      "ix": [
+        1,
+        0,
+        1,
+        2
+      ],
+      "y": {
+        "a": {
+          "o": [
+            400,
+            300,
+            200,
+            100
+          ],
+          "i": [
+            0,
+            10,
+            20,
+            30
+          ]
+        }
+      },
+      "plotBounds": {
+        "left": 0,
+        "right": 400,
+        "top": 0,
+        "bottom": 400
+      }
+    }
+  },
+  "init": {
+    "x": 0,
+    "y": {
+      "a": 0
+    }
+  },
+  "sequences": [
+    {
+      "id": "X01",
+      "name": "SELECT on idle shows the selection without a finger",
+      "pressStates": 1,
+      "data": "five-points",
+      "events": [
+        [
+          "SELECT",
+          2
+        ]
+      ],
+      "expect": {
+        "phase": "idle",
+        "isActive": [
+          false
+        ],
+        "isSelected": [
+          true
+        ],
+        "selected": [
+          2
+        ],
+        "matchedIndex": [
+          2
+        ],
+        "xValue": [
+          2
+        ]
+      }
+    },
+    {
+      "id": "X02",
+      "name": "SELECT then CLEAR resets to init",
+      "pressStates": 1,
+      "data": "five-points",
+      "events": [
+        [
+          "SELECT",
+          2
+        ],
+        [
+          "CLEAR"
+        ]
+      ],
+      "expect": {
+        "isSelected": [
+          false
+        ],
+        "selected": [
+          null
+        ],
+        "matchedIndex": [
+          -1
+        ],
+        "xValue": [
+          "init"
+        ]
+      }
+    },
+    {
+      "id": "X03",
+      "name": "SELECT out of range on non-empty data is a no-op",
+      "pressStates": 1,
+      "data": "five-points",
+      "events": [
+        [
+          "SELECT",
+          7
+        ]
+      ],
+      "expect": {
+        "isSelected": [
+          false
+        ],
+        "selected": [
+          null
+        ],
+        "matchedIndex": [
+          -1
+        ]
+      }
+    },
+    {
+      "id": "X04",
+      "name": "a selection survives pan and zoom",
+      "pressStates": 1,
+      "data": "five-points",
+      "events": [
+        [
+          "SELECT",
+          1
+        ],
+        [
+          "TRANSFORM_CHANGED",
+          2,
+          1,
+          -200,
+          0
+        ]
+      ],
+      "expect": {
+        "isSelected": [
+          true
+        ],
+        "selected": [
+          1
+        ],
+        "matchedIndex": [
+          1
+        ]
+      }
+    },
+    {
+      "id": "X05",
+      "name": "data change remaps by key: appended and shifted data",
+      "pressStates": 1,
+      "data": "five-points",
+      "events": [
+        [
+          "SELECT",
+          2
+        ],
+        [
+          "DATA_CHANGED",
+          "five-points-shifted",
+          2
+        ]
+      ],
+      "expect": {
+        "isSelected": [
+          true
+        ],
+        "selected": [
+          1
+        ],
+        "matchedIndex": [
+          1
+        ],
+        "xValue": [
+          2
+        ]
+      }
+    },
+    {
+      "id": "X06",
+      "name": "data change that loses the key clears to init",
+      "pressStates": 1,
+      "data": "five-points",
+      "events": [
+        [
+          "SELECT",
+          2
+        ],
+        [
+          "DATA_CHANGED",
+          "four-points-no-2",
+          2
+        ]
+      ],
+      "expect": {
+        "isSelected": [
+          false
+        ],
+        "selected": [
+          null
+        ],
+        "matchedIndex": [
+          -1
+        ],
+        "xValue": [
+          "init"
+        ]
+      }
+    },
+    {
+      "id": "X07",
+      "name": "data change remaps a reordered key",
+      "pressStates": 1,
+      "data": "five-points",
+      "events": [
+        [
+          "SELECT",
+          1
+        ],
+        [
+          "DATA_CHANGED",
+          "five-points-reversed",
+          2
+        ]
+      ],
+      "expect": {
+        "selected": [
+          3
+        ],
+        "matchedIndex": [
+          3
+        ],
+        "xValue": [
+          1
+        ]
+      }
+    },
+    {
+      "id": "X08",
+      "name": "duplicate keys: the rank-th occurrence (rank 0)",
+      "pressStates": 1,
+      "data": "dup-keys",
+      "events": [
+        [
+          "SELECT",
+          1
+        ],
+        [
+          "DATA_CHANGED",
+          "dup-keys-b",
+          2
+        ]
+      ],
+      "expect": {
+        "selected": [
+          0
+        ],
+        "matchedIndex": [
+          0
+        ]
+      }
+    },
+    {
+      "id": "X09",
+      "name": "duplicate keys: fewer occurrences fall back to the last one",
+      "pressStates": 1,
+      "data": "dup-keys",
+      "events": [
+        [
+          "SELECT",
+          4
+        ],
+        [
+          "DATA_CHANGED",
+          "dup-keys-b",
+          2
+        ]
+      ],
+      "expect": {
+        "selected": [
+          2
+        ],
+        "matchedIndex": [
+          2
+        ]
+      }
+    },
+    {
+      "id": "X10",
+      "name": "SELECT on empty data resolves when data arrives",
+      "pressStates": 1,
+      "data": "empty",
+      "events": [
+        [
+          "SELECT",
+          2
+        ],
+        [
+          "DATA_CHANGED",
+          "five-points",
+          1
+        ]
+      ],
+      "expect": {
+        "isSelected": [
+          true
+        ],
+        "selected": [
+          2
+        ],
+        "matchedIndex": [
+          2
+        ]
+      }
+    },
+    {
+      "id": "X11",
+      "name": "SELECT on empty data, then data where the index is invalid: dropped",
+      "pressStates": 1,
+      "data": "empty",
+      "events": [
+        [
+          "SELECT",
+          4
+        ],
+        [
+          "DATA_CHANGED",
+          "three-points",
+          1
+        ]
+      ],
+      "expect": {
+        "isSelected": [
+          false
+        ],
+        "selected": [
+          null
+        ],
+        "matchedIndex": [
+          -1
+        ]
+      }
+    },
+    {
+      "id": "X12",
+      "name": "a press previews; on release the selection shows again",
+      "pressStates": 1,
+      "data": "five-points",
+      "events": [
+        [
+          "SELECT",
+          1
+        ],
+        [
+          "DOWN",
+          1,
+          330,
+          50
+        ],
+        [
+          "ACTIVATE"
+        ],
+        [
+          "UP",
+          1
+        ],
+        [
+          "END"
+        ],
+        [
+          "FINALIZE",
+          false
+        ]
+      ],
+      "expect": {
+        "phase": "idle",
+        "isActive": [
+          false
+        ],
+        "isSelected": [
+          true
+        ],
+        "matchedIndex": [
+          1
+        ]
+      }
+    },
+    {
+      "id": "X13",
+      "name": "a finger on a selected state shows the finger",
+      "pressStates": 1,
+      "data": "five-points",
+      "events": [
+        [
+          "SELECT",
+          1
+        ],
+        [
+          "DOWN",
+          1,
+          330,
+          50
+        ],
+        [
+          "ACTIVATE"
+        ]
+      ],
+      "expect": {
+        "phase": "scrubbing",
+        "isActive": [
+          true
+        ],
+        "isSelected": [
+          true
+        ],
+        "selected": [
+          1
+        ],
+        "matchedIndex": [
+          3
+        ]
+      }
+    },
+    {
+      "id": "X14",
+      "name": "selectOnRelease: the last pressed category becomes the selection",
+      "selectOnRelease": true,
+      "pressStates": 1,
+      "data": "five-points",
+      "events": [
+        [
+          "DOWN",
+          1,
+          330,
+          50
+        ],
+        [
+          "ACTIVATE"
+        ],
+        [
+          "MOVE",
+          1,
+          230,
+          50
+        ],
+        [
+          "UP",
+          1
+        ],
+        [
+          "END"
+        ],
+        [
+          "FINALIZE",
+          false
+        ]
+      ],
+      "expect": {
+        "phase": "idle",
+        "isActive": [
+          false
+        ],
+        "isSelected": [
+          true
+        ],
+        "selected": [
+          2
+        ],
+        "matchedIndex": [
+          2
+        ]
+      }
+    },
+    {
+      "id": "X15",
+      "name": "selectOnRelease replaces an earlier selection",
+      "selectOnRelease": true,
+      "pressStates": 1,
+      "data": "five-points",
+      "events": [
+        [
+          "SELECT",
+          0
+        ],
+        [
+          "DOWN",
+          1,
+          390,
+          50
+        ],
+        [
+          "ACTIVATE"
+        ],
+        [
+          "UP",
+          1
+        ],
+        [
+          "END"
+        ],
+        [
+          "FINALIZE",
+          false
+        ]
+      ],
+      "expect": {
+        "selected": [
+          4
+        ],
+        "matchedIndex": [
+          4
+        ]
+      }
+    },
+    {
+      "id": "X16",
+      "name": "tap selects the nearest category",
+      "tap": true,
+      "pressStates": 1,
+      "data": "five-points",
+      "events": [
+        [
+          "DOWN",
+          1,
+          130,
+          50
+        ],
+        [
+          "UP",
+          1
+        ]
+      ],
+      "expect": {
+        "phase": "idle",
+        "isActive": [
+          false
+        ],
+        "isSelected": [
+          true
+        ],
+        "selected": [
+          1
+        ],
+        "matchedIndex": [
+          1
+        ]
+      }
+    },
+    {
+      "id": "X17",
+      "name": "tap on the selected category clears it (toggle)",
+      "tap": true,
+      "pressStates": 1,
+      "data": "five-points",
+      "events": [
+        [
+          "SELECT",
+          1
+        ],
+        [
+          "DOWN",
+          1,
+          120,
+          50
+        ],
+        [
+          "UP",
+          1
+        ]
+      ],
+      "expect": {
+        "isSelected": [
+          false
+        ],
+        "selected": [
+          null
+        ],
+        "matchedIndex": [
+          -1
+        ]
+      }
+    },
+    {
+      "id": "X18",
+      "name": "tap on another category moves the selection",
+      "tap": true,
+      "pressStates": 1,
+      "data": "five-points",
+      "events": [
+        [
+          "SELECT",
+          1
+        ],
+        [
+          "DOWN",
+          1,
+          290,
+          50
+        ],
+        [
+          "UP",
+          1
+        ]
+      ],
+      "expect": {
+        "selected": [
+          3
+        ],
+        "matchedIndex": [
+          3
+        ]
+      }
+    },
+    {
+      "id": "X19",
+      "name": "movement beyond the 10 px slop is not a tap",
+      "tap": true,
+      "pressStates": 1,
+      "data": "five-points",
+      "events": [
+        [
+          "DOWN",
+          1,
+          100,
+          50
+        ],
+        [
+          "MOVE",
+          1,
+          115,
+          50
+        ],
+        [
+          "UP",
+          1
+        ]
+      ],
+      "expect": {
+        "isSelected": [
+          false
+        ],
+        "selected": [
+          null
+        ],
+        "matchedIndex": [
+          -1
+        ]
+      }
+    },
+    {
+      "id": "X20",
+      "name": "movement within the slop taps at the down point",
+      "tap": true,
+      "pressStates": 1,
+      "data": "five-points",
+      "events": [
+        [
+          "DOWN",
+          1,
+          140,
+          50
+        ],
+        [
+          "MOVE",
+          1,
+          148,
+          54
+        ],
+        [
+          "UP",
+          1
+        ]
+      ],
+      "expect": {
+        "selected": [
+          1
+        ],
+        "matchedIndex": [
+          1
+        ]
+      }
+    },
+    {
+      "id": "X21",
+      "name": "tap outside the plot misses and clears",
+      "tap": true,
+      "pressStates": 1,
+      "data": "five-points",
+      "events": [
+        [
+          "SELECT",
+          2
+        ],
+        [
+          "DOWN",
+          1,
+          200,
+          450
+        ],
+        [
+          "UP",
+          1
+        ]
+      ],
+      "expect": {
+        "isSelected": [
+          false
+        ],
+        "selected": [
+          null
+        ]
+      }
+    },
+    {
+      "id": "X22",
+      "name": "tap farther than maxDistance misses and clears (#460)",
+      "tap": true,
+      "maxDistance": 20,
+      "pressStates": 1,
+      "data": "five-points",
+      "events": [
+        [
+          "SELECT",
+          2
+        ],
+        [
+          "DOWN",
+          1,
+          150,
+          50
+        ],
+        [
+          "UP",
+          1
+        ]
+      ],
+      "expect": {
+        "isSelected": [
+          false
+        ],
+        "selected": [
+          null
+        ]
+      }
+    },
+    {
+      "id": "X23",
+      "name": "maxDistance is measured to the transformed category position",
+      "tap": true,
+      "maxDistance": 20,
+      "pressStates": 1,
+      "data": "five-points",
+      "events": [
+        [
+          "TRANSFORM_CHANGED",
+          2,
+          1,
+          0,
+          0
+        ],
+        [
+          "DOWN",
+          1,
+          390,
+          50
+        ],
+        [
+          "UP",
+          1
+        ]
+      ],
+      "expect": {
+        "selected": [
+          2
+        ],
+        "matchedIndex": [
+          2
+        ]
+      }
+    },
+    {
+      "id": "X24",
+      "name": "tap off: a quick tap stays a no-op",
+      "tap": false,
+      "pressStates": 1,
+      "data": "five-points",
+      "events": [
+        [
+          "DOWN",
+          1,
+          130,
+          50
+        ],
+        [
+          "UP",
+          1
+        ]
+      ],
+      "expect": {
+        "phase": "idle",
+        "isSelected": [
+          false
+        ],
+        "matchedIndex": [
+          -1
+        ]
+      }
+    },
+    {
+      "id": "X25",
+      "name": "a second finger spoils the tap",
+      "tap": true,
+      "pressStates": 2,
+      "data": "five-points",
+      "events": [
+        [
+          "DOWN",
+          1,
+          100,
+          50
+        ],
+        [
+          "DOWN",
+          2,
+          300,
+          50
+        ],
+        [
+          "UP",
+          1
+        ],
+        [
+          "UP",
+          2
+        ]
+      ],
+      "expect": {
+        "phase": "idle",
+        "isSelected": [
+          false,
+          false
+        ],
+        "matchedIndex": [
+          -1,
+          -1
+        ]
+      }
+    },
+    {
+      "id": "X26",
+      "name": "explicit TAP event",
+      "tap": true,
+      "pressStates": 1,
+      "data": "five-points",
+      "events": [
+        [
+          "TAP",
+          330,
+          50
+        ]
+      ],
+      "expect": {
+        "selected": [
+          3
+        ],
+        "matchedIndex": [
+          3
+        ]
+      }
+    },
+    {
+      "id": "X27",
+      "name": "taps drive state 0 only",
+      "tap": true,
+      "pressStates": 2,
+      "data": "five-points",
+      "events": [
+        [
+          "SELECT",
+          1,
+          1
+        ],
+        [
+          "TAP",
+          0,
+          50
+        ]
+      ],
+      "expect": {
+        "selected": [
+          0,
+          1
+        ],
+        "isSelected": [
+          true,
+          true
+        ]
+      }
+    },
+    {
+      "id": "X28",
+      "name": "hover drives state 0 like a press",
+      "hover": true,
+      "pressStates": 1,
+      "data": "five-points",
+      "events": [
+        [
+          "HOVER",
+          230,
+          50
+        ]
+      ],
+      "expect": {
+        "phase": "idle",
+        "hover": true,
+        "isActive": [
+          true
+        ],
+        "isSelected": [
+          false
+        ],
+        "matchedIndex": [
+          2
+        ]
+      }
+    },
+    {
+      "id": "X29",
+      "name": "hover exit shows the selection again",
+      "hover": true,
+      "pressStates": 1,
+      "data": "five-points",
+      "events": [
+        [
+          "SELECT",
+          4
+        ],
+        [
+          "HOVER",
+          30,
+          50
+        ],
+        [
+          "HOVER_EXIT"
+        ]
+      ],
+      "expect": {
+        "hover": false,
+        "isActive": [
+          false
+        ],
+        "isSelected": [
+          true
+        ],
+        "matchedIndex": [
+          4
+        ]
+      }
+    },
+    {
+      "id": "X30",
+      "name": "a finger takes over from hover",
+      "hover": true,
+      "pressStates": 1,
+      "data": "five-points",
+      "events": [
+        [
+          "HOVER",
+          30,
+          50
+        ],
+        [
+          "DOWN",
+          1,
+          330,
+          50
+        ],
+        [
+          "ACTIVATE"
+        ]
+      ],
+      "expect": {
+        "phase": "scrubbing",
+        "hover": false,
+        "isActive": [
+          true
+        ],
+        "matchedIndex": [
+          3
+        ]
+      }
+    },
+    {
+      "id": "X31",
+      "name": "hover waits while a finger is pending",
+      "hover": true,
+      "pressStates": 1,
+      "data": "five-points",
+      "events": [
+        [
+          "DOWN",
+          1,
+          330,
+          50
+        ],
+        [
+          "HOVER",
+          30,
+          50
+        ]
+      ],
+      "expect": {
+        "phase": "pending",
+        "hover": false,
+        "isActive": [
+          false
+        ]
+      }
+    },
+    {
+      "id": "X32",
+      "name": "a second finger before activation fails the press when pinch is on",
+      "pinch": true,
+      "pressStates": 2,
+      "data": "five-points",
+      "events": [
+        [
+          "DOWN",
+          1,
+          100,
+          50
+        ],
+        [
+          "DOWN",
+          2,
+          300,
+          50
+        ],
+        [
+          "ACTIVATE"
+        ]
+      ],
+      "expect": {
+        "phase": "idle",
+        "isActive": [
+          false,
+          false
+        ],
+        "matchedIndex": [
+          -1,
+          -1
+        ]
+      }
+    },
+    {
+      "id": "X33",
+      "name": "sequential multi-press on a pinch chart",
+      "pinch": true,
+      "pressStates": 2,
+      "data": "five-points",
+      "events": [
+        [
+          "DOWN",
+          1,
+          100,
+          50
+        ],
+        [
+          "ACTIVATE"
+        ],
+        [
+          "DOWN",
+          2,
+          300,
+          50
+        ]
+      ],
+      "expect": {
+        "phase": "scrubbing",
+        "isActive": [
+          true,
+          true
+        ],
+        "matchedIndex": [
+          1,
+          3
+        ]
+      }
+    },
+    {
+      "id": "X34",
+      "name": "no pinch: two pending fingers both activate",
+      "pinch": false,
+      "pressStates": 2,
+      "data": "five-points",
+      "events": [
+        [
+          "DOWN",
+          1,
+          100,
+          50
+        ],
+        [
+          "DOWN",
+          2,
+          300,
+          50
+        ],
+        [
+          "ACTIVATE"
+        ]
+      ],
+      "expect": {
+        "phase": "scrubbing",
+        "isActive": [
+          true,
+          true
+        ],
+        "matchedIndex": [
+          1,
+          3
+        ]
+      }
+    },
+    {
+      "id": "X35",
+      "name": "STATES_CHANGED seeds selections from the new states",
+      "pressStates": 1,
+      "data": "five-points",
+      "events": [
+        [
+          "STATES_CHANGED",
+          2,
+          [
+            3,
+            null
+          ]
+        ]
+      ],
+      "expect": {
+        "isSelected": [
+          true,
+          false
+        ],
+        "selected": [
+          3,
+          null
+        ],
+        "matchedIndex": [
+          3,
+          -1
+        ]
+      }
+    },
+    {
+      "id": "X36",
+      "name": "a selection survives unmount and remount through the seed",
+      "pressStates": 1,
+      "data": "five-points",
+      "events": [
+        [
+          "SELECT",
+          2
+        ],
+        [
+          "UNMOUNT"
+        ],
+        [
+          "STATES_CHANGED",
+          1,
+          [
+            2
+          ]
+        ]
+      ],
+      "expect": {
+        "isSelected": [
+          true
+        ],
+        "selected": [
+          2
+        ],
+        "matchedIndex": [
+          2
+        ]
+      }
+    },
+    {
+      "id": "X37",
+      "name": "selectAt: SELECT at a point",
+      "pressStates": 1,
+      "data": "five-points",
+      "events": [
+        [
+          "SELECT",
+          "point",
+          260,
+          50
+        ]
+      ],
+      "expect": {
+        "isSelected": [
+          true
+        ],
+        "selected": [
+          3
+        ],
+        "matchedIndex": [
+          3
+        ]
+      }
+    },
+    {
+      "id": "X38",
+      "name": "a point selection remaps by key and drops the point",
+      "pressStates": 1,
+      "data": "five-points",
+      "events": [
+        [
+          "SELECT",
+          "point",
+          260,
+          50
+        ],
+        [
+          "DATA_CHANGED",
+          "five-points-shifted",
+          2
+        ]
+      ],
+      "expect": {
+        "selected": [
+          2
+        ],
+        "matchedIndex": [
+          2
+        ],
+        "yIndex": [
+          -1
+        ]
+      }
+    },
+    {
+      "id": "X39",
+      "name": "SELECT is idempotent",
+      "pressStates": 1,
+      "data": "five-points",
+      "events": [
+        [
+          "SELECT",
+          2
+        ],
+        [
+          "SELECT",
+          2
+        ]
+      ],
+      "expect": {
+        "isSelected": [
+          true
+        ],
+        "selected": [
+          2
+        ],
+        "matchedIndex": [
+          2
+        ]
+      }
+    },
+    {
+      "id": "X40",
+      "name": "data change while scrubbing remaps the selection under the finger",
+      "pressStates": 1,
+      "data": "five-points",
+      "events": [
+        [
+          "SELECT",
+          1
+        ],
+        [
+          "DOWN",
+          1,
+          330,
+          50
+        ],
+        [
+          "ACTIVATE"
+        ],
+        [
+          "DATA_CHANGED",
+          "five-points-shifted",
+          2
+        ]
+      ],
+      "expect": {
+        "phase": "scrubbing",
+        "isActive": [
+          true
+        ],
+        "selected": [
+          0
+        ],
+        "matchedIndex": [
+          3
+        ]
+      }
+    },
+    {
+      "id": "X41",
+      "name": "layout change re-applies the selection",
+      "pressStates": 1,
+      "data": "five-points",
+      "events": [
+        [
+          "SELECT",
+          2
+        ],
+        [
+          "LAYOUT_CHANGED",
+          "five-points-narrow"
+        ]
+      ],
+      "expect": {
+        "isSelected": [
+          true
+        ],
+        "selected": [
+          2
+        ],
+        "matchedIndex": [
+          2
+        ]
+      }
+    },
+    {
+      "id": "X42",
+      "name": "a finger lifted while scrubbing is not a tap",
+      "tap": true,
+      "pressStates": 2,
+      "data": "five-points",
+      "events": [
+        [
+          "DOWN",
+          1,
+          100,
+          50
+        ],
+        [
+          "ACTIVATE"
+        ],
+        [
+          "DOWN",
+          2,
+          300,
+          50
+        ],
+        [
+          "UP",
+          2
+        ]
+      ],
+      "expect": {
+        "phase": "scrubbing",
+        "isSelected": [
+          false,
+          false
+        ]
+      }
+    },
+    {
+      "id": "X43",
+      "name": "hover re-applies through a new transform",
+      "hover": true,
+      "pressStates": 1,
+      "data": "five-points",
+      "events": [
+        [
+          "TRANSFORM_CHANGED",
+          2,
+          1,
+          -200,
+          0
+        ],
+        [
+          "HOVER",
+          300,
+          50
+        ],
+        [
+          "TRANSFORM_CHANGED",
+          1,
+          1,
+          100,
+          0
+        ]
+      ],
+      "expect": {
+        "hover": true,
+        "isActive": [
+          true
+        ],
+        "matchedIndex": [
+          2
+        ]
+      }
+    },
+    {
+      "id": "X44",
+      "name": "a cancelled touch is not a tap, even when it arrives before FINALIZE (Android: a transform pan takes the finger before the press sees a move)",
+      "tap": true,
+      "pressStates": 1,
+      "data": "five-points",
+      "events": [
+        [
+          "DOWN",
+          1,
+          200,
+          50
+        ],
+        [
+          "UP_CANCELLED",
+          1
+        ],
+        [
+          "FINALIZE",
+          true
+        ]
+      ],
+      "expect": {
+        "phase": "idle",
+        "isSelected": [
+          false
+        ],
+        "selected": [
+          null
+        ],
+        "matchedIndex": [
+          -1
+        ]
+      }
+    },
+    {
+      "id": "X45",
+      "name": "a cancelled touch on the selected category keeps the selection (no toggle)",
+      "tap": true,
+      "pressStates": 1,
+      "data": "five-points",
+      "events": [
+        [
+          "SELECT",
+          1
+        ],
+        [
+          "DOWN",
+          1,
+          120,
+          50
+        ],
+        [
+          "UP_CANCELLED",
+          1
+        ],
+        [
+          "FINALIZE",
+          true
+        ]
+      ],
+      "expect": {
+        "phase": "idle",
+        "isSelected": [
+          true
+        ],
+        "selected": [
+          1
+        ],
+        "matchedIndex": [
+          1
+        ]
+      }
+    },
+    {
+      "id": "X46",
+      "name": "a selection made before data keeps isSelected, so a states change carries it in the seed the chart reads, and data resolves it",
+      "pressStates": 1,
+      "data": "empty",
+      "events": [
+        [
+          "SELECT",
+          2
+        ],
+        [
+          "STATES_CHANGED",
+          1,
+          "read"
+        ],
+        [
+          "DATA_CHANGED",
+          "five-points",
+          1
+        ]
+      ],
+      "expect": {
+        "isSelected": [
+          true
+        ],
+        "selected": [
+          2
+        ],
+        "matchedIndex": [
+          2
+        ]
+      }
+    },
+    {
+      "id": "X47",
+      "name": "hover resumes after a click: the tap selects, then hover previews over it",
+      "tap": true,
+      "hover": true,
+      "pressStates": 1,
+      "data": "five-points",
+      "events": [
+        [
+          "HOVER",
+          230,
+          50
+        ],
+        [
+          "DOWN",
+          1,
+          230,
+          50
+        ],
+        [
+          "UP",
+          1
+        ]
+      ],
+      "expect": {
+        "phase": "idle",
+        "hover": true,
+        "isActive": [
+          true
+        ],
+        "isSelected": [
+          true
+        ],
+        "matchedIndex": [
+          2
+        ]
+      }
+    },
+    {
+      "id": "X48",
+      "name": "hover resumes after a scrub at the last hover point",
+      "hover": true,
+      "pressStates": 1,
+      "data": "five-points",
+      "events": [
+        [
+          "HOVER",
+          30,
+          50
+        ],
+        [
+          "DOWN",
+          1,
+          330,
+          50
+        ],
+        [
+          "ACTIVATE"
+        ],
+        [
+          "MOVE",
+          1,
+          130,
+          50
+        ],
+        [
+          "HOVER",
+          430,
+          50
+        ],
+        [
+          "UP",
+          1
+        ]
+      ],
+      "expect": {
+        "phase": "idle",
+        "hover": true,
+        "isActive": [
+          true
+        ],
+        "matchedIndex": [
+          4
+        ]
+      }
+    },
+    {
+      "id": "X49",
+      "name": "hover resumes when the press gesture ends",
+      "hover": true,
+      "pressStates": 1,
+      "data": "five-points",
+      "events": [
+        [
+          "HOVER",
+          30,
+          50
+        ],
+        [
+          "DOWN",
+          1,
+          330,
+          50
+        ],
+        [
+          "ACTIVATE"
+        ],
+        [
+          "END"
+        ]
+      ],
+      "expect": {
+        "phase": "idle",
+        "hover": true,
+        "isActive": [
+          true
+        ],
+        "matchedIndex": [
+          0
+        ]
+      }
+    },
+    {
+      "id": "X50",
+      "name": "a pointer that enters during a press drives state 0 when it ends",
+      "hover": true,
+      "pressStates": 1,
+      "data": "five-points",
+      "events": [
+        [
+          "DOWN",
+          1,
+          330,
+          50
+        ],
+        [
+          "ACTIVATE"
+        ],
+        [
+          "HOVER",
+          130,
+          50
+        ],
+        [
+          "UP",
+          1
+        ]
+      ],
+      "expect": {
+        "phase": "idle",
+        "hover": true,
+        "isActive": [
+          true
+        ],
+        "matchedIndex": [
+          1
+        ]
+      }
+    },
+    {
+      "id": "X51",
+      "name": "a pinch that takes the fingers keeps hover paused until the pointer moves",
+      "hover": true,
+      "pinch": true,
+      "pressStates": 1,
+      "data": "five-points",
+      "events": [
+        [
+          "HOVER",
+          30,
+          50
+        ],
+        [
+          "DOWN",
+          1,
+          330,
+          50
+        ],
+        [
+          "DOWN",
+          2,
+          350,
+          50
+        ],
+        [
+          "UP",
+          1
+        ],
+        [
+          "UP",
+          2
+        ]
+      ],
+      "expect": {
+        "phase": "idle",
+        "hover": false,
+        "isActive": [
+          false
+        ]
+      }
+    },
+    {
+      "id": "X52",
+      "name": "a cancelled press (a pan took it) keeps hover paused until the pointer moves",
+      "hover": true,
+      "pressStates": 1,
+      "data": "five-points",
+      "events": [
+        [
+          "HOVER",
+          30,
+          50
+        ],
+        [
+          "DOWN",
+          1,
+          330,
+          50
+        ],
+        [
+          "UP_CANCELLED",
+          1
+        ]
+      ],
+      "expect": {
+        "phase": "idle",
+        "hover": false,
+        "isActive": [
+          false
+        ]
+      }
+    },
+    {
+      "id": "XR1",
+      "name": "seeded random run: fingers, SELECT, CLEAR, TAP, HOVER, data and transform changes",
+      "random": {
+        "seed": 20261027,
+        "steps": 800,
+        "maxFingers": 3,
+        "pressStates": 2,
+        "fixtures": [
+          "five-points",
+          "five-points-shifted",
+          "five-points-reversed",
+          "four-points-no-2",
+          "dup-keys",
+          "dup-keys-b",
+          "three-points",
+          "empty"
+        ],
+        "tap": true,
+        "hover": true,
+        "pinch": [
+          true,
+          false
+        ],
+        "selectOnRelease": [
+          true,
+          false
+        ]
+      },
+      "expect": {
+        "invariants": "all"
+      }
+    }
+  ]
+}

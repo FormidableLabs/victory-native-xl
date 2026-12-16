@@ -1,6 +1,7 @@
 import type { ChartBounds, PointsArray } from "../../types";
 import type { RoundedCorners } from "../../utils/createRoundedRectPath";
-import { getBarWidth } from "../utils/getBarWidth";
+import { useCategoryBandStep } from "../contexts/CategoryBandContext";
+import { getBarThickness } from "../utils/bars/getBarThickness";
 
 export type UseBarWidthOptions = {
   points: PointsArray | PointsArray[];
@@ -17,11 +18,16 @@ export const useBarWidth = ({
   barCount,
   points,
 }: UseBarWidthOptions) => {
-  return getBarWidth({
-    customBarWidth,
-    chartBounds,
-    innerPadding,
-    barCount,
+  // In band mode the bar takes the band's thickness; otherwise as
+  // getBarWidth.
+  const bandStep = useCategoryBandStep();
+  return getBarThickness({
+    axisStart: chartBounds.left,
+    axisEnd: chartBounds.right,
     points,
+    innerPadding,
+    customBarThickness: customBarWidth,
+    barCount,
+    bandStep,
   });
 };

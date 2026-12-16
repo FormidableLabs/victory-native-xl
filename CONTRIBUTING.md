@@ -11,30 +11,36 @@ Thank you for contributing!
 - [Grant Sander](https://github.com/gksander)
 - [Keith Luchtel](https://github.com/keithluchtel)
 - [Carlos Kelly](http://github.com/carloskelly13)
+- [Eli Zibin](https://github.com/zibs)
 
 ## Development
 
 ### Installing dependencies
 
-We use `yarn` for React Native libraries.
-
-Install all dependencies by running:
+Use the Node version in `.node-version` and Yarn 4 through Corepack:
 
 ```sh
+$ corepack enable
 $ yarn install
 ```
 
 ### Examples
 
-We have an Expo-based development app in `example`.
-
-To develop the library in unison with the example app you can run:
+The example app in `example` is an Expo app with native modules (Skia, Reanimated, Worklets and Gesture Handler), so it does not run in Expo Go. Build and install it once on a simulator, emulator or device:
 
 ```sh
-# Expo Go-based demo app (in two different terminals)
-$ yarn dev:lib
-$ yarn dev:example
+$ yarn workspace example ios
+# or
+$ yarn workspace example android
 ```
+
+Then run the library build in watch mode and the Metro server together:
+
+```sh
+$ yarn dev
+```
+
+Each screen in `example/app` is a route. Routes whose names end in `-debug` are narrow fixtures for checking one behaviour by hand.
 
 ### Build and checks
 
@@ -48,9 +54,33 @@ $ yarn check:code
 $ yarn test
 ```
 
+`check:code` also runs `check:worklets`. It fails when a function given to a gesture callback or a Reanimated worklet API in `lib/src` is not a worklet after the worklets Babel plugin runs. The usual cause is a gesture chain that does not start at `Gesture.X()`.
+
+### Tests
+
+Use the lowest test layer that can prove the behaviour, then add broader checks when what the user sees can regress.
+
+| Change                                                     | Test                                                                                |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Scales, domains, ticks, padding, bounds or data transforms | Unit tests next to the utility (`lib/src/**/*.test.ts`)                             |
+| Exported types, props, refs or render arguments            | Type tests in `lib/type-tests/`, checked by `yarn typecheck`                        |
+| Skia path building                                         | Unit tests of the path inputs                                                       |
+| Headless or `explicitSize` rendering                       | Unit tests for the layout helpers, plus a headless golden test                      |
+| Gesture logic                                              | Unit tests of the pure helpers, then a check in the example app                     |
+| Mounted charts, gestures and animation                     | A check in the example app on a device or simulator; say what you checked in the PR |
+| Docs snippets                                              | Keep them to exported APIs; type-check a TSX snippet when you can                   |
+
+Some guidelines:
+
+- Keep chart math in pure functions so unit tests can run it in Node.
+- Prefer small fixtures with named edge cases, and check coordinates and domain values directly.
+- Add a regression test for a reported bug. Check that it fails before your fix.
+- Do not claim a performance change without a measurement before and after, on a named device or simulator.
+- For a check by hand, write down the platform, the device or simulator, the example route, the steps and what you expected.
+
 ### Headless golden tests
 
-Headless rendering is covered by golden PNG tests under `lib/test/headless/`. They render smoke fixtures with Skia’s Node headless API and compare output to committed reference images via `pixelmatch`. These tests run as part of `yarn test` and `yarn check:code`.
+Headless rendering is covered by golden PNG tests under `lib/test/headless/`. They render smoke fixtures with Skia’s Node headless API and compare output to committed reference images via `pixelmatch`. These tests run as part of `yarn test` and `yarn check:code`. They prove headless rendering and lock down a few deterministic fixtures; they do not replace a check of a mounted chart in the example app.
 
 From the repo root:
 
@@ -64,12 +94,81 @@ To refresh golden images after an intentional visual change:
 $ yarn workspace victory-native test:headless:update-golden
 ```
 
+Look at the generated `*.diff.png` files before you accept a new golden image, and do not commit them. Do not update goldens to make a failing test pass.
+
+The characterization tests compare scene-graph JSON files under `lib/test/headless/__characterization__/`. To record them again after an intentional change:
+
+```sh
+$ yarn workspace victory-native test:headless:record
+```
+
+Review the JSON diff before you commit it, as you would a golden image.
+
+### Performance lab
+
+The example route `/perf-lab` ("Performance Lab (Debug)") measures fixed chart cases with seeded data. Use it for every performance claim: measure, change, measure again.
+
+Each case mounts a chart, waits 1 s, then records for a fixed time (5 s by default) while its workload runs:
+
+| Case          | Chart and workload                                              |
+| ------------- | --------------------------------------------------------------- |
+| `line-1k`     | Line, 1,000 points, new data every 250 ms                       |
+| `line-10k`    | Line, 10,000 points, new data every 250 ms                      |
+| `scatter-1k`  | Scatter, 1,000 points, new data every 250 ms                    |
+| `bars-300`    | 300 labelled bars, new data every 250 ms                        |
+| `bars-365cat` | 365 category bars, `viewport.x` [0, 6], `setViewport` pan loop  |
+| `line-anim`   | Line, 31 points, timing animation 600 ms, new data every 800 ms |
+| `bars-anim`   | 31 bars, timing animation 600 ms, new data every 800 ms         |
+| `panzoom-1k`  | Line, 1,000 points, `setViewport` pan and zoom loop             |
+| `stream-500`  | Line, 500-point window, one point appended every 50 ms          |
+
+Three more cases mount a live Gallery example as it is, with its own stream: `heart-monitor`, `sliding-window` and `price-ticker`. They have no commit probe; in development builds `profiler` counts their React renders.
+
+A run reports, in ms:
+
+- UI thread: `useFrameCallback` frame intervals (mean, p50, p95, max) and dropped frames against the display period.
+- JS thread: `requestAnimationFrame` intervals and dropped frames.
+- Motion (`stream-500` and the Gallery cases): on each UI frame, the thing that moves (the window's right edge, the sweep head) in data units. The case or the example reports it with `useMotionProbe` (`example/components/MotionProbe.tsx`). `motion.ratio` is the largest step between two frames over the median step, and `null` when the median step is 0 (most frames stood still). `motion.meanRatio` is the largest step over the mean step, and `motion.still` the share of frames that did not move. Smooth motion gives ratios near 1 and `still` near 0; a chart that moves only on React commits stands still for frames, then jumps.
+- Commit: from the first render of the case's chart in a render pass to the layout effect of its last Skia child. This span includes the Skia Canvas's own React root, which renders in a layout effect, and works in Release builds. It does not include passive effects or the drawing on the UI thread. In `bars-365cat` and `panzoom-1k` it starts after the chart's own hooks have run. `React.Profiler` reports only in development builds and does not see the Skia root, so its numbers are an extra `profiler` field there.
+
+Each run ends with one JSON line in the console and in the `perf-results` text (one line per run). Measure frame times and commits in Release builds: development builds are several times slower and their numbers do not compare. Live charts must also move smoothly in the default development build (`installDebug` on Android), so measure `motion` there too, and compare debug runs only with debug runs.
+
+Open a case by hand from the route's buttons, or with a deep link:
+
+```sh
+$ xcrun simctl openurl <udid> "foobar:///perf-lab?case=line-1k&runs=5&ms=5000&auto=1&t=1"
+$ adb shell am start -a android.intent.action.VIEW -d "'foobar:///perf-lab?case=line-1k&runs=5&auto=1&t=1'"
+```
+
+Give `t` a new value to start a case again while the route is open. On Android, keep the inner single quotes: without them the device shell cuts the link at the first `&`.
+
+To run every case 5 times on one device and write CSVs, install a Release build, then use the runner. It drives the app with the Argent CLI (`argent` on `PATH`, npm package `@swmansion/argent`):
+
+```sh
+$ node scripts/perf-lab.mjs run --device <udid-or-serial> --runs 5 --label base --out /tmp/vnxl-perf
+```
+
+It writes `<label>-…-runs.csv` (one row per run), `-summary.csv` (median, min, max and spread per case and metric) and `-host.txt` (the machine load before and after). The runner restarts the app before each case and runs one extra first run, which it drops (a cold start; change it with `--discard`). It reads the UI only after the expected time of all runs, because a UI read costs the app frames. If the case is late, it waits for the runs left and reads again. A failed case is listed in `-host.txt`, the other cases still run, and the exit code is 1. The host line is the load average and the free memory.
+
+To compare two heads, build and run each head on the same device, then:
+
+```sh
+$ node scripts/perf-lab.mjs compare /tmp/vnxl-perf/base-…-summary.csv /tmp/vnxl-perf/head-…-summary.csv
+```
+
+Run each head at least twice and alternate them (A B A B). A difference smaller than the run-to-run spread of the same head is noise. Simulators and emulators use the Mac's CPU and GPU, so other work on the Mac moves the numbers; measure on a quiet machine and keep the host line with the results. They are not phone numbers: confirm a large claim on a physical device.
+
+How noisy it is, measured on an iOS simulator and an API 36 Android emulator (4 GB) on one Mac, 5 runs per case, same build twice:
+
+- iOS simulator: UI and JS frame means moved 3% or less between two batches, and commit p95 moved 10% or less. Commit p50 can jump between two levels (16.6 ms, then 11.6 ms in `line-1k`), so compare commit p95 or several batches. Dropped-frame counts are small numbers and vary a lot from run to run.
+- Android emulator: the first batch was stable, but later batches on the same build became 2 to 3 times slower within 25 minutes, and a guest reboot did not fix it. JS `requestAnimationFrame` also switches between 30 and 60 Hz. Cold-boot the emulator before each A B pair, and compare each batch only with the batch next to it.
+
 ### Before submitting a PR
 
 Thanks for taking the time to help us make Victory Native XL even better! Before you go ahead and submit a PR, make sure that you have done the following:
 
 - Run all checks using `yarn check:code`.
-- Add a [changeset](#changeset) if your PR requires a version change for any of the packages in this repo.
+- Add a [changeset](#changesets) if your PR requires a version change for any of the packages in this repo.
 - Everything else included in our [pull request checklist](.github/PULL_REQUEST_TEMPLATE.md).
 
 ### Changesets
@@ -84,7 +183,7 @@ $ yarn changeset
 
 which will open an interactive CLI menu. Use this menu to select which packages need versioning, which semantic version changes are needed, and add appropriate messages accordingly.
 
-After this, you'll see a new uncommitted file in `.changesets` that looks something like:
+After this, you'll see a new uncommitted file in `.changeset` that looks something like:
 
 ```
 $ git status
@@ -144,7 +243,7 @@ For exceptional circumstances, here is a quick guide to manually publish from a 
    $ yarn changeset publish --otp=<insert otp code>
    ```
 
-   Note that publishing multiple pacakges via `changeset` to npm with an OTP code can often fail with `429 Too Many Requests` rate limiting error. Take a 5+ minute coffee break, then come back and try again.
+   Note that publishing multiple packages via `changeset` to npm with an OTP code can often fail with `429 Too Many Requests` rate limiting error. Take a 5+ minute coffee break, then come back and try again.
 
    Then issue the following to also push git tags:
 
@@ -225,7 +324,6 @@ members of the project's leadership.
 
 This Code of Conduct is adapted from the Contributor Covenant, version 2.0,
 available [here](https://www.contributor-covenant.org/version/2/0]).
-
 
 ### Links
 

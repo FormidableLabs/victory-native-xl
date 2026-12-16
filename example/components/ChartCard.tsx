@@ -7,12 +7,16 @@ import { Text } from "./Text";
 
 type Props = {
   item: ChartRoute;
+  testID?: string;
 };
 
-export const ChartCard = ({ item }: Props) => {
+export const ChartCard = ({ item, testID }: Props) => {
   return (
     <Link style={{ flex: 1 }} href={item.path} asChild>
       <TouchableHighlight
+        testID={
+          testID ?? `route-card-${item.path.slice(1).replaceAll("/", "-")}`
+        }
         style={styles.touchableHighlight}
         activeOpacity={0.75}
         underlayColor={appColors.tint}

@@ -5,9 +5,17 @@ import {
   PolarChart,
   useCartesianChartContext,
   useCartesianTransformContext,
+  useChartTransformState,
+  usePolarChartContext,
   type CartesianChartContextValue,
   type CartesianTransformContextValue,
 } from "victory-native";
+import { useCartesianAxisTransform } from "../../../src/cartesian/contexts/CartesianAxisTransformContext";
+import { useCategoryBandStep } from "../../../src/cartesian/contexts/CategoryBandContext";
+import {
+  PolarHitLayerProvider,
+  type PolarHitLayerRegistry,
+} from "../../../src/polar/contexts/PolarHitLayerContext";
 
 export const ThemeContext = React.createContext("default theme");
 export const LocaleContext = React.createContext("default locale");
@@ -98,4 +106,86 @@ export const App = ({
   <ThemeContext.Provider value={theme}>
     <LocaleContext.Provider value={locale}>{children}</LocaleContext.Provider>
   </ThemeContext.Provider>
+);
+
+/**
+ * What a mark inside the canvas reads from the chart's internal contexts.
+ */
+export type InternalObservations = {
+  bandStep?: number;
+  axisMatrix?: unknown;
+  canvasSize?: { width: number; height: number };
+  hitLayers?: PolarHitLayerRegistry;
+};
+
+const CartesianInternalProbe = ({ seen }: { seen: InternalObservations }) => {
+  seen.bandStep = useCategoryBandStep();
+  seen.axisMatrix = useCartesianAxisTransform().matrix;
+  return null;
+};
+
+/** A band chart with a transform state: every internal context has a value. */
+export const CartesianInternalFixture = ({
+  seen,
+}: {
+  seen: InternalObservations;
+}) => {
+  const { state } = useChartTransformState();
+  return (
+    <CartesianChart
+      data={[
+        { x: "a", y: 40 },
+        { x: "b", y: 80 },
+      ]}
+      xKey="x"
+      yKeys={["y"]}
+      categoryLayout="band"
+      explicitSize={SIZE}
+      transformState={state}
+    >
+      {() => <CartesianInternalProbe seen={seen} />}
+    </CartesianChart>
+  );
+};
+
+// In React 19 a context's Provider is the context itself: a context whose
+// Provider is `provider` holds the provider's value type.
+const isContextOf = <T,>(
+  value: unknown,
+  provider: React.Provider<T>,
+): value is React.Context<T> =>
+  typeof value === "object" &&
+  value !== null &&
+  "Provider" in value &&
+  value.Provider === provider;
+
+const contextOf = <T,>(provider: React.Provider<T>): React.Context<T> => {
+  const context: unknown = provider;
+  if (isContextOf(context, provider)) return context;
+  throw new Error("The provider is not its own context.");
+};
+
+const PolarHitLayerContext = contextOf(PolarHitLayerProvider);
+
+const PolarInternalProbe = ({ seen }: { seen: InternalObservations }) => {
+  seen.canvasSize = usePolarChartContext().canvasSize;
+  seen.hitLayers = React.useContext(PolarHitLayerContext);
+  return null;
+};
+
+export const PolarInternalFixture = ({
+  seen,
+}: {
+  seen: InternalObservations;
+}) => (
+  <PolarChart
+    data={POLAR_DATA}
+    labelKey="label"
+    valueKey="value"
+    colorKey="color"
+    explicitSize={SIZE}
+  >
+    <Pie.Chart />
+    <PolarInternalProbe seen={seen} />
+  </PolarChart>
 );

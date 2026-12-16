@@ -10,13 +10,16 @@ import { Button } from "../components/Button";
 import { InputSlider } from "../components/InputSlider";
 import { InfoCard } from "../components/InfoCard";
 import { descriptionForRoute } from "../consts/routes";
+import { createRandom } from "../data/seeded";
+
+const random = createRandom(105);
 
 const DATA = (length: number = 10) =>
   Array.from({ length }, (_, index) => ({
     x: index + 1,
-    y: 10 + Math.floor(40 * Math.random()),
-    z: 30 + Math.floor(20 * Math.random()),
-    w: 5 + Math.floor(45 * Math.random()),
+    y: 10 + Math.floor(40 * random()),
+    z: 30 + Math.floor(20 * random()),
+    w: 5 + Math.floor(45 * random()),
   }));
 
 export default function BarGroupPage(props: { segment: string }) {

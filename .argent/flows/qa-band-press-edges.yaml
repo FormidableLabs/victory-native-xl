@@ -1,0 +1,79 @@
+# Band layout: with categoryLayout="band" a press near the
+# left plot edge selects the first index and a press near the right plot
+# edge selects the last, for n = 12 and for the 2-point case of #679.
+# The press is a long-press on the route's edge markers (bar-edge-press-left
+# and -right, 6 px inside the plot), so it fits any screen size. The "Last
+# pressed" readout keeps the index after the finger lifts. Each expected
+# readout differs from the one before it, so a press that does not land
+# fails the await. On a short screen the readout is below the fold, so each
+# check scrolls to it first and each press scrolls back up.
+steps:
+  - echo: Restart the example app. Expect the home screen
+  - launch: com.formidable.victorynativexldemo
+  - await:
+      visible: { text: Explore the Victory Native app }
+      timeout: 60000
+  - await: { idle: true }
+  - echo: Open Bar Edge Debug. Expect point layout, n = 12
+  - tool: open-url
+    args: { url: "foobar://bar-edge-debug" }
+  - await:
+      visible: { id: bar-edge-state }
+      timeout: 15000
+  - assert:
+      text:
+        in: { id: bar-edge-state }
+        equals: "Layout: point, n = 12, transform off"
+  - scroll-to: { target: { id: bar-edge-press-last } }
+  - assert:
+      text:
+        in: { id: bar-edge-press-last }
+        equals: "Last pressed: none"
+  - echo: Switch to band layout
+  - scroll-to: { target: { id: bar-edge-layout-band }, direction: up }
+  - tap: { id: bar-edge-layout-band }
+  - await:
+      text:
+        in: { id: bar-edge-state }
+        equals: "Layout: band, n = 12, transform off"
+  - await: { idle: true }
+  - echo: Press near the left plot edge. Expect index 0
+  - scroll-to: { target: { id: bar-edge-press-left }, direction: up }
+  - long-press: { on: { id: bar-edge-press-left }, duration: 600 }
+  - scroll-to: { target: { id: bar-edge-press-last } }
+  - await:
+      text:
+        in: { id: bar-edge-press-last }
+        equals: "Last pressed: index 0"
+  - echo: Press near the right plot edge. Expect index 11
+  - scroll-to: { target: { id: bar-edge-press-right }, direction: up }
+  - long-press: { on: { id: bar-edge-press-right }, duration: 600 }
+  - scroll-to: { target: { id: bar-edge-press-last } }
+  - await:
+      text:
+        in: { id: bar-edge-press-last }
+        equals: "Last pressed: index 11"
+  - echo: Switch to 2 points (#679). Expect band layout, n = 2
+  - scroll-to: { target: { id: bar-edge-count-2 }, direction: up }
+  - tap: { id: bar-edge-count-2 }
+  - await:
+      text:
+        in: { id: bar-edge-state }
+        equals: "Layout: band, n = 2, transform off"
+  - await: { idle: true }
+  - echo: Press near the left plot edge. Expect index 0
+  - scroll-to: { target: { id: bar-edge-press-left }, direction: up }
+  - long-press: { on: { id: bar-edge-press-left }, duration: 600 }
+  - scroll-to: { target: { id: bar-edge-press-last } }
+  - await:
+      text:
+        in: { id: bar-edge-press-last }
+        equals: "Last pressed: index 0"
+  - echo: Press near the right plot edge. Expect index 1
+  - scroll-to: { target: { id: bar-edge-press-right }, direction: up }
+  - long-press: { on: { id: bar-edge-press-right }, duration: 600 }
+  - scroll-to: { target: { id: bar-edge-press-last } }
+  - await:
+      text:
+        in: { id: bar-edge-press-last }
+        equals: "Last pressed: index 1"

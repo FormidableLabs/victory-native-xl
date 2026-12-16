@@ -103,19 +103,19 @@ const Highlighted = ({ viewport, matrix }: HighlightedProps) => {
     const y1 = mapPoint3d(invert4(m), tl)[1];
     const y2 = mapPoint3d(invert4(m), br)[1];
 
-    return { x: [x1, x2], y: [y1, y2] };
+    return { x: [x1, x2] as const, y: [y1, y2] as const };
   });
   const x = useDerivedValue(() => {
-    return box.value.x[0]! + chartBounds.left;
+    return box.value.x[0] + chartBounds.left;
   });
   const w = useDerivedValue(() => {
-    return box.value.x[1]! - box.value.x[0]!;
+    return box.value.x[1] - box.value.x[0];
   });
   const y = useDerivedValue(() => {
-    return box.value.y[0]! + chartBounds.top;
+    return box.value.y[0] + chartBounds.top;
   });
   const h = useDerivedValue(() => {
-    return box.value.y[1]! - box.value.y[0]!;
+    return box.value.y[1] - box.value.y[0];
   });
 
   return (
@@ -136,8 +136,10 @@ const Highlighted = ({ viewport, matrix }: HighlightedProps) => {
           setChartBounds(() => _chartBounds);
         }}
         onScaleChange={(_xScale, _yScale) => {
-          domainX.value = _xScale.domain() as [number, number];
-          domainY.value = _yScale.domain() as [number, number];
+          const [x0 = 0, x1 = 0] = _xScale.domain();
+          const [y0 = 0, y1 = 0] = _yScale.domain();
+          domainX.value = [x0, x1];
+          domainY.value = [y0, y1];
         }}
       >
         {({ points }) => {

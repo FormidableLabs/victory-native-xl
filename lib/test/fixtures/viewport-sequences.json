@@ -1,0 +1,382 @@
+{
+  "version": 1,
+  "notes": [
+    "Viewport sequences for reduceChartViewport.",
+    "Events: [\"LAYOUT\", left, top, width, height] [\"CONSTRAINTS\", {x:{bounds:[a,b]|null,minSpan,maxSpan}, y:{...}}] [\"PAN_START\"] [\"PAN_CHANGE\", dx, dy] [\"PAN_END\", vx, vy] [\"PINCH_START\", fx, fy] [\"PINCH_CHANGE\", scale, fx, fy] [\"PINCH_END\"] [\"CANCEL\", \"pan\"|\"pinch\"] [\"SET_WINDOW\", x0, x1, y0, y1] [\"SET_MATRIX\", kx, ky, tx, ty] [\"RESET\"] [\"SETTLE_FRAME\", ...] [\"SETTLE_END\"].",
+    "Windows are fractions of the base plot; focal points and deltas are container pixels. The runner must throw on any event name, fixture key, or config key it does not know.",
+    "Every sequence starts from the identity window {x:[0,1], y:[0,1]}, phase idle, no constraints, and the LAYOUT named by `layout`. Invariants J1-J8 (listed in reduceChartViewport.ts) are checked after every event. `expect` applies after the last event, with tolerance 1e-9 on fractions and 1e-6 on matrix entries.",
+    "`config.panDimensions` / `config.pinchDimensions` default to [\"x\",\"y\"].",
+    "Settling events: [\"SETTLE_FRAME\", dtMs, repeat?] [\"SETTLE_END\"] [\"INTERRUPT\"] [\"SET_WINDOW\", x0, x1, y0, y1, durationMs?] [\"RESET\", durationMs?] [\"UNMOUNT\"]. Config keys: momentum (bool), deceleration (default 0.998), snap ({x: fractions | null, y: fractions | null}), overscroll (\"clamp\" | \"rubberBand\"), shared (bool: a second chart on the same transform state; events go to the first chart, SET_MATRIX to the shared matrix). Expect keys: panActive, zoomActive, sharedPhase. Rows with these also check invariants J9-J12 (listed in reduceChartViewport.ts)."
+  ],
+  "layouts": {
+    "plot": { "left": 50, "top": 20, "width": 400, "height": 300 },
+    "plot-narrow": { "left": 50, "top": 20, "width": 200, "height": 300 }
+  },
+  "sequences": [
+    {
+      "id": "V01",
+      "name": "pan moves the content by exactly the delta",
+      "layout": "plot",
+      "events": [["PAN_START"], ["PAN_CHANGE", 100, 0], ["PAN_END", 0, 0]],
+      "expect": { "phase": "idle", "window": { "x": [-0.25, 0.75], "y": [0, 1] }, "matrix": { "kx": 1, "ky": 1, "tx": 100, "ty": 0 } }
+    },
+    {
+      "id": "V02",
+      "name": "pinch 2x about the plot centre",
+      "layout": "plot",
+      "events": [["PINCH_START", 250, 170], ["PINCH_CHANGE", 2, 250, 170], ["PINCH_END"]],
+      "expect": { "phase": "idle", "window": { "x": [0.25, 0.75], "y": [0.25, 0.75] }, "matrix": { "kx": 2, "ky": 2, "tx": -250, "ty": -170 } }
+    },
+    {
+      "id": "V03",
+      "name": "pan +100 then pinch 2x at x=200: the point under the fingers stays (U7, #490)",
+      "layout": "plot",
+      "events": [["PAN_START"], ["PAN_CHANGE", 100, 0], ["PAN_END", 0, 0], ["PINCH_START", 200, 170], ["PINCH_CHANGE", 2, 200, 170], ["PINCH_END"]],
+      "expect": { "phase": "idle", "window": { "x": [-0.0625, 0.4375], "y": [0.25, 0.75] }, "matrix": { "kx": 2, "ky": 2, "tx": 0, "ty": -170 } }
+    },
+    {
+      "id": "V04",
+      "name": "pan delta during a pinch is applied, not dropped",
+      "layout": "plot",
+      "events": [["PINCH_START", 250, 170], ["PAN_START"], ["PINCH_CHANGE", 2, 250, 170], ["PAN_CHANGE", 30, 0], ["PINCH_CHANGE", 2, 250, 170], ["PAN_END", 0, 0], ["PINCH_END"]],
+      "expect": { "phase": "idle", "window": { "x": [0.2125, 0.7125], "y": [0.25, 0.75] } }
+    },
+    {
+      "id": "V05",
+      "name": "pinch limited to x leaves y alone",
+      "layout": "plot",
+      "config": { "pinchDimensions": ["x"] },
+      "events": [["PINCH_START", 250, 170], ["PINCH_CHANGE", 2, 250, 170], ["PINCH_END"]],
+      "expect": { "window": { "x": [0.25, 0.75], "y": [0, 1] }, "matrix": { "kx": 2, "ky": 1, "tx": -250, "ty": 0 } }
+    },
+    {
+      "id": "V06",
+      "name": "pan beyond bounds clamps",
+      "layout": "plot",
+      "events": [["CONSTRAINTS", { "x": { "bounds": [0, 1], "minSpan": 0, "maxSpan": null }, "y": { "bounds": null, "minSpan": 0, "maxSpan": null } }], ["PAN_START"], ["PAN_CHANGE", 100, 0], ["PAN_END", 0, 0]],
+      "expect": { "window": { "x": [0, 1], "y": [0, 1] }, "matrix": { "kx": 1, "ky": 1, "tx": 0, "ty": 0 } }
+    },
+    {
+      "id": "V07",
+      "name": "zoom past the maximum clamps the span and keeps the pivot",
+      "layout": "plot",
+      "events": [["CONSTRAINTS", { "x": { "bounds": null, "minSpan": 0.25, "maxSpan": null }, "y": { "bounds": null, "minSpan": 0, "maxSpan": null } }], ["PINCH_START", 250, 170], ["PINCH_CHANGE", 8, 250, 170], ["PINCH_END"]],
+      "expect": { "window": { "x": [0.375, 0.625], "y": [0.4375, 0.5625] } }
+    },
+    {
+      "id": "V08",
+      "name": "zoom out past the minimum with bounds: span clamped, then centred on the bounds",
+      "layout": "plot",
+      "events": [["CONSTRAINTS", { "x": { "bounds": [0, 1], "minSpan": 0, "maxSpan": 2 }, "y": { "bounds": null, "minSpan": 0, "maxSpan": null } }], ["PINCH_START", 250, 170], ["PINCH_CHANGE", 0.25, 250, 170], ["PINCH_END"]],
+      "expect": { "window": { "x": [-0.5, 1.5], "y": [-1.5, 2.5] } }
+    },
+    {
+      "id": "V09",
+      "name": "an external matrix write converts back into the window, then settles for one quiet frame",
+      "layout": "plot",
+      "events": [["SET_MATRIX", 2, 2, -250, -170]],
+      "expect": { "phase": "settling", "window": { "x": [0.25, 0.75], "y": [0.25, 0.75] } }
+    },
+    {
+      "id": "V10",
+      "name": "layout change keeps the window and re-derives the matrix",
+      "layout": "plot",
+      "events": [["SET_WINDOW", 0.25, 0.75, 0, 1], ["LAYOUT", 50, 20, 200, 300]],
+      "expect": { "window": { "x": [0.25, 0.75], "y": [0, 1] }, "matrix": { "kx": 2, "ky": 1, "tx": -150, "ty": 0 } }
+    },
+    {
+      "id": "V11",
+      "name": "cancel mid-pinch drops the flag and keeps the last committed window",
+      "layout": "plot",
+      "events": [["PINCH_START", 250, 170], ["PINCH_CHANGE", 2, 250, 170], ["CANCEL", "pinch"]],
+      "expect": { "phase": "idle", "active": { "pan": false, "pinch": false }, "window": { "x": [0.25, 0.75], "y": [0.25, 0.75] } }
+    },
+    {
+      "id": "V12",
+      "name": "simultaneous pan and pinch: phase stays gesturing until both end",
+      "layout": "plot",
+      "events": [["PAN_START"], ["PINCH_START", 250, 170], ["PAN_END", 0, 0]],
+      "expect": { "phase": "gesturing", "active": { "pan": false, "pinch": true } }
+    },
+    {
+      "id": "V12b",
+      "name": "simultaneous pan and pinch: idle after the second end",
+      "layout": "plot",
+      "events": [["PAN_START"], ["PINCH_START", 250, 170], ["PAN_END", 0, 0], ["PINCH_END"]],
+      "expect": { "phase": "idle", "active": { "pan": false, "pinch": false } }
+    },
+    {
+      "id": "V13",
+      "name": "constrain is idempotent on a programmatic write",
+      "layout": "plot",
+      "events": [["CONSTRAINTS", { "x": { "bounds": [0, 1], "minSpan": 0, "maxSpan": null }, "y": { "bounds": null, "minSpan": 0, "maxSpan": null } }], ["SET_WINDOW", -0.5, 0.5, 0, 1], ["SET_WINDOW", -0.5, 0.5, 0, 1]],
+      "expect": { "window": { "x": [0, 1], "y": [0, 1] } }
+    },
+    {
+      "id": "V14",
+      "name": "initial scaleX: 2 (today's scale about the canvas origin) expressed as a window",
+      "layout": "plot",
+      "events": [["SET_MATRIX", 2, 1, 0, 0]],
+      "expect": { "window": { "x": [-0.0625, 0.4375], "y": [0, 1] }, "matrix": { "kx": 2, "ky": 1, "tx": 0, "ty": 0 } }
+    },
+    {
+      "id": "V15",
+      "name": "pan limited to x ignores dy",
+      "layout": "plot",
+      "config": { "panDimensions": ["x"] },
+      "events": [["PAN_START"], ["PAN_CHANGE", 100, 60], ["PAN_END", 0, 0]],
+      "expect": { "window": { "x": [-0.25, 0.75], "y": [0, 1] } }
+    },
+    {
+      "id": "V16",
+      "name": "cumulative pinch scale is applied incrementally",
+      "layout": "plot",
+      "events": [["PINCH_START", 250, 170], ["PINCH_CHANGE", 1.5, 250, 170], ["PINCH_CHANGE", 3, 250, 170], ["PINCH_END"]],
+      "expect": { "window": { "x": [0.3333333333333333, 0.6666666666666667], "y": [0.3333333333333333, 0.6666666666666667] } }
+    },
+    {
+      "id": "V17",
+      "name": "a focal move with no scale change does not pan",
+      "layout": "plot",
+      "events": [["PINCH_START", 250, 170], ["PINCH_CHANGE", 2, 250, 170], ["PINCH_CHANGE", 2, 300, 170], ["PINCH_END"]],
+      "expect": { "window": { "x": [0.25, 0.75], "y": [0.25, 0.75] } }
+    },
+    {
+      "id": "V18",
+      "name": "reset returns to the identity window, constrained",
+      "layout": "plot",
+      "events": [["SET_WINDOW", 0.25, 0.75, 0.25, 0.75], ["RESET"]],
+      "expect": { "window": { "x": [0, 1], "y": [0, 1] }, "matrix": { "kx": 1, "ky": 1, "tx": 0, "ty": 0 } }
+    },
+    {
+      "id": "V19",
+      "name": "constraints that exclude the current window re-constrain it immediately",
+      "layout": "plot",
+      "events": [["SET_WINDOW", 0.4, 0.6, 0, 1], ["CONSTRAINTS", { "x": { "bounds": null, "minSpan": 0.5, "maxSpan": null }, "y": { "bounds": null, "minSpan": 0, "maxSpan": null } }]],
+      "expect": { "window": { "x": [0.25, 0.75], "y": [0, 1] } }
+    },
+    {
+      "id": "V20",
+      "name": "settle events with momentum off are no-ops",
+      "layout": "plot",
+      "events": [["PAN_START"], ["PAN_CHANGE", 50, 0], ["PAN_END", 800, 0], ["SETTLE_FRAME", 0.1], ["SETTLE_END"]],
+      "expect": { "phase": "idle" }
+    },
+    {
+      "id": "V21",
+      "name": "a plain pan (no momentum, snap or rubber band) ends in idle; the axes' idle flush covers it",
+      "layout": "plot",
+      "events": [["PAN_START"], ["PAN_CHANGE", 100, 0], ["PAN_END", 0, 0]],
+      "expect": {"phase": "idle", "window": {"x": [-0.25, 0.75], "y": [0, 1]}}
+    },
+    {
+      "id": "V22",
+      "name": "an external write during a gesture is adopted without settling (the gesture leads)",
+      "layout": "plot",
+      "events": [["PAN_START"], ["SET_MATRIX", 1, 1, 40, 0]],
+      "expect": {"phase": "gesturing"}
+    },
+    {
+      "id": "V23",
+      "name": "a pan that moved nothing goes straight to idle",
+      "layout": "plot",
+      "events": [["PAN_START"], ["PAN_END", 0, 0]],
+      "expect": {"phase": "idle"}
+    },
+    {
+      "id": "V24",
+      "name": "momentum: one 16 ms frame at 1000 px/s",
+      "layout": "plot",
+      "config": {"momentum": true},
+      "events": [["PAN_START"], ["PAN_CHANGE", 100, 0], ["PAN_END", 1000, 0], ["SETTLE_FRAME", 16]],
+      "expect": {"phase": "settling", "window": {"x": [-0.2893661450619673, 0.7106338549380327], "y": [0, 1]}}
+    },
+    {
+      "id": "V25",
+      "name": "momentum: SETTLE_END stops where it is",
+      "layout": "plot",
+      "config": {"momentum": true},
+      "events": [["PAN_START"], ["PAN_CHANGE", 100, 0], ["PAN_END", 1000, 0], ["SETTLE_FRAME", 16], ["SETTLE_END"]],
+      "expect": {"phase": "idle", "window": {"x": [-0.2893661450619673, 0.7106338549380327], "y": [0, 1]}}
+    },
+    {
+      "id": "V26",
+      "name": "momentum runs out below 20 px/s, then one quiet frame",
+      "layout": "plot",
+      "config": {"momentum": true},
+      "events": [["PAN_START"], ["PAN_CHANGE", 100, 0], ["PAN_END", 1000, 0], ["SETTLE_FRAME", 16, 200]],
+      "expect": {"phase": "idle", "window": {"x": [-1.4744622061658168, -0.4744622061658168], "y": [0, 1]}}
+    },
+    {
+      "id": "V27",
+      "name": "momentum stops at a pan bound, no bounce",
+      "layout": "plot",
+      "config": {"momentum": true},
+      "events": [["CONSTRAINTS", {"x": {"bounds": [0, 2], "minSpan": 0, "maxSpan": null}, "y": {"bounds": null, "minSpan": 0, "maxSpan": null}}], ["PAN_START"], ["PAN_CHANGE", -100, 0], ["PAN_END", 2000, 0], ["SETTLE_FRAME", 16, 10]],
+      "expect": {"phase": "idle", "window": {"x": [0, 1], "y": [0, 1]}}
+    },
+    {
+      "id": "V28",
+      "name": "INTERRUPT (a finger lands) stops momentum where it is",
+      "layout": "plot",
+      "config": {"momentum": true},
+      "events": [["PAN_START"], ["PAN_CHANGE", 100, 0], ["PAN_END", 1000, 0], ["SETTLE_FRAME", 16], ["INTERRUPT"]],
+      "expect": {"phase": "idle", "window": {"x": [-0.2893661450619673, 0.7106338549380327], "y": [0, 1]}}
+    },
+    {
+      "id": "V29",
+      "name": "a release slower than 50 px/s starts no momentum",
+      "layout": "plot",
+      "config": {"momentum": true},
+      "events": [["PAN_START"], ["PAN_CHANGE", 100, 0], ["PAN_END", 40, 0], ["SETTLE_FRAME", 16]],
+      "expect": {"phase": "idle", "window": {"x": [-0.25, 0.75], "y": [0, 1]}}
+    },
+    {
+      "id": "V30",
+      "name": "snap without momentum: half way through the 250 ms ease",
+      "layout": "plot",
+      "config": {"snap": {"x": [0, 0.25, 0.5, 0.75, 1], "y": null}},
+      "events": [["PAN_START"], ["PAN_CHANGE", -40, 0], ["PAN_END", 0, 0], ["SETTLE_FRAME", 125]],
+      "expect": {"phase": "settling", "window": {"x": [0.0125, 1.0125], "y": [0, 1]}}
+    },
+    {
+      "id": "V31",
+      "name": "snap without momentum: lands on the lattice",
+      "layout": "plot",
+      "config": {"snap": {"x": [0, 0.25, 0.5, 0.75, 1], "y": null}},
+      "events": [["PAN_START"], ["PAN_CHANGE", -40, 0], ["PAN_END", 0, 0], ["SETTLE_FRAME", 125], ["SETTLE_FRAME", 125], ["SETTLE_FRAME", 16]],
+      "expect": {"phase": "idle", "window": {"x": [0, 1], "y": [0, 1]}}
+    },
+    {
+      "id": "V32",
+      "name": "momentum, then snap from where momentum stops",
+      "layout": "plot",
+      "config": {"momentum": true, "snap": {"x": [-2.0, -1.75, -1.5, -1.25, -1.0, -0.75, -0.5, -0.25, 0.0, 0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5, 2.75, 3.0], "y": null}},
+      "events": [["PAN_START"], ["PAN_CHANGE", -10, 0], ["PAN_END", -600, 0], ["SETTLE_FRAME", 16, 300]],
+      "expect": {"phase": "idle", "window": {"x": [0.75, 1.75], "y": [0, 1]}}
+    },
+    {
+      "id": "V33",
+      "name": "rubber band: a pan past the bound is resisted",
+      "layout": "plot",
+      "config": {"overscroll": "rubberBand"},
+      "events": [["CONSTRAINTS", {"x": {"bounds": [0, 1], "minSpan": 0, "maxSpan": null}, "y": {"bounds": null, "minSpan": 0, "maxSpan": null}}], ["PAN_START"], ["PAN_CHANGE", 100, 0]],
+      "expect": {"phase": "gesturing", "window": {"x": [-0.1208791208791209, 0.8791208791208791], "y": [0, 1]}}
+    },
+    {
+      "id": "V34",
+      "name": "rubber band: springs back to the bound in 300 ms",
+      "layout": "plot",
+      "config": {"overscroll": "rubberBand"},
+      "events": [["CONSTRAINTS", {"x": {"bounds": [0, 1], "minSpan": 0, "maxSpan": null}, "y": {"bounds": null, "minSpan": 0, "maxSpan": null}}], ["PAN_START"], ["PAN_CHANGE", 100, 0], ["PAN_END", 0, 0], ["SETTLE_FRAME", 300], ["SETTLE_FRAME", 16]],
+      "expect": {"phase": "idle", "window": {"x": [0, 1], "y": [0, 1]}}
+    },
+    {
+      "id": "V35",
+      "name": "clamp stays the default",
+      "layout": "plot",
+      "events": [["CONSTRAINTS", {"x": {"bounds": [0, 1], "minSpan": 0, "maxSpan": null}, "y": {"bounds": null, "minSpan": 0, "maxSpan": null}}], ["PAN_START"], ["PAN_CHANGE", 100, 0]],
+      "expect": {"phase": "gesturing", "window": {"x": [0, 1], "y": [0, 1]}}
+    },
+    {
+      "id": "V36",
+      "name": "rubber band: panning back inside drops the overshoot",
+      "layout": "plot",
+      "config": {"overscroll": "rubberBand"},
+      "events": [["CONSTRAINTS", {"x": {"bounds": [0, 1], "minSpan": 0, "maxSpan": null}, "y": {"bounds": null, "minSpan": 0, "maxSpan": null}}], ["PAN_START"], ["PAN_CHANGE", 100, 0], ["PAN_CHANGE", -100, 0]],
+      "expect": {"phase": "gesturing", "window": {"x": [0, 1], "y": [0, 1]}}
+    },
+    {
+      "id": "V37",
+      "name": "setViewport without animation: one settling frame",
+      "layout": "plot",
+      "events": [["SET_WINDOW", 0.2, 0.7, 0, 1]],
+      "expect": {"phase": "settling", "window": {"x": [0.2, 0.7], "y": [0, 1]}}
+    },
+    {
+      "id": "V38",
+      "name": "setViewport without animation: idle after the quiet frame",
+      "layout": "plot",
+      "events": [["SET_WINDOW", 0.2, 0.7, 0, 1], ["SETTLE_FRAME", 16]],
+      "expect": {"phase": "idle", "window": {"x": [0.2, 0.7], "y": [0, 1]}}
+    },
+    {
+      "id": "V39",
+      "name": "setViewport animated: half way through 300 ms",
+      "layout": "plot",
+      "events": [["SET_WINDOW", 0.2, 0.7, 0, 1, 300], ["SETTLE_FRAME", 150]],
+      "expect": {"phase": "settling", "window": {"x": [0.175, 0.7375], "y": [0, 1]}}
+    },
+    {
+      "id": "V40",
+      "name": "resetViewport animated",
+      "layout": "plot",
+      "events": [["SET_WINDOW", 0.2, 0.7, 0, 1], ["SETTLE_FRAME", 16], ["RESET", 300], ["SETTLE_FRAME", 300], ["SETTLE_FRAME", 16]],
+      "expect": {"phase": "idle", "window": {"x": [0, 1], "y": [0, 1]}}
+    },
+    {
+      "id": "V41",
+      "name": "setViewport during a gesture applies at once, no animation",
+      "layout": "plot",
+      "events": [["PAN_START"], ["SET_WINDOW", 0.2, 0.7, 0, 1, 300]],
+      "expect": {"phase": "gesturing", "window": {"x": [0.2, 0.7], "y": [0, 1]}}
+    },
+    {
+      "id": "V42",
+      "name": "an external matrix animation keeps the chart settling while it moves",
+      "layout": "plot",
+      "events": [["SET_MATRIX", 1, 1, 40, 0], ["SET_MATRIX", 1, 1, 80, 0], ["SETTLE_FRAME", 16]],
+      "expect": {"phase": "settling"}
+    },
+    {
+      "id": "V43",
+      "name": "an external animation ends after one frame without a matrix change",
+      "layout": "plot",
+      "events": [["SET_MATRIX", 1, 1, 40, 0], ["SET_MATRIX", 1, 1, 80, 0], ["SETTLE_FRAME", 16], ["SETTLE_FRAME", 16]],
+      "expect": {"phase": "idle"}
+    },
+    {
+      "id": "V44",
+      "name": "unmount mid-gesture leaves phase idle and flags off",
+      "layout": "plot",
+      "events": [["PAN_START"], ["PAN_CHANGE", 10, 0], ["UNMOUNT"]],
+      "expect": {"phase": "idle", "panActive": false, "zoomActive": false}
+    },
+    {
+      "id": "V45",
+      "name": "unmount mid-momentum leaves phase idle",
+      "layout": "plot",
+      "config": {"momentum": true},
+      "events": [["PAN_START"], ["PAN_CHANGE", 100, 0], ["PAN_END", 1000, 0], ["SETTLE_FRAME", 16], ["UNMOUNT"]],
+      "expect": {"phase": "idle"}
+    },
+    {
+      "id": "V46",
+      "name": "shared state: the one shared model settles once for a write at rest",
+      "layout": "plot",
+      "config": {"shared": true},
+      "events": [["SET_MATRIX", 1, 1, 40, 0]],
+      "expect": {"phase": "settling", "sharedPhase": "settling"}
+    },
+    {
+      "id": "V47",
+      "name": "shared state: the chart that steps the settle frame returns the shared phase to idle",
+      "layout": "plot",
+      "config": {"shared": true},
+      "events": [["SET_MATRIX", 1, 1, 40, 0], ["SETTLE_FRAME", 16]],
+      "expect": {"phase": "idle", "sharedPhase": "idle"}
+    },
+    {
+      "id": "VR2",
+      "name": "seeded random run with momentum, snap and rubber band: all invariants",
+      "random": {"seed": 20261027, "steps": 600, "layouts": ["plot", "plot-narrow"], "withConstraints": true, "momentum": [true, false], "overscroll": ["clamp", "rubberBand"], "snap": [true, false]},
+      "expect": {"invariants": "all"}
+    },
+    {
+      "id": "R1",
+      "name": "seeded random run: invariants only",
+      "random": { "seed": 20261023, "steps": 600, "layouts": ["plot", "plot-narrow"], "withConstraints": true },
+      "expect": { "invariants": "all" }
+    }
+  ]
+}

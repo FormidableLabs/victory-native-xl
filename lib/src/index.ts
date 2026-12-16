@@ -5,7 +5,10 @@ export {
   CartesianChart,
   type CartesianActionsHandle,
   type CartesianActionsRef,
+  type CartesianChartProps,
+  type ChartTransformConfig,
   type CartesianChartRef,
+  type ViewportMoveOptions,
 } from "./cartesian/CartesianChart";
 export { type ChartExplicitSize } from "./shared/ChartExplicitSize";
 export { type ChartLayoutModeProps } from "./shared/ChartLayoutModeProps";
@@ -14,43 +17,82 @@ export {
   type InputDatum,
   type CartesianChartRenderArg,
   type Viewport,
+  type ViewportInput,
   type ChartBounds,
   type ChartPressPanConfig,
+  type ChartHitMode,
+  type ChartTapTarget,
   type CartesianChartOrientation,
   type YAxisSide,
   type XAxisSide,
   type AxisTitle,
   type AxisTitlePosition,
+  type AxisLabelPosition,
+  type AxisTickPosition,
   type AxisLabelMeasureArgs,
   type AxisLabelMeasurement,
   type AxisLabelRenderer,
   type AxisLabelRenderArgs,
   type PointsArray,
   type Scale,
+  type ChartScale,
+  type ChartScaleFactory,
+  type AxisScaleType,
+  type XAxisScaleType,
+  type XAxisConfig,
+  type YAxisConfig,
+  type FrameConfig,
   type MaybeNumber,
+  type InputFieldType,
+  type GestureHandlerConfig,
+  type CustomizablePathProps,
 } from "./types";
-export { type CurveType } from "./cartesian/utils/curves";
+export { type CurveType } from "./cartesian/utils/marks/curves";
 export {
   buildLinePath,
   buildAreaPath,
   type PathPoint,
   type LinePathOptions,
   type AreaPathOptions,
-} from "./cartesian/utils/chartPaths";
+} from "./cartesian/utils/marks/chartPaths";
 export {
   createRoundedRectPath,
   type RoundedCorners,
 } from "./utils/createRoundedRectPath";
 
-export { useAnimatedPath } from "./hooks/useAnimatedPath";
-export { AnimatedPath } from "./cartesian/components/AnimatedPath";
+export {
+  useAnimatedPath,
+  type PathAnimationConfig,
+} from "./shared/animation/useAnimatedPath";
+export { AnimatedPath } from "./shared/animation/AnimatedPath";
 export { usePrevious } from "./utils/usePrevious";
+export {
+  binData,
+  type BinDataOptions,
+  type HistogramBin,
+} from "./utils/binData";
 export {
   useChartPressState,
   type ChartPressState,
+  type ChartPressStateInit,
+  type ChartPressX,
 } from "./cartesian/hooks/useChartPressState";
+export { type ChartPressStateOptions } from "./shared/press/usePressSelection";
 
-export { useChartTransformState } from "./cartesian/hooks/useChartTransformState";
+export {
+  useChartTransformState,
+  type ChartTransformState,
+  type ChartTransformStateConfig,
+} from "./shared/viewport/useChartTransformState";
+export {
+  useChartFollowState,
+  type ChartFollow,
+  type ChartFollowConfig,
+} from "./shared/viewport/useChartFollowState";
+export type {
+  PanTransformGestureConfig,
+  PinchTransformGestureConfig,
+} from "./shared/viewport/transformGestures";
 export {
   useCartesianChartContext,
   type CartesianChartContextValue,
@@ -80,8 +122,12 @@ export {
 export {
   getBarWidth,
   type GetBarWidthArgs,
-} from "./cartesian/utils/getBarWidth";
+} from "./cartesian/utils/bars/getBarWidth";
 export { Bar } from "./cartesian/components/Bar";
+export type {
+  BarLabelConfig,
+  BarLabelContext,
+} from "./cartesian/components/BarGraphLabels";
 export { HorizontalBar } from "./cartesian/components/HorizontalBar";
 
 // StackedBar
@@ -112,8 +158,15 @@ export { HorizontalBarGroup } from "./cartesian/components/HorizontalBarGroup";
 export { useAreaPath } from "./cartesian/hooks/useAreaPath";
 export { Area } from "./cartesian/components/Area";
 export { StackedArea } from "./cartesian/components/StackedArea";
-export { AreaRange } from "./cartesian/components/AreaRange";
-export { useStackedAreaPaths } from "./cartesian/hooks/useStackedAreaPaths";
+export {
+  AreaRange,
+  type AreaRangePointsArray,
+} from "./cartesian/components/AreaRange";
+export {
+  useStackedAreaPaths,
+  type StackedAreaPath,
+  type UseStackedAreaPathsArgs,
+} from "./cartesian/hooks/useStackedAreaPaths";
 
 // Scatter
 export { Scatter, type ScatterShape } from "./cartesian/components/Scatter";
@@ -143,24 +196,39 @@ export {
   type CandlestickRect,
   type CandlestickStatus,
   type GetCandlestickGeometryArgs,
-} from "./cartesian/utils/getCandlestickGeometry";
+} from "./cartesian/utils/marks/getCandlestickGeometry";
 
-// Grid and Axis
-export { CartesianAxis } from "./cartesian/components/CartesianAxis";
+// Axis labels
 export {
   createParagraphLabelRenderer,
   type CreateParagraphLabelRendererOptions,
-} from "./cartesian/utils/createParagraphLabelRenderer";
+} from "./cartesian/utils/axis/createParagraphLabelRenderer";
 
 /**
  * Polar chart exports
  */
-export { PolarChart } from "./polar/PolarChart";
+export {
+  PolarChart,
+  type PolarActionsHandle,
+  type PolarActionsRef,
+  type PolarChartProps,
+  type PolarChartRef,
+} from "./polar/PolarChart";
+export {
+  usePolarChartContext,
+  type PolarChartContextValue,
+} from "./polar/contexts/PolarChartContext";
+export {
+  usePolarPressState,
+  type PolarPressState,
+} from "./polar/hooks/usePolarPressState";
 
 /**
  * Pie chart exports (including useful types)
  */
 export { Pie, type PieSliceData } from "./pie";
+export { type PieLabelRenderArgs } from "./pie/PieLabel";
 
 export { useSlicePath } from "./pie/hooks/useSlicePath";
 export { useSliceAngularInsetPath } from "./pie/hooks/useSliceAngularInsetPath";
+export { type PieSliceAngularInsetData } from "./pie/PieSliceAngularInset";

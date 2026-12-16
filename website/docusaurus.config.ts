@@ -1,9 +1,28 @@
 // Note: type annotations allow type checking and IDEs autocompletion
-import { themes as prismThemes } from "prism-react-renderer";
+import { themes as prismThemes, type PrismTheme } from "prism-react-renderer";
 import type { Config } from "@docusaurus/types";
 import type * as Preset from "@docusaurus/preset-classic";
 
 const title = "Victory Native";
+
+// One Light / One Dark on the site's code background. `replace` swaps
+// token colors that are under WCAG AA (4.5:1) on that background for a
+// shade of the same hue that passes.
+function codeTheme(
+  base: PrismTheme,
+  backgroundColor: string,
+  replace: Record<string, string>,
+): PrismTheme {
+  return {
+    ...base,
+    plain: { ...base.plain, backgroundColor },
+    styles: base.styles.map((entry) => {
+      const color = entry.style.color && replace[entry.style.color];
+      return color ? { ...entry, style: { ...entry.style, color } } : entry;
+    }),
+  };
+}
+
 const tagline =
   "A charting library for React Native with a focus on performance and customization.";
 
@@ -15,7 +34,11 @@ const config: Config = {
     // eslint-disable-next-line no-undef
     process.env.VERCEL_ENV === "preview" ? "/" : "/open-source/victory-native",
   onBrokenLinks: "throw",
-  onBrokenMarkdownLinks: "warn",
+  markdown: {
+    hooks: {
+      onBrokenMarkdownLinks: "warn",
+    },
+  },
   favicon: "img/favicon.png",
   organizationName: "Nearform Commerce",
   projectName: "victory-native",
@@ -35,6 +58,7 @@ const config: Config = {
         docs: {
           sidebarPath: "./sidebars.ts",
         },
+        blog: false,
         theme: {
           customCss: "./src/css/custom.css",
         },
@@ -46,6 +70,8 @@ const config: Config = {
   ],
 
   plugins: [
+    "./plugins/react-native-web.js",
+    "./plugins/gallery-pages.js",
     async function myPlugin() {
       return {
         name: "docusaurus-tailwindcss",
@@ -60,6 +86,9 @@ const config: Config = {
   ],
 
   themeConfig: {
+    colorMode: {
+      respectPrefersColorScheme: true,
+    },
     navbar: {
       title: "VICTORY NATIVE XL",
       logo: {
@@ -86,8 +115,17 @@ const config: Config = {
       copyright: `Copyright © ${new Date().getFullYear()} Nearform`,
     },
     prism: {
-      theme: prismThemes.github,
-      darkTheme: prismThemes.dracula,
+      theme: codeTheme(prismThemes.oneLight, "#f6f7f9", {
+        "hsl(230, 4%, 64%)": "#5f6676", // comment
+        "hsl(35, 99%, 36%)": "#a25f01", // number, class name
+        "hsl(5, 74%, 59%)": "#d52f20", // property, tag
+        "hsl(119, 34%, 47%)": "#3e7d3d", // string
+        "hsl(221, 87%, 60%)": "#2666f0", // function, operator
+        "hsl(198, 99%, 37%)": "#0177aa", // url
+      }),
+      darkTheme: codeTheme(prismThemes.oneDark, "#202123", {
+        "hsl(220, 10%, 40%)": "#8d93a2", // comment
+      }),
     },
     metadata: [
       {
@@ -100,7 +138,7 @@ const config: Config = {
       },
       {
         name: "viewport",
-        content: "width=device-width, initial-scale=1, maximum-scale=1",
+        content: "width=device-width, initial-scale=1",
       },
       {
         name: "keywords",

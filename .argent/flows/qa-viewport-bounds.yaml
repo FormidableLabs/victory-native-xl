@@ -1,0 +1,35 @@
+# Pan bounds (#526): with bounds to the data, a pan past the first point clamps the
+# window at the data edge; with bounds off the same pan leaves it.
+steps:
+  - echo: Restart the example app. Expect the home screen
+  - launch: com.formidable.victorynativexldemo
+  - await:
+      visible: { text: Explore the Victory Native app }
+      timeout: 60000
+  - await: { idle: true }
+  - echo: Open Pan Bounds Debug
+  - tool: open-url
+    args: { url: "foobar://pan-bounds-debug" }
+  - await:
+      visible: { id: pan-bounds-focal-marker }
+      timeout: 15000
+  - await: { idle: true }
+  - echo: Bounds off, pan right past the first point; the window leaves the data
+  - assert: { text: { in: { id: pan-bounds-toggle-bounds }, equals: "Bounds: off" } }
+  - swipe: { from: { id: pan-bounds-chart }, by: { x: 0.3 }, momentum: false, duration: 600 }
+  - await: { text: { in: { id: pan-bounds-window }, matches: '^window: x -0\.[0-9]{3}\.\.0\.' } }
+  - echo: Reset, bounds to the data, the same pan clamps at the first point
+  - tap: { id: pan-bounds-reset }
+  - await: { text: { in: { id: pan-bounds-window }, equals: "window: x 0.000..1.000 y 0.000..1.000" } }
+  - tap: { id: pan-bounds-toggle-bounds }
+  - await: { text: { in: { id: pan-bounds-toggle-bounds }, equals: "Bounds: data" } }
+  - swipe: { from: { id: pan-bounds-chart }, by: { x: 0.3 }, momentum: false, duration: 600 }
+  - wait: 800
+  - assert: { text: { in: { id: pan-bounds-window }, matches: '^window: x 0\.000\.\.1\.000 ' } }
+  - echo: Zoom limited to 1-4x, a pinch out stops at 4x
+  - tap: { id: pan-bounds-toggle-zoom }
+  - await: { text: { in: { id: pan-bounds-toggle-zoom }, equals: "Zoom: 1-4x" } }
+  - pinch: { on: { id: pan-bounds-chart }, scale: 8 }
+  - echo: "Short screens: drag the page to its bottom from the left margin (a scroll-to drag can start on the chart and pan it). The page stops at its bottom, and the chart stays on screen"
+  - swipe: { from: { x: 0.02, y: 0.85 }, by: { y: -0.4 }, momentum: false, duration: 600 }
+  - await: { text: { in: { id: pan-bounds-matrix }, matches: '^matrix: kx 4\.000 ky 4\.000 ' } }

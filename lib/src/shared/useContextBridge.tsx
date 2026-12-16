@@ -3,7 +3,9 @@ import * as React from "react";
 /**
  * A context to make available to the components rendered inside a chart.
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// `React.Context<T>` is invariant, so a list of contexts of different types
+// needs `any`: neither `Context<unknown>` nor `Context<never>` accepts them.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- React.Context<T> is invariant.
 export type BridgedContext = React.Context<any>;
 
 const NO_CONTEXTS: readonly BridgedContext[] = [];

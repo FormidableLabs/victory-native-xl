@@ -8,6 +8,7 @@ on:
     branches:
       - main
   workflow_dispatch:
+  workflow_call:
 
 jobs:
   build:
@@ -18,11 +19,16 @@ jobs:
 
       - uses: ./.github/actions/setup
 
-      - name: Lint
-        run: yarn run lint
+      # Lint, typecheck, build check, tests, React Compiler and worklet checks.
+      - name: Check code
+        run: yarn run check:code
 
-      - name: Typecheck
-        run: yarn run typecheck
+      - name: Install docs dependencies
+        run: yarn run docs:install
 
-      - name: Unit Test
-        run: yarn run test
+      # Docs examples import the library source; they must match its types.
+      - name: Typecheck docs examples
+        run: yarn run docs:typecheck
+
+      - name: Build docs
+        run: yarn run docs:build
