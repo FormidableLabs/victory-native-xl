@@ -29,7 +29,10 @@ type SkiaHeadless = {
   drawOffscreen: (
     surface: OffscreenSurface,
     element: ReactElement,
-  ) => Promise<{ encodeToBytes: () => Uint8Array; dispose: () => void }>;
+  ) => Promise<{
+    encodeToBytes: () => Promise<Uint8Array>;
+    dispose: () => void;
+  }>;
   makeOffscreenSurface: (width: number, height: number) => OffscreenSurface;
 };
 

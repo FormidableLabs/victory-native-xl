@@ -6723,7 +6723,7 @@ __metadata:
     react-native-reanimated: "npm:4.5.1"
     react-native-safe-area-context: "npm:~5.7.0"
     react-native-screens: "npm:~4.26.0"
-    react-native-skia: "npm:2.15.5"
+    react-native-skia: "npm:3.15.1"
     react-native-web: "npm:~0.21.0"
     react-native-wheel-color-picker: "npm:^1.2.0"
     react-native-worklets: "npm:0.10.1"
@@ -10220,47 +10220,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-native-skia-android@npm:154.0.0":
-  version: 154.0.0
-  resolution: "react-native-skia-android@npm:154.0.0"
-  checksum: 10c0/e0968826abfbc4e5513bd2b97cd4fa1101ff90c5abbb3d7600517939cf34a70b2f2ace3257dc7753674f76f6245c472a497ba5e4f93ecbb3e80edca3c042dd83
-  languageName: node
-  linkType: hard
-
-"react-native-skia-apple-ios@npm:154.0.0":
-  version: 154.0.0
-  resolution: "react-native-skia-apple-ios@npm:154.0.0"
-  checksum: 10c0/bf0a833660f0f46cfb34cd72aac9960370bf120acac7d27c141ee48fdaf33e79a15939bc03de4bec50c7baa61ba8c6f345497032247bab5facabd0b046ef5079
-  languageName: node
-  linkType: hard
-
-"react-native-skia-apple-macos@npm:154.0.0":
-  version: 154.0.0
-  resolution: "react-native-skia-apple-macos@npm:154.0.0"
-  checksum: 10c0/f5b87ce78ad8665d12e28e9b2552dba7d28eb1a8b764610944808555d7583e5e60e3853ff6ea5fae0ae4c79088f48222fc4c52d8104b5cb6fbb03ae9e8281346
-  languageName: node
-  linkType: hard
-
-"react-native-skia-apple-tvos@npm:154.0.0":
-  version: 154.0.0
-  resolution: "react-native-skia-apple-tvos@npm:154.0.0"
-  checksum: 10c0/5b728e46fbbf6295c0cc50c1e1261a609a9f6036da64c0581ec2ae1528b4052a24240bad8dea53cf092eaee0d541f154d5cb6f1bb4242b7a1b05829e8820ecba
-  languageName: node
-  linkType: hard
-
-"react-native-skia@npm:2.15.5":
-  version: 2.15.5
-  resolution: "react-native-skia@npm:2.15.5"
+"react-native-skia@npm:3.15.1":
+  version: 3.15.1
+  resolution: "react-native-skia@npm:3.15.1"
   dependencies:
     canvaskit-wasm: "npm:0.41.1"
-    react-native-skia-android: "npm:154.0.0"
-    react-native-skia-apple-ios: "npm:154.0.0"
-    react-native-skia-apple-macos: "npm:154.0.0"
-    react-native-skia-apple-tvos: "npm:154.0.0"
-    react-reconciler: "npm:0.31.0"
+    react-reconciler: "npm:0.33.0"
   peerDependencies:
     react: ">=19.0"
-    react-native: ">=0.78"
+    react-native: ">=0.79"
     react-native-reanimated: ">=4.0.0"
     react-native-worklets: ">=0.7.0"
   peerDependenciesMeta:
@@ -10272,7 +10240,7 @@ __metadata:
       optional: true
   bin:
     setup-skia-web: scripts/setup-canvaskit.js
-  checksum: 10c0/b16109d6b217f52ed692bde4371f344c2eecea067aa9ddf8aa6d17f6041211623c466ea9c7a8134cd86ca6ec103b2164bf50db8c7b84efc5b5ba903ce468f73d
+  checksum: 10c0/40b20fe8a23d9d7ccd04fb1b0f6fd9129cdb233bf68378df1813ea7257ed7156bc38f668f048ca7c28942e6d1b85cf64004039583dce3d1978e4a0d690021e9e
   languageName: node
   linkType: hard
 
@@ -10380,14 +10348,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-reconciler@npm:0.31.0":
-  version: 0.31.0
-  resolution: "react-reconciler@npm:0.31.0"
+"react-reconciler@npm:0.33.0":
+  version: 0.33.0
+  resolution: "react-reconciler@npm:0.33.0"
   dependencies:
-    scheduler: "npm:^0.25.0"
+    scheduler: "npm:^0.27.0"
   peerDependencies:
-    react: ^19.0.0
-  checksum: 10c0/97920e1866c7206e200c3920c133c2e85f62a3c54fd9bc4b83c10c558d83d98eb378caab4fe37498e0cc1b1b2665d898627f2ae2537b29c8ab295ec8abc0c580
+    react: ^19.2.0
+  checksum: 10c0/3f7b27ea8d0ff4c8bf0e402a285e1af9b7d0e6f4c1a70a28f4384938bc1130bc82a90a31df0b79ef5e380e2e55e2598bd90b4dbf802b1203d735ba0355817d3a
   languageName: node
   linkType: hard
 
@@ -10952,13 +10920,6 @@ __metadata:
   version: 0.27.0
   resolution: "scheduler@npm:0.27.0"
   checksum: 10c0/4f03048cb05a3c8fddc45813052251eca00688f413a3cee236d984a161da28db28ba71bd11e7a3dd02f7af84ab28d39fb311431d3b3772fed557945beb00c452
-  languageName: node
-  linkType: hard
-
-"scheduler@npm:^0.25.0":
-  version: 0.25.0
-  resolution: "scheduler@npm:0.25.0"
-  checksum: 10c0/a4bb1da406b613ce72c1299db43759526058fdcc413999c3c3e0db8956df7633acf395cb20eb2303b6a65d658d66b6585d344460abaee8080b4aa931f10eaafe
   languageName: node
   linkType: hard
 
@@ -12113,7 +12074,7 @@ __metadata:
     pngjs: "npm:^7.0.0"
     react: "npm:19.2.3"
     react-dom: "npm:19.2.3"
-    react-native-skia: "npm:2.15.5"
+    react-native-skia: "npm:3.15.1"
     react-native-worklets: "npm:0.10.1"
     typescript: "npm:^5.1.6"
     vite: "npm:^7.0.0"
@@ -12123,7 +12084,7 @@ __metadata:
     react-native: ">=0.86"
     react-native-gesture-handler: ">=2.32.0 <4.0.0"
     react-native-reanimated: ">=4.5.0 <5.0.0"
-    react-native-skia: ">=2.15.5 <3.0.0"
+    react-native-skia: ">=2.15.5 <4.0.0"
     react-native-worklets: ">=0.10.0"
   languageName: unknown
   linkType: soft

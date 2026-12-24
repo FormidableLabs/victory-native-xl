@@ -12,6 +12,7 @@ import {
   __flushDerived,
   __holdNewMappers,
   __lagDerivedValues,
+  __markSharedValues,
   __startPendingMappers,
 } from "./stubs/react-native-reanimated";
 import { fakeSharedValue } from "../utils/fakeSharedValue";
@@ -60,8 +61,16 @@ const near = (lines: { x: number; y: number }[]) =>
     y: Math.round(y * 1e6) / 1e6,
   }));
 
-beforeEach(() => __lagDerivedValues(true));
-afterEach(() => __lagDerivedValues(false));
+// Skia 3 copies the plain objects of a node's props, so the scene only follows
+// a shared value that is marked as one.
+beforeEach(() => {
+  __lagDerivedValues(true);
+  __markSharedValues(true);
+});
+afterEach(() => {
+  __lagDerivedValues(false);
+  __markSharedValues(false);
+});
 
 /** The provider as the chart builds it, from the live matrix. */
 function AxisProvider({

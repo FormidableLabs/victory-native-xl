@@ -27,7 +27,7 @@ In a bare React Native app, install versions that match your Reanimated version,
 | ------------------------------ | ----------------- |
 | `react`                        | `>=19.0`          |
 | `react-native`                 | `>=0.86`          |
-| `react-native-skia`            | `>=2.15.5 <3.0.0` |
+| `react-native-skia`            | `>=2.15.5 <4.0.0` |
 | `react-native-reanimated`      | `>=4.5.0 <5.0.0`  |
 | `react-native-worklets`        | `>=0.10.0`        |
 | `react-native-gesture-handler` | `>=2.32.0 <4.0.0` |

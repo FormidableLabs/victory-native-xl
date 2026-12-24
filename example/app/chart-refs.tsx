@@ -123,9 +123,9 @@ export default function ChartRefsExample() {
     if (chartRef.current?.canvas) {
       try {
         setSnapshotUri(null);
-        const sKImage = await chartRef.current.canvas.makeImageSnapshot();
+        const sKImage = chartRef.current.canvas.makeImageSnapshot();
         try {
-          const skData = sKImage.encodeToBase64(ImageFormat.PNG, 100);
+          const skData = await sKImage.encodeToBase64(ImageFormat.PNG, 100);
           setSnapshotUri(`data:image/png;base64,${skData}`);
         } finally {
           sKImage.dispose();
@@ -133,25 +133,6 @@ export default function ChartRefsExample() {
       } catch (err) {
         console.error("Failed to take snapshot:", err);
       }
-    }
-  };
-
-  const handleAsyncSnapshot = () => {
-    if (chartRef.current?.canvas) {
-      setSnapshotUri(null);
-      chartRef.current.canvas
-        .makeImageSnapshotAsync()
-        .then((sKImage) => {
-          try {
-            const skData = sKImage.encodeToBase64(ImageFormat.PNG, 100);
-            setSnapshotUri(`data:image/png;base64,${skData}`);
-          } finally {
-            sKImage.dispose();
-          }
-        })
-        .catch((err) => {
-          console.error("Failed to take async snapshot:", err);
-        });
     }
   };
 
@@ -230,7 +211,6 @@ export default function ChartRefsExample() {
           <Button onPress={handleActionsRefTouch} title="Actions Ref Touch" />
           <Button onPress={handleRedraw} title="Redraw" />
           <Button onPress={handleSnapshot} title="Take Snapshot" />
-          <Button onPress={handleAsyncSnapshot} title="Async Snapshot" />
         </View>
         <Text style={styles.debugLabel}>
           {`Last action: ${lastAction} | matchedIndex: ${matchedIndex} | selected: ${isSelected}`}

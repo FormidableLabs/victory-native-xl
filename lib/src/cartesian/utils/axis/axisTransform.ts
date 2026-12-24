@@ -1,5 +1,6 @@
-import type { Matrix4, Transforms3d } from "react-native-skia";
+import type { Matrix4 } from "react-native-skia";
 import type { TickGenerator, TickSourceScale } from "../../../types";
+import type { SkiaTransforms } from "../../../utils/skiaTypes";
 import { TICK_COVERAGE } from "../../../shared/viewport/transformGeneration";
 import { scaleTicks } from "./tickGenerator";
 
@@ -79,7 +80,7 @@ export const baseAxisPosition = (
 export const axisMoveTransform = (
   axis: "x" | "y",
   matrix: Matrix4,
-): Transforms3d => {
+): SkiaTransforms => {
   "worklet";
   return axis === "x"
     ? [{ translateX: matrix[3] }, { scaleX: safeScale(matrix[0]) }]
@@ -89,7 +90,7 @@ export const axisMoveTransform = (
 export const axisUnscaleTransform = (
   axis: "x" | "y",
   matrix: Matrix4,
-): Transforms3d => {
+): SkiaTransforms => {
   "worklet";
   return axis === "x"
     ? [{ scaleX: 1 / safeScale(matrix[0]) }]

@@ -11,6 +11,7 @@ import { fakeSharedValue } from "../utils/fakeSharedValue";
 import {
   __flushDerived,
   __lagDerivedValues,
+  __markSharedValues,
 } from "./stubs/react-native-reanimated";
 import { loadTestFont } from "./utils/loadTestFont";
 import { mountHeadless } from "./utils/mountHeadless";
@@ -115,8 +116,16 @@ const mountAxis = async (names: string[]) => {
   return { panTo, unmount: chart.unmount };
 };
 
-beforeEach(() => __lagDerivedValues(true));
-afterEach(() => __lagDerivedValues(false));
+// Skia 3 copies the plain objects of a node's props, so the scene only follows
+// a shared value that is marked as one.
+beforeEach(() => {
+  __lagDerivedValues(true);
+  __markSharedValues(true);
+});
+afterEach(() => {
+  __lagDerivedValues(false);
+  __markSharedValues(false);
+});
 
 describe("category y labels on the plot edges under a live pan", () => {
   // A one-line label is FONT_SIZE tall; its baseline sits 5/6 of the font

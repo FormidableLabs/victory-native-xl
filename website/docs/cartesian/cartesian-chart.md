@@ -753,7 +753,7 @@ function MyChart() {
 
 The `ref` prop provides access to the chart's canvas and actions through a ref object. It exposes both the underlying Skia canvas and chart control methods. Currently exposes:
 
-- `canvas`: Access to the underlying Skia canvas instance, allowing direct canvas operations like `redraw()`, `makeImageSnapshot()`, and `makeImageSnapshotAsync()`
+- `canvas`: Access to the underlying Skia canvas instance, allowing direct canvas operations like `redraw()` and `makeImageSnapshot()`
 - `actions`: Same actions as `actionsRef`, providing methods to control chart behavior programmatically
 
 Type the ref as `CartesianChartRef<typeof state>` for a chart with a press state (`CartesianChartRef<typeof state | undefined>` also works). A chart without a `chartPressState` takes a plain `CartesianChartRef`, which has the viewport actions.
@@ -769,7 +769,8 @@ function MyChart() {
     if (chartRef.current?.canvas) {
       // Take a snapshot of the chart
       const snapshot = await chartRef.current.canvas.makeImageSnapshot();
-      const base64 = snapshot.encodeToBase64(ImageFormat.PNG, 100);
+      // Skia 3 returns a promise; Skia 2 returns the string.
+      const base64 = await snapshot.encodeToBase64(ImageFormat.PNG, 100);
       // const imgUri = `data:image/png;base64,${base64}`
       // Use the snapshot...
     }

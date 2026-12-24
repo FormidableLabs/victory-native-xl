@@ -6,6 +6,7 @@ import {
   __copyPathsToUI,
   __flushDerived,
   __lagDerivedValues,
+  __markSharedValues,
 } from "./stubs/react-native-reanimated";
 import {
   animatedFixedBarChart,
@@ -43,13 +44,17 @@ const frame = (ms: number) => {
   for (let i = 0; i < 3; i++) __flushDerived();
 };
 
+// Skia 3 copies the plain objects of a node's props, so the scene only follows
+// a shared value that is marked as one.
 beforeEach(() => {
   __lagDerivedValues(true);
+  __markSharedValues(true);
   __animateTimings(true);
   __copyPathsToUI(true);
 });
 afterEach(() => {
   __lagDerivedValues(false);
+  __markSharedValues(false);
   __animateTimings(false);
 });
 

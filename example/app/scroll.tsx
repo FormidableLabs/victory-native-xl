@@ -10,7 +10,7 @@ import {
   type ChartBounds,
   type Viewport,
 } from "victory-native";
-import { mapPoint3d, Matrix4, Rect, scale, useFont } from "react-native-skia";
+import { mapPoint3D, Matrix4, Rect, scale, useFont } from "react-native-skia";
 import {
   interpolate,
   useDerivedValue,
@@ -94,14 +94,14 @@ const Highlighted = ({ viewport, matrix }: HighlightedProps) => {
     const y1z = interpolate(vp.y[0], domainY.value, boundsY);
     const y2z = interpolate(vp.y[1], domainY.value, boundsY);
 
-    const tl = mapPoint3d(invert4(matrix.value), [x1z, y1z, 1]);
-    const br = mapPoint3d(invert4(matrix.value), [x2z, y2z, 1]);
+    const tl = mapPoint3D(invert4(matrix.value), [x1z, y1z, 1]);
+    const br = mapPoint3D(invert4(matrix.value), [x2z, y2z, 1]);
 
     const m = scale(kx, ky, 1);
-    const x1 = mapPoint3d(invert4(m), tl)[0];
-    const x2 = mapPoint3d(invert4(m), br)[0];
-    const y1 = mapPoint3d(invert4(m), tl)[1];
-    const y2 = mapPoint3d(invert4(m), br)[1];
+    const x1 = mapPoint3D(invert4(m), tl)[0];
+    const x2 = mapPoint3D(invert4(m), br)[0];
+    const y1 = mapPoint3D(invert4(m), tl)[1];
+    const y2 = mapPoint3D(invert4(m), br)[1];
 
     return { x: [x1, x2] as const, y: [y1, y2] as const };
   });

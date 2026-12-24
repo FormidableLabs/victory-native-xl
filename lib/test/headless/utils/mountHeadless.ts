@@ -69,6 +69,11 @@ export const mountHeadless = async (element: ReactElement) => {
     scene: () => root.sg,
     rerender: render,
     flushEffects,
-    unmount: () => root.unmount(),
+    // Skia 3's React renderer runs the cleanups of passive effects after the
+    // unmount resolves, so wait for them.
+    unmount: async () => {
+      await root.unmount();
+      await flushEffects();
+    },
   };
 };

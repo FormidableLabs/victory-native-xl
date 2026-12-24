@@ -1,6 +1,6 @@
 # Skia package migration
 
-This major release moves Victory Native from `@shopify/react-native-skia` to **`react-native-skia` 2.x**. The chart components, hooks, and render arguments keep their existing APIs. Skia 3 is a separate upgrade and is not supported by this release.
+Victory Native uses **`react-native-skia`**, which replaces `@shopify/react-native-skia`. The chart components, hooks, and render arguments keep their existing APIs. Skia 2.x (2.15.5 or later) and Skia 3 are both supported.
 
 ## Supported dependencies
 
@@ -8,22 +8,32 @@ This major release moves Victory Native from `@shopify/react-native-skia` to **`
 | ------------------------------ | --------------------------------------------------------------- |
 | React                          | 19 or later                                                     |
 | React Native                   | 0.86 or later, with the New Architecture (Expo SDK 57 or newer) |
-| `react-native-skia`            | 2.15.5 or later in the 2.x series                               |
+| `react-native-skia`            | 2.15.5 or later in the 2.x series, or 3.x                       |
 | `react-native-reanimated`      | 4.5.0 or later in the 4.x series                                |
 | `react-native-worklets`        | 0.10 or later, compatible with your Reanimated version          |
 | `react-native-gesture-handler` | 2.32 or later, or 3.x                                           |
 
 These are minimum peer requirements, not a guarantee that every combination works. Use the [Reanimated compatibility table](https://docs.swmansion.com/react-native-reanimated/docs/guides/compatibility/) to choose Reanimated and Worklets versions compatible with your React Native version. Reanimated 4 requires the New Architecture. If you need Reanimated 3 or the old architecture, stay on the previous Victory Native major and its scoped Skia dependency. The table gives the floors of victory-native 45; victory-native 44.x uses the same Skia package with lower floors (React Native 0.79, Reanimated 4.1.7, Worklets 0.7 and Gesture Handler 2.0).
 
+## Skia 2 or Skia 3
+
+Skia 3 draws with Graphite, on Metal on iOS and on Vulkan on Android, and draws off the UI thread. Your charts need no change to move from Skia 2 to Skia 3, but your app does:
+
+- Android needs `minSdkVersion` 26 and a device with Vulkan 1.1. Stay on Skia 2 if your app supports older versions or devices.
+- Expo Go and Android TV only work with Skia 2.
+- Some Skia APIs that your own code may call have changed. For example, `makeImageSnapshotAsync()` is removed, and `encodeToBase64()` and `encodeToBytes()` return promises.
+
+The [Skia 3 migration guide](https://wcandillon.github.io/react-native-skia/docs/getting-started/migration/) lists every change.
+
 ## 1. Replace the package
 
 ```sh
 yarn remove @shopify/react-native-skia
-yarn add react-native-skia@^2.15.5 react-native-reanimated@^4.5.0 react-native-worklets "react-native-gesture-handler@^2.32.0 || ^3"
+yarn add "react-native-skia@^2.15.5 || ^3" react-native-reanimated@^4.5.0 react-native-worklets "react-native-gesture-handler@^2.32.0 || ^3"
 yarn add victory-native@latest
 ```
 
-Use the explicit Skia 2.x range: an unversioned `react-native-skia` install selects the latest major, which this release does not support. Never install scoped and unscoped Skia together; both contain the same native module. Check that other libraries in your app have also migrated before removing scoped Skia.
+This installs Skia 3. To stay on Skia 2, use `react-native-skia@^2.15.5` instead. Never install scoped and unscoped Skia together; both contain the same native module. Check that other libraries in your app have also migrated before removing scoped Skia.
 
 ## 2. Update imports and test configuration
 
@@ -39,7 +49,7 @@ Update all references, including type imports, Jest/Vitest mocks, aliases, Jest 
 +import { LoadSkiaWeb } from "react-native-skia/lib/module/web";
 ```
 
-Keep your existing CanvasKit initialization and use the CanvasKit version required by the installed Skia package. See the [Skia 2 web documentation](https://wcandillon.github.io/react-native-skia/v2/docs/getting-started/web/).
+Keep your existing CanvasKit initialization and use the CanvasKit version required by the installed Skia package. See the web documentation of [Skia 3](https://wcandillon.github.io/react-native-skia/docs/getting-started/web/) or [Skia 2](https://wcandillon.github.io/react-native-skia/v2/docs/getting-started/web/).
 
 ## 3. Configure Reanimated 4
 
