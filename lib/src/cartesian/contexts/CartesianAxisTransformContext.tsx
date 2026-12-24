@@ -1,6 +1,7 @@
 import { createContext, useContext } from "react";
 import type { SharedValue } from "react-native-reanimated";
-import type { Matrix4, Transforms3d } from "react-native-skia";
+import type { Matrix4 } from "react-native-skia";
+import type { SkiaTransforms } from "../../utils/skiaTypes";
 import type { AxisTransformSnapshot } from "../utils/axis/axisTransform";
 
 /**
@@ -16,8 +17,8 @@ export type CartesianAxisTransform = {
 };
 
 export type LiveAxisTransforms = {
-  move: SharedValue<Transforms3d>;
-  unscale: SharedValue<Transforms3d>;
+  move: SharedValue<SkiaTransforms>;
+  unscale: SharedValue<SkiaTransforms>;
 };
 
 const NO_TRANSFORM: CartesianAxisTransform = {

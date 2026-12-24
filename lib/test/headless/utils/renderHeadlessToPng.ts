@@ -13,7 +13,7 @@ export async function renderHeadlessToPng(
     const image = await drawOffscreen(surface, element);
 
     try {
-      return Buffer.from(image.encodeToBytes());
+      return Buffer.from(await image.encodeToBytes());
     } finally {
       image.dispose();
     }

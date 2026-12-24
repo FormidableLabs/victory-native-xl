@@ -12,9 +12,8 @@ const FONT_PATH = path.resolve(
 /** The example app's Inter Medium, so labels measure as on device. */
 export const loadTestFont = (size = 12): SkFont => {
   const Skia = globalThis.SkiaApi;
-  const typeface = Skia.Typeface.MakeFreeTypeFaceFromData(
+  const typeface = Skia.Typeface.MakeFromData(
     Skia.Data.fromBytes(new Uint8Array(fs.readFileSync(FONT_PATH))),
   );
-  if (!typeface) throw new Error(`Cannot load ${FONT_PATH}`);
   return Skia.Font(typeface, size);
 };

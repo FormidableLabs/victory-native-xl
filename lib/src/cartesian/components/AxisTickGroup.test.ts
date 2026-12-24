@@ -1,8 +1,9 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { SharedValue } from "react-native-reanimated";
-import type { Matrix4, Transforms3d } from "react-native-skia";
+import type { Matrix4 } from "react-native-skia";
 import { describe, expect, it, vi } from "vitest";
+import type { SkiaTransforms } from "../../utils/skiaTypes";
 import { fakeSharedValue } from "../../../test/utils/fakeSharedValue";
 import {
   CartesianAxisTransformContext,
@@ -20,8 +21,8 @@ vi.mock("react-native-skia", () => ({
 }));
 
 const live: LiveAxisTransforms = {
-  move: fakeSharedValue<Transforms3d>([]),
-  unscale: fakeSharedValue<Transforms3d>([]),
+  move: fakeSharedValue<SkiaTransforms>([]),
+  unscale: fakeSharedValue<SkiaTransforms>([]),
 };
 
 const render = (matrix?: SharedValue<Matrix4>) => {

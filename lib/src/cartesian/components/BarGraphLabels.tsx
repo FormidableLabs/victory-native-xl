@@ -1,14 +1,8 @@
 import React from "react";
-import {
-  Group,
-  Text,
-  vec,
-  type Color,
-  type SkFont,
-  type Transforms3d,
-} from "react-native-skia";
+import { Group, Text, vec, type Color, type SkFont } from "react-native-skia";
 import { useDerivedValue } from "react-native-reanimated";
 import { getFontGlyphWidth } from "../../utils/getFontGlyphWidth";
+import type { SkiaTransforms } from "../../utils/skiaTypes";
 import type {
   ChartBounds,
   InputFieldType,
@@ -194,7 +188,7 @@ const FixedBarLabel = ({
   children: React.ReactNode;
 }) => {
   const { matrix } = geometry;
-  const transform = useDerivedValue<Transforms3d>(() => {
+  const transform = useDerivedValue<SkiaTransforms>(() => {
     const m = matrix.value;
     return [
       { translateX: (m[0] - 1) * anchorX + m[3] },
